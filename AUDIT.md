@@ -1,5 +1,12 @@
 # Audit log
 
+## 2026-12-26 - toolchain survey for bundling llama.cpp on Android
+- Present: cmake, make, the Android NDK r27c with its own clang, cargo-ndk, rustc 1.101.
+- Missing: `libclang`, a host `clang`, and `ninja`. Missing libclang rules out `bindgen`, so the usual Rust bindings crates that generate bindings at build time are out.
+- Consequence, decided: write a small hand-written FFI over `llama.h` (load, free, tokenise, decode, sample, stream) and build llama.cpp with cmake using the NDK toolchain for arm64. Desktop keeps using the command-line binary behind the same `Engine` trait until the FFI backend is proven on Android.
+- Not yet done: the cmake cross-build itself.
+
+
 ## 2026-12-26 - diagnostics run
 - Diagnostics log written and read back on Linux: two lines from one session ("app starting", "answer finished at 18.1 tokens/s").
 - Log path on desktop: `$XDG_STATE_HOME/zenvi/diagnostics.log` or `~/.local/state/zenvi/diagnostics.log`. On Android: the activity's internal data path.
