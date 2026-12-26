@@ -1,5 +1,11 @@
 # Audit log
 
+## 2026-12-26 - why 0.4.0 died at launch
+- Checked the packaged APK rather than the phone: `ANativeActivity_onCreate` and `android_main` are exported, both native libraries are present for arm64, `libc++_shared.so` is the NDK's own copy, and every LOAD segment is 16 KB aligned. None of those was the fault.
+- The fault was packaging: the two libraries were deflated in the zip and aligned to 4 bytes while `extractNativeLibs` was left at its default. A library that must be mapped out of the APK has to be stored uncompressed and page aligned. Now stored, aligned to 16 KB, and `extractNativeLibs="false"` is explicit.
+- The build now runs `zipalign -c -P 16 4` and fails if the check does not pass, so this cannot regress silently.
+- A panic hook writes the panic message and location to the log before the default hook runs, and startup records each step. That is how a future launch failure can be read from the phone without a cable.
+
 ## 2026-12-26 - model downloads
 
 The first audit after adding the download path failed on one licence: `webpki-roots` is CDLA-Permissive-2.0, the licence on Mozilla's CA root certificate data. It was added to the allow-list with that reason written beside it, because it covers data rather than code and is permissive. The commit that added the download went in before this audit result was read, which is the mistake the rule about running the audit as its own step exists to prevent; the fix is the commit after it, and the failing commit is in the history rather than rewritten out.

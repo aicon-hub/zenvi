@@ -1,11 +1,52 @@
 use std::path::PathBuf;
 use std::sync::mpsc::{channel, Receiver};
+use std::sync::OnceLock;
 use std::thread;
 
 use eframe::egui;
 use zenvi_core::diagnostics::Diagnostics;
 use zenvi_core::models::{self, human_bytes};
 use zenvi_infer::{Engine, GenerateRequest, LlamaCli};
+
+/// Where the log lives, so a panic can be written down before the process dies.
+static LOG_PATH: OnceLock<PathBuf> = OnceLock::new();
+
+/// Appends one line to the log without going through the Diagnostics object.
+/// Used during startup, when there may not be one yet, and from the panic hook,
+/// where nothing may allocate more than it must.
+fn record(message: &str) {
+    if let Some(path) = LOG_PATH.get() {
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
+            use std::io::Write;
+            let _ = f.write_all(format!("{stamp} {message}\n").as_bytes());
+        }
+    }
+    eprintln!("zenvi: {message}");
+}
+
+/// A panic in a callback would otherwise take the process down with nothing
+/// written anywhere. This records it first, then lets the default hook run.
+fn install_panic_hook() {
+    let previous = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let where_ = info
+            .location()
+            .map(|l| format!("{}:{}", l.file(), l.line()))
+            .unwrap_or_else(|| "unknown place".to_string());
+        let what = info
+            .payload()
+            .downcast_ref::<&str>()
+            .map(|s| s.to_string())
+            .or_else(|| info.payload().downcast_ref::<String>().cloned())
+            .unwrap_or_else(|| "no message".to_string());
+        record(&format!("panic at {where_}: {what}"));
+        previous(info);
+    }));
+}
 
 /// Where the log lives on desktop. Android supplies its own directory.
 fn default_log_dir() -> Option<PathBuf> {
@@ -164,6 +205,20 @@ impl App {
     }
 
     fn with_paths(log_dir: Option<PathBuf>, models_dir: Option<PathBuf>) -> Self {
+        if let Some(dir) = &log_dir {
+            let _ = std::fs::create_dir_all(dir);
+            let _ = LOG_PATH.set(dir.join("diagnostics.log"));
+        }
+        install_panic_hook();
+        record(&format!(
+            "app start: {} {} arch {}",
+            env!("CARGO_PKG_NAME"),
+            env!("CARGO_PKG_VERSION"),
+            std::env::consts::ARCH
+        ));
+        if let Some(d) = &models_dir {
+            record(&format!("models folder: {}", d.display()));
+        }
         let diag = log_dir.and_then(|d| Diagnostics::new(&d).ok());
         if let Some(d) = &diag {
             d.log("app starting");
@@ -526,7 +581,19 @@ impl eframe::App for App {
                     .map(|p| p.display().to_string())
                     .unwrap_or_else(|| "none".to_string());
                 let summary = match &self.diag {
-                    Some(d) => d.summary(&self.platform_note, env!("CARGO_PKG_VERSION"), &model),
+                    Some(d) => {
+                        let head = format!(
+                            "Startup\n  build: {} {}\n  platform: {}\n  engine in this build: {}\n  model: {}\n  models folder: {}\n  log: {}\n\n",
+                            env!("CARGO_PKG_NAME"),
+                            env!("CARGO_PKG_VERSION"),
+                            self.platform_note,
+                            if zenvi_infer::LINKED_AVAILABLE { "llama.cpp, linked" } else { "none" },
+                            model,
+                            self.models_dir.as_ref().map(|d| d.display().to_string()).unwrap_or_else(|| "none".to_string()),
+                            d.path().display()
+                        );
+                        format!("{head}{}", d.summary(&self.platform_note, env!("CARGO_PKG_VERSION"), &model))
+                    }
                     None => "no log file could be opened".to_string(),
                 };
                 ui.horizontal(|ui| {
@@ -605,6 +672,12 @@ impl eframe::App for App {
 #[no_mangle]
 fn android_main(app: winit::platform::android::activity::AndroidApp) {
     let data_dir = app.internal_data_path();
+    if let Some(dir) = &data_dir {
+        let _ = std::fs::create_dir_all(dir);
+        let _ = LOG_PATH.set(dir.join("diagnostics.log"));
+    }
+    install_panic_hook();
+    record("android_main entered");
     let models_dir = app
         .external_data_path()
         .or_else(|| app.internal_data_path())
@@ -613,14 +686,19 @@ fn android_main(app: winit::platform::android::activity::AndroidApp) {
         android_app: Some(app),
         ..Default::default()
     };
-    let _ = eframe::run_native(
+    let result = eframe::run_native(
         "Zenvi",
         options,
         Box::new(|cc| {
+            record("creating the window and the fonts");
             install_fonts(&cc.egui_ctx);
             Ok(Box::new(App::with_paths(data_dir, models_dir)))
         }),
     );
+    match result {
+        Ok(()) => record("the app closed normally"),
+        Err(e) => record(&format!("the app could not start: {e}")),
+    }
 }
 
 

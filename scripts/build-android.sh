@@ -13,6 +13,7 @@ AJ="$SDK/platforms/android-35/android.jar"
 ABI="${ABI:-arm64-v8a}"
 OUT="build/android"
 VERSION="${VERSION:-0.1.0}"
+VERSION_CODE="${VERSION_CODE:-1}"
 KEYSTORE="${ZENVI_KEYSTORE:-/workspace/zenvi-secrets/zenvi.jks}"
 KEYPASS_FILE="${ZENVI_KEYPASS_FILE:-/workspace/zenvi-secrets/zenvi.pass}"
 
@@ -34,7 +35,7 @@ echo "linking resources"
 "$BT/aapt2" link -o "$OUT/base.apk" -I "$AJ" \
     --manifest platforms/android/AndroidManifest.xml \
     --min-sdk-version 26 --target-sdk-version 35 \
-    --version-code 1 --version-name "$VERSION" \
+    --version-code "$VERSION_CODE" --version-name "$VERSION" \
     "$OUT/res.zip"
 
 echo "adding the native library"
@@ -53,10 +54,15 @@ CXX_SO="$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/$TRIPLE/
 [ -f "$CXX_SO" ] || { echo "libc++_shared.so not found under $NDK_HOME" >&2; exit 1; }
 cp "$CXX_SO" "$OUT/stage/lib/$ABI/"
 ( cd "$OUT" && rm -f unsigned.apk && cp base.apk unsigned.apk )
-( cd "$OUT/stage" && zip -q -r ../unsigned.apk lib )
+# Stored, not deflated: with extractNativeLibs off the loader maps the library
+# straight out of the APK, which only works for uncompressed entries.
+( cd "$OUT/stage" && zip -0 -q -r ../unsigned.apk lib )
 
 echo "aligning and signing"
-"$BT/zipalign" -f 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
+# -P 16 aligns the shared libraries to 16 KB, which Android 15 on a 16 KB page
+# device requires and every other device accepts.
+"$BT/zipalign" -f -P 16 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
+"$BT/zipalign" -c -P 16 4 "$OUT/aligned.apk" >/dev/null || { echo "native libraries are not 16 KB aligned" >&2; exit 1; }
 if [ ! -f "$KEYSTORE" ]; then
     echo "no keystore at $KEYSTORE; create one first" >&2
     exit 1

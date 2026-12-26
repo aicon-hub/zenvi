@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.0 - the launch crash
+- The 0.4.0 APK installed and closed immediately on his phone. The cause was in how the native libraries were packaged, not in the engine: they were deflated inside the APK and aligned to 4 bytes, while the manifest told Android to load them straight from the APK. That combination fails on a device with 16 KB pages and can fail on any device, and the process dies before a window exists.
+- Fixed at the packaging level: libraries are stored uncompressed, aligned to 16 KB with `zipalign -P 16`, the manifest sets `extractNativeLibs="false"` to match, and the build now fails if the alignment check does not pass.
+- A panic hook records the place and message to the diagnostics log before the process goes down, and startup writes a line at each step: entry, window creation, first frame, and any error from the window system. Diagnostics shows that startup block above the log.
+- The engine is still loaded lazily, on the first question, never at startup. A load failure becomes an error in the chat instead of a crash.
+- `versionCode` is now 5 and rises with each build, so an install replaces the previous one cleanly.
+
+### What this build cannot do yet
+- It has not been run on a phone here either. The crash is fixed on the causes that can be checked in the file; if it still closes, the log now names the reason.
+- Everything in the 0.4.0 list stands: no free-space check before a download, no cancel or resume, 4096-token context, arm64 only, and voice, memory, tasks and the ledger screen unbuilt.
+
 ## 0.4.0 - models can be downloaded in the app, and the 3B entry is gone
 - Settings now lists the catalogue with size, memory need and licence, and downloads a model into the app's models folder with a progress bar. It becomes the model in use as soon as the file verifies.
 - Downloads are verified, not trusted: the bytes go to a `.part` file, are hashed as they arrive, and are only renamed into place when the size and SHA-256 match the pinned values. A wrong or truncated file leaves nothing behind.
