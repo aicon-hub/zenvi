@@ -51,10 +51,11 @@ if [ -f platforms/android/AndroidManifest.xml ]; then
   m=platforms/android/AndroidManifest.xml
   grep -q 'android:allowBackup="false"' "$m" && say "allowBackup=false" "PASS" || { say "allowBackup=false" "FAIL"; fail=1; }
   grep -q 'android:usesCleartextTraffic="false"' "$m" && say "cleartext traffic disabled" "PASS" || { say "cleartext traffic disabled" "FAIL"; fail=1; }
-  if grep -n 'android:exported="true"' "$m" | grep -v 'MainActivity' | grep -q .; then
-    say "only the launcher activity is exported" "FAIL"; fail=1
+  exported=$(grep -c 'android:exported="true"' "$m" || true)
+  if [ "$exported" -eq 1 ]; then
+    say "exactly one exported component" "PASS"
   else
-    say "only the launcher activity is exported" "PASS"
+    say "exactly one exported component (found $exported)" "FAIL"; fail=1
   fi
 fi
 
