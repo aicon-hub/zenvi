@@ -209,24 +209,6 @@ Zenvi targets Android, Linux, Windows and macOS. The web is out of scope, becaus
 | Mesh | client | host | host | host |
 | Verified where | builds here, he installs and runs | builds and runs here | built and tested in CI, not released until a real machine runs it | **not built here, marked unverified** |
 
-What will not work on iOS, or will work differently:
-
-- Background work: a local model cannot keep running when the app is in the background. Reminders arrive through the system scheduler with no guarantee of exact timing, and a long generation stops when iOS suspends the app.
-- Model memory: iOS gives an app far less memory than a desktop, and the limit depends on the device. The catalogue will cap recommendations lower there and the ledger's local energy figure will be an estimate, because the battery counters are not readable the same way.
-- Files: no open filesystem. Files come in through the document picker and live inside the app's own container, so export and delete are the only routes out.
-- Voice: offline speech works through the same engines if they build for iOS; the system speech service is Apple's, which is allowed under his no-Google rule but still shown as a labelled fallback.
-- Device mesh: the phone-as-client role works; hosting a model for other devices does not, because iOS will not keep a listening service alive.
-- Skills that need a background service or a shell do not exist on iOS.
-
-macOS needs work the other two desktop targets do not, and it is better said now than found at the end:
-
-- An `.app` bundle with an `Info.plist`, a bundle identifier, and the icon, because notifications and the keychain are tied to the bundle rather than to the binary.
-- Code signing with an Apple Developer ID, which needs a paid Apple Developer account. That is a money decision for him, so it waits for his answer.
-- Notarisation and the hardened runtime, without which Gatekeeper warns on first open. An unsigned build can still be opened with the right-click Open path, and the plan says that instead of pretending it will not happen.
-- Entitlements for microphone and speech, and the privacy strings macOS requires before a microphone is used.
-- File dialogs and clipboard come from the same crates as on the other platforms and need no separate work.
-- Cross-compiling a runnable `.app` from Linux is not something I can verify, so the macOS build is produced on a macOS machine, or by CI, and stays unverified until someone runs it.
-
 ## 12. Stages
 
 | Stage | Deliverable | Proof |
