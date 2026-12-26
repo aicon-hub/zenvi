@@ -12,7 +12,11 @@ BT="$SDK/build-tools/35.0.0"
 AJ="$SDK/platforms/android-35/android.jar"
 ABI="${ABI:-arm64-v8a}"
 OUT="build/android"
-VERSION="${VERSION:-0.1.0}"
+# One version number, taken from the crate unless it is given explicitly. A
+# build that forgets the variable used to ship 0.1.0 while the check on the
+# manifest passed.
+CRATE_VERSION=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+VERSION="${VERSION:-$CRATE_VERSION}"
 VERSION_CODE="${VERSION_CODE:-1}"
 KEYSTORE="${ZENVI_KEYSTORE:-/workspace/zenvi-secrets/zenvi.jks}"
 KEYPASS_FILE="${ZENVI_KEYPASS_FILE:-/workspace/zenvi-secrets/zenvi.pass}"
@@ -75,4 +79,16 @@ fi
 "$BT/apksigner" sign --ks "$KEYSTORE" --ks-pass "file:$KEYPASS_FILE" \
     --out "$OUT/Zenvi-$VERSION.apk" "$OUT/aligned.apk"
 "$BT/apksigner" verify --print-certs "$OUT/Zenvi-$VERSION.apk" | head -3
+
+# aapt2's --version-name does not override a manifest that declares one, so the
+# manifest is the source of truth and this checks the artifact against the crate.
+echo "checking the version inside the built APK"
+# The dump goes to a file first: piping it straight into grep makes aapt2 die of
+# SIGPIPE when grep stops reading, which looks like a build failure for no reason.
+"$BT/aapt2" dump badging "$OUT/Zenvi-$VERSION.apk" > "$OUT/badging.txt"
+APK_VERSION=$(sed -n "s/.*versionName='\([^']*\)'.*/\1/p" "$OUT/badging.txt" | head -1)
+if [ "$APK_VERSION" != "$CRATE_VERSION" ]; then
+    echo "the APK says $APK_VERSION but the crate says $CRATE_VERSION; the version was overridden" >&2
+    exit 1
+fi
 ls -l "$OUT/Zenvi-$VERSION.apk"
