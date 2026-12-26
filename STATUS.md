@@ -24,6 +24,7 @@ Updated 2026-12-27.
 - **Pull requests cannot be opened with this token either** (`Resource not accessible by personal access token`), so merges are done with git.
 
 ## Next
+- Read the startup marker from his phone after 0.8.0 runs there: the last line names the step that killed the process.
 - The version check must read the built APK, not the manifest, because build-android.sh passes its own version to aapt2.
 - Home surface and bottom navigation in the app, matching the renders he approved in principle.
 - Engine diagnosis with a real logcat or tombstone before any engine-carrying build goes to his phone.

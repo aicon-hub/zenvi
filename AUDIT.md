@@ -1,5 +1,11 @@
 # Audit log
 
+## 2026-12-27 - startup markers
+- `zenvi_core::startup::Marks` appends a line and flushes and syncs it before returning, so the caller can mark a step and then take it. Tests cover order, that a separate reader sees the line immediately, a missing file, and trimming that keeps the newest lines.
+- The file is in the app's own data directory, which survives reinstalling a different build of the same package; that is what lets a build without the engine read what an engine build wrote.
+- 0.8.0 carries the engine: the packaged library needs `libc++_shared.so`, `liblog` and `libandroid`, is stored uncompressed, 16 KB aligned, versionName 0.8.0, versionCode 9, and the artifact version check passed.
+- Nothing in this change has been run on a phone. The marker mechanism is the thing that will report on itself when it does.
+
 ## 2026-12-27 - the log file, and the version in the artifact
 - `requests.log` is now capped: past twice `MAX_FILE_LINES` (5000), the oldest lines are dropped when the file is rewritten. A test builds a file over the cap and checks it comes back at the cap. The comment on the in-memory cap no longer claims to protect the disk.
 - SECURITY.md and the CHANGELOG said a failed download is logged with the bytes it managed; the code writes zero. The wording now matches the code, because a privacy document that describes something the code does not do is worse than one that says less.

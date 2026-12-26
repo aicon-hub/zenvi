@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.8.0 - a build that names the step that killed it
+- Every startup step now writes a line to `startup.txt` in the app data directory before the step runs, flushed and synced, so a process that dies leaves the name of the step it died in.
+- Steps: process start, window, fonts, paths, engine library load begin, engine library load done, engine library load failed, model open, first token.
+- The file survives reinstalling a different build of the same package, so a build without the engine can read what an engine build wrote before it died. Diagnostics shows it at the top: "previous run ended at: engine library load begin", with the build number and the time, and the copy button includes it.
+- If nothing was recorded, Diagnostics says so, which means the process died before the app started at all.
+- This build carries the engine. It is not a release and is not on the releases page.
+
+### What is still wrong
+- The engine has never loaded on his phone, and the cause of the crash is still unknown until this build runs there and the marker is read back.
+- No release will be cut until he says so.
+
 ## 0.7.2 - the engine switch survives the app closing
 - The switch was memory only, fed by an environment variable a phone cannot set, so the chat told him to turn it on in Settings and it lasted until the process ended. It is now saved to `settings.txt` in the app data directory and read back at startup.
 - If the file cannot be written, the app says so and the change lasts for that session instead of failing silently.

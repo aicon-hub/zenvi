@@ -14,6 +14,18 @@ const ACCENT: egui::Color32 = egui::Color32::from_rgb(242, 178, 62);
 const MUTED: egui::Color32 = egui::Color32::from_rgb(152, 160, 172);
 const OK_GREEN: egui::Color32 = egui::Color32::from_rgb(74, 222, 128);
 
+/// The startup markers, and what the run before this one left behind.
+static MARKS: OnceLock<zenvi_core::startup::Marks> = OnceLock::new();
+static PREVIOUS_RUN: OnceLock<Option<zenvi_core::startup::Mark>> = OnceLock::new();
+
+/// Marks a step before taking it, flushed to disk. If the process dies in the
+/// step, this line is what a later build reads.
+fn mark(step: &str) {
+    if let Some(marks) = MARKS.get() {
+        marks.mark(env!("CARGO_PKG_VERSION"), step);
+    }
+}
+
 /// Where the log lives, so a panic can be written down before the process dies.
 static LOG_PATH: OnceLock<PathBuf> = OnceLock::new();
 
@@ -268,6 +280,8 @@ struct App {
     models_dir: Option<PathBuf>,
     dl_rx: Option<Receiver<DlEv>>,
     dl: DlState,
+    /// What the run before this one left on disk, if it did not finish.
+    previous_run: Option<zenvi_core::startup::Mark>,
     /// The startup panel stays until it is dismissed, so a build that opens but
     /// misbehaves still tells us what happened on the way in.
     show_startup: bool,
@@ -304,8 +318,12 @@ impl App {
             let _ = std::fs::create_dir_all(dir);
             let _ = LOG_PATH.set(dir.join("diagnostics.log"));
             zenvi_core::log::set_log_path(dir.join("requests.log"));
+            let marks = zenvi_core::startup::Marks::new(dir.join("startup.txt"));
+            let _ = PREVIOUS_RUN.set(marks.last());
+            let _ = MARKS.set(marks);
         }
         install_panic_hook();
+        mark("paths");
         record(&format!(
             "app start: {} {} arch {}",
             env!("CARGO_PKG_NAME"),
@@ -340,6 +358,7 @@ impl App {
             models_dir,
             dl_rx: None,
             dl: DlState::default(),
+            previous_run: PREVIOUS_RUN.get().cloned().flatten(),
             show_startup: true,
             engine_enabled: {
                 let saved = log_dir
@@ -547,21 +566,33 @@ impl App {
             let request = GenerateRequest { prompt, max_tokens: 256, temperature: 0.7, threads };
             let mut engine: Box<dyn Engine> = match backend {
                 Backend::Cli(path) => Box::new(LlamaCli::new(path, model_path)),
-                Backend::Linked => match zenvi_infer::load_linked(&model_path, 4096, threads as i32) {
-                    Ok(e) => e,
+                Backend::Linked => {
+                    mark("engine library load begin");
+                    match zenvi_infer::load_linked(&model_path, 4096, threads as i32) {
+                    Ok(e) => {
+                        mark("engine library load done");
+                        e
+                    }
                     Err(e) => {
+                        mark("engine library load failed");
                         let _ = tx.send(Ev::Failed(e.to_string()));
                         ctx.request_repaint();
                         return;
                     }
-                },
+                    }
+                }
                 Backend::Unset | Backend::Off => {
                     let _ = tx.send(Ev::Failed(self_explain(&backend)));
                     ctx.request_repaint();
                     return;
                 }
             };
+            let mut first = true;
             let result = engine.generate(&request, &mut |chunk| {
+                if first {
+                    first = false;
+                    mark("first token");
+                }
                 let _ = tx.send(Ev::Chunk(chunk.to_string()));
                 ctx.request_repaint();
             });
@@ -774,6 +805,13 @@ impl eframe::App for App {
                     .unwrap_or_else(|| "none".to_string());
                 let summary = match &self.diag {
                     Some(d) => {
+                        let previous = match &self.previous_run {
+                            Some(m) => format!(
+                                "previous run ended at: {} (build {}, {} ms since the epoch)\n",
+                                m.step, m.build, m.at_ms
+                            ),
+                            None => "previous run: nothing recorded\n".to_string(),
+                        };
                         let head = format!(
                             "Startup\n  build: {} {}\n  platform: {}\n  engine in this build: {}\n  model: {}\n  models folder: {}\n  log: {}\n\n",
                             env!("CARGO_PKG_NAME"),
@@ -784,7 +822,7 @@ impl eframe::App for App {
                             self.models_dir.as_ref().map(|d| d.display().to_string()).unwrap_or_else(|| "none".to_string()),
                             d.path().display()
                         );
-                        format!("{head}{}", d.summary(&self.platform_note, env!("CARGO_PKG_VERSION"), &model))
+                        format!("{previous}{head}{}", d.summary(&self.platform_note, env!("CARGO_PKG_VERSION"), &model))
                     }
                     None => "no log file could be opened".to_string(),
                 };
@@ -925,8 +963,13 @@ fn android_main(app: winit::platform::android::activity::AndroidApp) {
         let _ = std::fs::create_dir_all(dir);
         let _ = LOG_PATH.set(dir.join("diagnostics.log"));
         zenvi_core::log::set_log_path(dir.join("requests.log"));
+        let marks = zenvi_core::startup::Marks::new(dir.join("startup.txt"));
+        // Read what the last run left behind before writing anything new.
+        let _ = PREVIOUS_RUN.set(marks.last());
+        let _ = MARKS.set(marks);
     }
     install_panic_hook();
+    mark("process start");
     record("android_main entered");
     let models_dir = app
         .external_data_path()
@@ -938,11 +981,13 @@ fn android_main(app: winit::platform::android::activity::AndroidApp) {
     };
     let log_dir = data_dir.clone();
     let models = models_dir.clone();
+    mark("window");
     record("asking for a window with the default settings");
     let result = eframe::run_native(
         "Zenvi",
         options,
         Box::new(move |cc| {
+            mark("fonts");
             record("window created, installing fonts");
             match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 install_fonts(&cc.egui_ctx);
