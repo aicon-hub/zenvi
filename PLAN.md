@@ -198,11 +198,7 @@ Decision rule, fixed before the numbers arrive: the engine that wins tokens per 
 
 ## 11. Platforms
 
-Zenvi targets Android, Linux, Windows, macOS and iOS. The web is out of scope for now, and the plan says so rather than leaving it unexplained: a web build would mean a second UI stack and a different security model for secrets and local models.
-
-iOS is a target, not a promise. It costs a Mac with Xcode (not available here), an Apple developer account at 99 dollars a year for anything beyond a free 7-day sideload, and an iPhone to test on, which he has said he does not have. It comes last, after Windows, and ships only when someone can run it.
-
-To keep that cost from turning into a rewrite, the core has one rule already in §3: nothing platform-specific goes into `zenvi-core`. No path handling, no sensor calls, no notification calls, no model runtime assumptions. The iOS shell then has to supply only what the Android and desktop shells supply, through the same traits.
+Zenvi targets Android, Linux, Windows and macOS. The web is out of scope, because a web build would mean a second UI stack and a different security model for secrets and local models. iOS was considered and dropped after he weighed the cost: a Mac with Xcode, an Apple developer account at 99 dollars a year, and an iPhone to test on. It is not a target and not an open question. The core stays free of platform-specific code anyway, since that costs nothing now and is the difference between adding an iOS shell later and rewriting for it.
 
 | | Android 8+ (his Redmi Note 13 5G, Android 15, 6 GB) | Linux x86_64 (his Fedora and openSUSE) | Windows x86_64 | macOS (arm64) |
 | --- | --- | --- | --- | --- |
@@ -248,7 +244,6 @@ macOS needs work the other two desktop targets do not, and it is better said now
 | S10 | Green Ledger with sourced constants, unknown state, currency and tests | arithmetic he can check by hand |
 | S11 | Windows in CI | built and tested in CI; released only after a real-machine run |
 | S12 | macOS bundle, signing and notarisation | built on a Mac or in CI, unverified until a real machine runs it |
-| S13 | iOS shell | built on a Mac by whoever has one, unverified until an iPhone runs it. Never on the path to the Android build |
 
 The design stage sits before the Android build on purpose. He judges an interface hard, and an Android build that reaches his phone in default egui styling would be judged before the design existed. The two screens that matter most are the first run (language, name, country and currency, mode and model) and chat, because chat is where he will live.
 
