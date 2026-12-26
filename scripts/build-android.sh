@@ -48,7 +48,7 @@ rm -rf "$OUT/stage" && mkdir -p "$OUT/stage/lib/$ABI"
 cp "$OUT/libs/$ABI/libzenvi_app.so" "$OUT/stage/lib/$ABI/"
 # llama.cpp is C++, so the NDK's shared C++ runtime travels with the app when
 # the linked engine is part of this build. Without it there is no C++ at all.
-if [ -n "${ZENVI_LLAMA_BUILD_DIR:-}" ]; then
+if [ -n "${ZENVI_LLAMA_BUILD_DIR:-}" ] || [ -n "${ZENVI_PROBE_CXX:-}" ]; then
 case "$ABI" in
     arm64-v8a) TRIPLE=aarch64-linux-android ;;
     armeabi-v7a) TRIPLE=arm-linux-androideabi ;;
@@ -60,7 +60,7 @@ CXX_SO="$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/$TRIPLE/
 [ -f "$CXX_SO" ] || { echo "libc++_shared.so not found under $NDK_HOME" >&2; exit 1; }
 cp "$CXX_SO" "$OUT/stage/lib/$ABI/"
 else
-    echo "no ZENVI_LLAMA_BUILD_DIR: this build has no C++ runtime to ship"
+    echo "no engine and no probe: this build has no C++ runtime to ship"
 fi
 ( cd "$OUT" && rm -f unsigned.apk && cp base.apk unsigned.apk )
 # Stored, not deflated: with extractNativeLibs off the loader maps the library

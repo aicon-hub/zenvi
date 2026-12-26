@@ -3,7 +3,37 @@
 // same crate links against the host build and the arm64 NDK build.
 fn main() {
     println!("cargo:rerun-if-env-changed=ZENVI_LLAMA_BUILD_DIR");
+    println!("cargo:rerun-if-env-changed=ZENVI_PROBE_CXX");
     println!("cargo:rustc-check-cfg=cfg(zenvi_llama)");
+    println!("cargo:rustc-check-cfg=cfg(zenvi_probe)");
+
+    // The probe build links the C++ runtime and nothing else, so a crash can be
+    // split between the runtime and the engine. See shim/zenvi_probe.cpp.
+    if std::env::var("ZENVI_PROBE_CXX").is_ok() {
+        println!("cargo:rustc-cfg=zenvi_probe");
+        let target = std::env::var("TARGET").unwrap_or_default();
+        if target.contains("android") {
+            if let Ok(ndk) = std::env::var("ANDROID_NDK_HOME")
+                .or_else(|_| std::env::var("NDK_HOME"))
+                .or_else(|_| std::env::var("ANDROID_NDK_ROOT"))
+            {
+                let host = if cfg!(target_os = "macos") { "darwin-x86_64" } else { "linux-x86_64" };
+                println!(
+                    "cargo:rustc-link-search=native={ndk}/toolchains/llvm/prebuilt/{host}/sysroot/usr/lib/{target}"
+                );
+            }
+            println!("cargo:rustc-link-lib=dylib=c++_shared");
+            println!("cargo:rustc-link-lib=dylib=log");
+        } else {
+            println!("cargo:rustc-link-lib=dylib=stdc++");
+        }
+        cc::Build::new()
+            .cpp(true)
+            .file("shim/zenvi_probe.cpp")
+            .warnings(false)
+            .compile("zenvi_probe_shim");
+        return;
+    }
 
     // Without a llama.cpp build directory the crate still compiles and its
     // command-line tests still run; only the linked engine is left out. That

@@ -19,6 +19,9 @@ Updated 2026-12-27.
 - If it shows "process start" or "window", the engine loaded and something later killed it.
 - If it shows "previous run: nothing recorded", the process died before the app's own code ran. Before the first marker, only three things execute: the Android linker loading the app library and its dependencies, the C++ static initialisers of llama.cpp and ggml, and `ANativeActivity_onCreate` before it reaches `android_main`. That narrows the fault to the library or its constructors, not to anything the app does afterwards.
 
+## Ready for the next diagnosis step
+- 0.8.1 is the C++ probe: it links the C++ runtime and nothing else, and marks "cxx probe begin" and "cxx probe done" around the call. It splits a library-load failure into the runtime and the engine.
+
 ## Unverified
 - The engine on his phone. It has never loaded there.
 - Windows and macOS builds. Nothing has been compiled or run for either.

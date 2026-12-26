@@ -7,6 +7,37 @@
 #[cfg(zenvi_llama)]
 pub mod linked;
 
+/// True when this build carries the C++ probe. The build script's cfg applies
+/// to this crate only, so the app asks through this constant rather than
+/// through a cfg of its own.
+pub const PROBE: bool = cfg!(zenvi_probe);
+
+/// The probe that pulls in the C++ runtime and does nothing else.
+#[cfg(zenvi_probe)]
+pub mod probe {
+    use std::ffi::{c_char, CStr};
+
+    extern "C" {
+        fn zenvi_probe() -> *const c_char;
+    }
+
+    /// Calls into the C++ runtime and returns what it produced. If this returns,
+    /// the runtime loaded and ran; if the process dies before it returns, the
+    /// fault is here rather than in llama.cpp.
+    pub fn run() -> String {
+        unsafe { CStr::from_ptr(zenvi_probe()) }.to_string_lossy().to_string()
+    }
+}
+
+/// The probe when this build has none, so the app can call it unconditionally.
+#[cfg(not(zenvi_probe))]
+pub mod probe {
+    /// Nothing to run: this build carries no probe.
+    pub fn run() -> String {
+        String::new()
+    }
+}
+
 /// Whether this build linked llama.cpp in. A build without it still compiles
 /// and its command-line backend still works; the app shows the difference.
 pub const LINKED_AVAILABLE: bool = cfg!(zenvi_llama);

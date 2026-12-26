@@ -972,6 +972,13 @@ fn android_main(app: winit::platform::android::activity::AndroidApp) {
     }
     install_panic_hook();
     mark("process start");
+    if zenvi_infer::PROBE {
+        // The probe build: prove the C++ runtime loads before anything else runs.
+        mark("cxx probe begin");
+        let seen = zenvi_infer::probe::run();
+        mark("cxx probe done");
+        record(&format!("cxx probe returned: {seen}"));
+    }
     record("android_main entered");
     let models_dir = app
         .external_data_path()

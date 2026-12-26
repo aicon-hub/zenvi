@@ -1,5 +1,11 @@
 # Audit log
 
+## 2026-12-27 - the C++ probe build
+- `ZENVI_PROBE_CXX=1` builds a shim that pulls in `libc++_shared.so` through `std::string` and does no work, so a load failure can be attributed to the runtime rather than to llama.cpp.
+- The probe APK was checked: `readelf -d` lists `libc++_shared.so` as needed, the packaged zip contains it, the library contains the probe symbols, and it is stored uncompressed and 16 KB aligned.
+- Found and fixed while doing it: the packaging step copied the C++ runtime only when an engine build directory was set, which would have made the probe APK fail to load for a reason unrelated to the question it exists to answer.
+- Not verified on a device. The probe is a diagnostic, not a feature.
+
 ## 2026-12-27 - permissions, the storage path, the lint, and a public correction
 - Removed `RECORD_AUDIO`, `POST_NOTIFICATIONS` and `SCHEDULE_EXACT_ALARM` from the manifest. Nothing in the app records audio, posts a notification or schedules an alarm, and a permission asked for and never used is a claim about behaviour that does not exist. `INTERNET` stays because model downloads use it.
 - Removed the hardcoded `/storage/emulated/0/Android/data/dev.zenvi.app/files/models` path, which named a package that is not this one. Android supplies the real directory through the activity, and guessing it was the only reason that string existed.

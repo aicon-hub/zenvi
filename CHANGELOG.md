@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.1 - the C++ probe, for splitting the crash
+- A build that links the C++ runtime and does nothing else with it: `ZENVI_PROBE_CXX=1` compiles `shim/zenvi_probe.cpp`, which uses `std::string` so the app library depends on `libc++_shared.so` exactly as an engine build does, and calls it at startup between two startup markers.
+- If this build dies with the marker at "cxx probe begin", the C++ runtime or the linker is the fault and llama.cpp is innocent. If it opens, the fault is inside llama.cpp or its initialisers.
+- Fixed while building it: the APK packaging only copied `libc++_shared.so` when an engine build directory was set, so a probe build would have shipped without the runtime it depends on and crashed for a reason of our own making.
+- Version 0.8.1, versionCode 11.
+
 ## 0.8.1 - permissions the app never uses, and a path that named the wrong package
 - `RECORD_AUDIO`, `POST_NOTIFICATIONS` and `SCHEDULE_EXACT_ALARM` are gone from the manifest. There is no code behind any of them. `INTERNET` stays, because model downloads need it.
 - The hardcoded `/storage/emulated/0/Android/data/dev.zenvi.app/files/models` path is gone. It named a package that is not this one, and Android gives the app its real directory through the activity anyway.
