@@ -122,6 +122,13 @@ enum Backend {
 
 /// Loads the fonts the interface needs. egui ships Latin only, so the scripts
 /// the app supports are added here and checked by the script test screen.
+#[cfg(feature = "no-bundled-fonts")]
+fn install_fonts(_ctx: &egui::Context) {
+    // Bisection builds can leave the bundled scripts out. Latin still renders
+    // from egui's own fonts, which is enough to prove a window works.
+}
+
+#[cfg(not(feature = "no-bundled-fonts"))]
 fn install_fonts(ctx: &egui::Context) {
     let mut fonts = egui::FontDefinitions::default();
     let extra = [
@@ -741,8 +748,16 @@ fn android_main(app: winit::platform::android::activity::AndroidApp) {
         options,
         Box::new(move |cc| {
             record("window created, installing fonts");
-            install_fonts(&cc.egui_ctx);
-            Ok(Box::new(App::with_paths(log_dir, models)))
+            match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                install_fonts(&cc.egui_ctx);
+                App::with_paths(log_dir, models)
+            })) {
+                Ok(app) => Ok(Box::new(app) as Box<dyn eframe::App>),
+                Err(_) => {
+                    record("the first screen could not be built; falling back to plain fonts");
+                    Ok(Box::new(App::with_paths(None, None)) as Box<dyn eframe::App>)
+                }
+            }
         }),
     );
     match result {
@@ -764,8 +779,16 @@ fn android_main(app: winit::platform::android::activity::AndroidApp) {
                 fallback,
                 Box::new(move |cc| {
                     record("window created without hardware acceleration");
-                    install_fonts(&cc.egui_ctx);
-                    Ok(Box::new(App::with_paths(log_dir, models)))
+                    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                        install_fonts(&cc.egui_ctx);
+                        App::with_paths(log_dir, models)
+                    })) {
+                        Ok(app) => Ok(Box::new(app) as Box<dyn eframe::App>),
+                        Err(_) => {
+                            record("the first screen could not be built after the fallback either");
+                            Ok(Box::new(App::with_paths(None, None)) as Box<dyn eframe::App>)
+                        }
+                    }
                 }),
             );
             match second {

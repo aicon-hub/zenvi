@@ -10,6 +10,10 @@ name = "zenvi_app"
 # so the host llama.cpp build is linked only where it can be: see build.rs.
 crate-type = ["rlib", "cdylib"]
 
+[features]
+# Leaves the bundled scripts out, for bisection builds.
+no-bundled-fonts = []
+
 [dependencies]
 zenvi-core = { path = "../../crates/zenvi-core" }
 zenvi-infer = { path = "../../crates/zenvi-infer" }

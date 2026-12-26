@@ -8,6 +8,8 @@
 - If the window cannot be created, the app records the exact error and tries once more with hardware acceleration off, which is slower but works on more drivers.
 - The version code is 6, so it replaces 0.5.0.
 
+- The first screen is built inside `catch_unwind`: a panic while installing fonts or building the app is logged and the app falls back to plain fonts instead of aborting. A `no-bundled-fonts` feature builds the next bisection step, with no bundled scripts at all.
+
 ### What this build cannot do
 - No engine and no chat. It exists to answer one question.
 - Everything in the 0.5.0 list stands.
