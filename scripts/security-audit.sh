@@ -32,7 +32,10 @@ else
 fi
 
 # 4. Dependency + licence inventory: every crate's licence must be on the list.
-ALLOWED='(MIT|Apache-2.0|BSD-2-Clause|BSD-3-Clause|ISC|Zlib|MPL-2.0|Unicode-3.0|Unicode-DFS|CC0|Unlicense|0BSD|BSL-1.0|GPL-3.0-or-later)'
+# CDLA-Permissive-2.0 is the licence on the Mozilla CA root certificate data
+# that webpki-roots carries. It covers data, not code, and it is permissive, so
+# it is compatible with shipping this app under the GPL.
+ALLOWED='(MIT|Apache-2.0|BSD-2-Clause|BSD-3-Clause|ISC|Zlib|MPL-2.0|Unicode-3.0|Unicode-DFS|CC0|Unlicense|0BSD|BSL-1.0|GPL-3.0-or-later|CDLA-Permissive-2.0)'
 if cargo metadata --format-version 1 >/tmp/zenvi-deps.json 2>/dev/null; then
   total=$(jq '.packages | length' /tmp/zenvi-deps.json)
   bad=$(jq -r '.packages[] | "\(.name) \(.license // "NONE")"' /tmp/zenvi-deps.json | grep -vE "$ALLOWED" || true)

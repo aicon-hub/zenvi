@@ -1,6 +1,9 @@
 # Audit log
 
 ## 2026-12-26 - model downloads
+
+The first audit after adding the download path failed on one licence: `webpki-roots` is CDLA-Permissive-2.0, the licence on Mozilla's CA root certificate data. It was added to the allow-list with that reason written beside it, because it covers data rather than code and is permissive. The commit that added the download went in before this audit result was read, which is the mistake the rule about running the audit as its own step exists to prevent; the fix is the commit after it, and the failing commit is in the history rather than rewritten out.
+
 - The socket gate now covers `ureq::`, `rustls::` and `std::net::` as well as the earlier patterns, so a second network path cannot appear unnoticed. `zenvi-core/src/net.rs` is the only file that opens one.
 - Downloads are verified by `download::write_verified`: size and SHA-256 are checked before the file is renamed into place, and every failure path deletes the partial file. Covered by tests for a good file, a wrong checksum, a short file, an oversized source, and the partial name.
 - One real download was made over TLS with a measured size and checksum, and one with a wrong checksum, which left no file. The measured values came from the file the publisher served, not from memory.
