@@ -1,5 +1,11 @@
 # Audit log
 
+## 2026-12-27 - permissions, the storage path, the lint, and a public correction
+- Removed `RECORD_AUDIO`, `POST_NOTIFICATIONS` and `SCHEDULE_EXACT_ALARM` from the manifest. Nothing in the app records audio, posts a notification or schedules an alarm, and a permission asked for and never used is a claim about behaviour that does not exist. `INTERNET` stays because model downloads use it.
+- Removed the hardcoded `/storage/emulated/0/Android/data/dev.zenvi.app/files/models` path, which named a package that is not this one. Android supplies the real directory through the activity, and guessing it was the only reason that string existed.
+- `style-lint.py` now counts a missing file as a failure instead of skipping it, and the lint list includes `STATUS.md` and `ORCHESTRATOR.md`, the two files carrying the most claims. Checked both ways: the full list passes, a missing file exits 1.
+- Corrected the public 0.6.0 release note, which still asserted that the engine was what killed the app. It now says the cause is unknown and why the earlier conclusion was not supported.
+
 ## 2026-12-27 - startup markers
 - `zenvi_core::startup::Marks` appends a line and flushes and syncs it before returning, so the caller can mark a step and then take it. Tests cover order, that a separate reader sees the line immediately, a missing file, and trimming that keeps the newest lines.
 - The file is in the app's own data directory, which survives reinstalling a different build of the same package; that is what lets a build without the engine read what an engine build wrote.

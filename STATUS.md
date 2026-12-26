@@ -14,6 +14,11 @@ Updated 2026-12-27.
 ## Failed
 - Android 0.4.0 and 0.5.0 closed at launch on his phone. 0.6.0 and 0.6.1, built without the engine, open. That shows the shell works without the engine; it does not show the engine is the cause, because the engine is mapped at process start whether or not the app asks for it. **Cause unknown.**
 
+## Reading the startup marker
+- If the reader build shows "previous run ended at: engine library load begin", the crash is inside the engine load itself.
+- If it shows "process start" or "window", the engine loaded and something later killed it.
+- If it shows "previous run: nothing recorded", the process died before the app's own code ran. Before the first marker, only three things execute: the Android linker loading the app library and its dependencies, the C++ static initialisers of llama.cpp and ggml, and `ANativeActivity_onCreate` before it reaches `android_main`. That narrows the fault to the library or its constructors, not to anything the app does afterwards.
+
 ## Unverified
 - The engine on his phone. It has never loaded there.
 - Windows and macOS builds. Nothing has been compiled or run for either.

@@ -149,7 +149,11 @@ def main(argv):
     for name in argv:
         p = Path(name)
         if not p.exists():
+            # A file named on the command line but missing means the check did
+            # not run on it, so it is a failure rather than something to skip.
             print(f'{name}: not found')
+            total += 1
+            bad_files += 1
             continue
         fails = lint(p)
         if not fails:

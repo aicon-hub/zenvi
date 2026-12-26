@@ -99,9 +99,11 @@ fn default_log_dir() -> Option<PathBuf> {
 /// the app can read without a permission prompt.
 fn default_models_dir() -> Option<PathBuf> {
     if cfg!(target_os = "android") {
-        return Some(PathBuf::from(
-            "/storage/emulated/0/Android/data/dev.zenvi.app/files/models",
-        ));
+        // Android does not hand an app its own external directory through an
+        // environment variable, and guessing the package name in a path is how
+        // this used to be wrong. The activity supplies the real directory, so
+        // there is nothing to guess here.
+        return None;
     }
     let base = std::env::var_os("XDG_DATA_HOME")
         .map(PathBuf::from)

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.1 - permissions the app never uses, and a path that named the wrong package
+- `RECORD_AUDIO`, `POST_NOTIFICATIONS` and `SCHEDULE_EXACT_ALARM` are gone from the manifest. There is no code behind any of them. `INTERNET` stays, because model downloads need it.
+- The hardcoded `/storage/emulated/0/Android/data/dev.zenvi.app/files/models` path is gone. It named a package that is not this one, and Android gives the app its real directory through the activity anyway.
+- `style-lint.py` now fails on a file it was asked to check but could not find, and the lint list covers `STATUS.md` and `ORCHESTRATOR.md`.
+- The public 0.6.0 release note is corrected: it said the engine killed the app, and the cause is unknown.
+
 ## 0.8.0 - a build that names the step that killed it
 - Every startup step now writes a line to `startup.txt` in the app data directory before the step runs, flushed and synced, so a process that dies leaves the name of the step it died in.
 - Steps: process start, window, fonts, paths, engine library load begin, engine library load done, engine library load failed, model open, first token.

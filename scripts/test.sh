@@ -9,5 +9,5 @@ echo "installer tests"
 ./install/test-install.sh
 
 echo "style lint"
-python3 scripts/style-lint.py PLAN.md README.md CHANGELOG.md AUDIT.md SECURITY.md tests/ledger_cases.md
+python3 scripts/style-lint.py PLAN.md README.md CHANGELOG.md AUDIT.md SECURITY.md STATUS.md ORCHESTRATOR.md tests/ledger_cases.md
 echo "tests: ok"
