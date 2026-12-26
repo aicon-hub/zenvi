@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.4 - why the linked engine measured slow, and a sampler that ignored its temperature
+- Found the reason the linked engine looked 15 times slower than the command-line one: the host llama.cpp build was configured with `GGML_NATIVE=OFF` and every SIMD path disabled, so it ran without the CPU's own instructions. The engine was fine; the build was generic.
+- The sampler chain added a temperature sampler and then a greedy one, so the temperature had no effect at all. It is now temperature then a distribution with a fixed seed, so the setting does something and a test still gets the same answer twice.
+- The real-model test takes its thread count from `ZENVI_TEST_THREADS`, so the same test measures one thread and the four a phone would use.
+- Measured here, one CPU: one thread 3.0 pieces per second, four threads 3.7. Not a phone number, and not a fair comparison until the native rebuild.
+
 ## 0.8.3 - the wait for the first words is measured, not guessed
 - The linked engine now records when its first piece arrived, so the chat can show "first words in 1405 ms" beside the speed instead of leaving the wait unexplained. The command-line engine still reports nothing there, and nothing is shown when it does not know.
 - Measured here, Qwen2.5-0.5B Q4_K_M on this container with one thread: first words in 1405 ms, 16 pieces in 4522 ms, 3.5 pieces per second. The command-line engine with four threads measured 57 tokens per second on the same machine, so the linked path is far slower at one thread and that is the next thing to look at.

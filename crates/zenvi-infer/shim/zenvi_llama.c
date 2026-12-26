@@ -53,8 +53,11 @@ void *zenvi_load(const char *path, uint32_t n_ctx, int32_t n_threads, char *err,
 
     struct llama_sampler_chain_params sparams = llama_sampler_chain_default_params();
     struct llama_sampler *chain = llama_sampler_chain_init(sparams);
+    /* Temperature then a distribution. A greedy sampler after a temperature
+       makes the temperature do nothing, which is what this used to do. The seed
+       is fixed so the same prompt gives the same answer in a test. */
     llama_sampler_chain_add(chain, llama_sampler_init_temp(0.7f));
-    llama_sampler_chain_add(chain, llama_sampler_init_greedy());
+    llama_sampler_chain_add(chain, llama_sampler_init_dist(42));
 
     zenvi_handle *h = (zenvi_handle *) malloc(sizeof(zenvi_handle));
     if (h == NULL) {

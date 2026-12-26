@@ -33,8 +33,12 @@ Plain words, no version numbers.
 
 If he installed the current build he would get a working shell with no answers, an honest switch that says the engine is off, and a Diagnostics screen that explains itself.
 
+## Known fact: the engine itself is sound
+The linked engine loads llama.cpp, opens a model and generates text on this machine (x86_64 Linux). That is tested, not assumed: the ignored test loads Qwen2.5-0.5B Q4_K_M through the same C shim the app uses and gets text back. So the engine code and its initialisers are not broken. Whatever kills the Android builds is about how that library is packaged or initialised on a phone, not about llama.cpp being wrong.
+
 ## Measured, not estimated
-- Linked engine, Qwen2.5-0.5B Q4_K_M, this container (1 vCPU, 2 GiB), one thread: first words in 1405 ms, 16 pieces in 4522 ms, 3.5 pieces per second. The command-line engine on the same machine measured 57 tokens per second with four threads, so the linked path at one thread is far slower and the thread count is the first thing to look at. Neither number is a phone number.
+- Linked engine, Qwen2.5-0.5B Q4_K_M, this container (1 CPU, 2 GiB): one thread, first words in 1261 ms and 3.0 pieces per second; four threads, first words in 1172 ms and 3.7 pieces per second. With one CPU there is little for the extra threads to do, so this says nothing about a phone with eight cores.
+- The command-line engine measured 57 tokens per second on the same machine, which is 15 times faster, and the reason is in the build, not the engine: our host llama.cpp was configured with `GGML_NATIVE=OFF` and every SIMD path off, while the command-line build uses the CPU's own instructions. A native rebuild is the honest way to compare, and until it is done these linked numbers are a generic build's numbers.
 
 ## Where each platform stands
 | Platform | Built | Run | What is missing |

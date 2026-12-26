@@ -143,18 +143,24 @@ mod tests {
     #[ignore]
     fn generates_text_from_a_real_model() {
         let path = std::env::var("ZENVI_LLAMA_MODEL").expect("set ZENVI_LLAMA_MODEL");
-        let mut engine = LlamaLinked::load(Path::new(&path), 2048, 1).expect("model should load");
+        // Threads come from the environment so the same test can measure one
+        // thread and the four a phone would use.
+        let threads: i32 = std::env::var("ZENVI_TEST_THREADS")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(1);
+        let mut engine = LlamaLinked::load(Path::new(&path), 2048, threads).expect("model should load");
         let mut out = String::new();
         let request = GenerateRequest {
             prompt: "Say hello in one short sentence.".to_string(),
             max_tokens: 16,
             temperature: 0.7,
-            threads: 1,
+            threads: threads as u16,
         };
         let stats = engine.generate(&request, &mut |piece| out.push_str(piece)).expect("generation");
         println!("generated: {out}");
         println!(
-            "first words in {} ms, {} pieces in {} ms ({:.1} pieces/s)",
+            "threads {threads}: first words in {} ms, {} pieces in {} ms ({:.1} pieces/s)",
             stats.first_token_ms,
             stats.lines,
             stats.total_ms,

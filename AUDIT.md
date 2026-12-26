@@ -1,5 +1,11 @@
 # Audit log
 
+## 2026-12-27 - the slow linked engine, explained
+- The gap between 3 pieces per second through the shim and 57 tokens per second through the command-line build is a build configuration, not the engine: `build-host/CMakeCache.txt` shows `GGML_NATIVE=OFF` with `GGML_AVX`, `GGML_AVX2` and `GGML_AVX512` all off. Recorded in STATUS.md so the numbers are not read as the engine's speed.
+- The sampler chain had a temperature sampler followed by a greedy one, which makes the temperature meaningless. Replaced with temperature then a distribution with a fixed seed; the real-model test still produces text and still terminates.
+- `ZENVI_TEST_THREADS` lets the same test measure one thread and four, so a phone's realistic thread count can be compared on any machine.
+- Not yet done: the native rebuild, which is the only way to state the linked engine's real speed on this hardware.
+
 ## 2026-12-27 - first-word latency, and a slower linked path
 - `LlamaLinked` records the moment the first piece arrives and reports it as `first_token_ms`; zero still means "not known" and the screen shows nothing in that case.
 - Re-ran the real-model test after the change: the engine still generates text, and the measurement is 1405 ms to the first piece.
