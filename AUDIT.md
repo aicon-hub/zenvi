@@ -1,5 +1,13 @@
 # Audit log
 
+## 2026-12-26 - git history rewrite, and the gate for publishing
+- Rewrote history with `git filter-branch --index-filter` to drop `target/`, `android-libs/` and `build/` from every commit, then deleted `refs/original` and confirmed with `git rev-list --objects --all` that **zero objects** under those paths remain.
+- The tree at HEAD is byte-identical before and after: `1978df5c0dd47ed4e9dccd08916a9e9827776c49`. 24 commits before, 24 after; `git fsck` reports no errors.
+- Force-pushed the rewritten history; remote `main` is now `e1c1251`. What changed: 106 binary objects (the committed Rust build directory, largest 971 KB) are gone from history, and every commit hash from the one that introduced them onwards is new.
+- Secret check re-run over the rewritten history: no `sk-`, `github_pat_`, `AIza` or private-key material in any commit. The earlier finding stands: no secret was ever committed.
+- Gate state for making the repository public: security audit **passing**, history **clean**. Both conditions he set are met.
+
+
 ## 2026-12-26 - git history secret check (gate for making the repo public)
 - Scanned every commit diff for `sk-...`, `github_pat_...`, `AIza...` and private-key blocks: **no secret found** in any commit.
 - Files ever committed: 14 source and documentation files, plus Rust build output under `target/` that was committed by mistake in 94713fc and untracked in c64c585. That build output is still present in history (106 binary objects, largest 971 KB); it contains no secret, but it is build noise and would be removed by a history rewrite before any visibility change.
