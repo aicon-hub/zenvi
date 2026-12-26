@@ -671,7 +671,12 @@ impl eframe::App for App {
 #[cfg(target_os = "android")]
 #[no_mangle]
 fn android_main(app: winit::platform::android::activity::AndroidApp) {
-    let data_dir = app.internal_data_path();
+    // The log goes where a person can reach it without a cable. The external
+    // files directory is that place on Android; the internal one is the
+    // fallback when the external storage is not mounted.
+    let data_dir = app
+        .external_data_path()
+        .or_else(|| app.internal_data_path());
     if let Some(dir) = &data_dir {
         let _ = std::fs::create_dir_all(dir);
         let _ = LOG_PATH.set(dir.join("diagnostics.log"));

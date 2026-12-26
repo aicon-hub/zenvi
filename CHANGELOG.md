@@ -5,6 +5,7 @@
 - Fixed at the packaging level: libraries are stored uncompressed, aligned to 16 KB with `zipalign -P 16`, the manifest sets `extractNativeLibs="false"` to match, and the build now fails if the alignment check does not pass.
 - A panic hook records the place and message to the diagnostics log before the process goes down, and startup writes a line at each step: entry, window creation, first frame, and any error from the window system. Diagnostics shows that startup block above the log.
 - The engine is still loaded lazily, on the first question, never at startup. A load failure becomes an error in the chat instead of a crash.
+- The log is written to the app's external files directory when there is one, so it can be pulled from the phone without a cable.
 - `versionCode` is now 5 and rises with each build, so an install replaces the previous one cleanly.
 
 ### What this build cannot do yet
