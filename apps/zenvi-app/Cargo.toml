@@ -6,12 +6,8 @@ license.workspace = true
 
 [lib]
 name = "zenvi_app"
-crate-type = ["rlib"]
-
-# Android loads the app as a shared library. Desktop builds a plain binary,
-# which is why only the Android build asks for the shared library: the host
-# llama.cpp build here is not position independent and does not need to be.
-[target.'cfg(target_os = "android")'.lib]
+# The shared library is what Android loads. Cargo builds it on every platform,
+# so the host llama.cpp build is linked only where it can be: see build.rs.
 crate-type = ["rlib", "cdylib"]
 
 [dependencies]

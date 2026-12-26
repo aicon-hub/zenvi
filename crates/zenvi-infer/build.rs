@@ -14,6 +14,17 @@ fn main() {
         );
         return;
     };
+    let target = std::env::var("TARGET").unwrap_or_default();
+    // The host llama.cpp build is not position independent, so it cannot go
+    // into the shared library the desktop build also produces. Host linking is
+    // therefore opt-in, for the test that proves the engine works; Android
+    // always links, because that is the only way a phone can run a model.
+    if !target.contains("android") && std::env::var("ZENVI_LLAMA_LINK_HOST").is_err() {
+        println!(
+            "cargo:warning=host build: the linked engine is left out; set ZENVI_LLAMA_LINK_HOST=1 to link it"
+        );
+        return;
+    }
     println!("cargo:rustc-cfg=zenvi_llama");
     let include = std::env::var("ZENVI_LLAMA_INCLUDE_DIR")
         .unwrap_or_else(|_| dir.replace("/build-host", "").replace("/build-android", "") + "/include");
@@ -26,7 +37,6 @@ fn main() {
     println!("cargo:rustc-link-lib=static=ggml-cpu");
     println!("cargo:rustc-link-lib=dylib=m");
 
-    let target = std::env::var("TARGET").unwrap_or_default();
     if target.contains("android") {
         // llama.cpp is C++, so the app needs a C++ runtime. The shared one is
         // the NDK's supported route; build-android.sh copies libc++_shared.so

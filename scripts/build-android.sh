@@ -25,7 +25,9 @@ echo "building the Rust library for $ABI"
 # 16 KB page alignment: required by Android 15 on some devices and by Android 16
 # for new apps, and harmless where it is not needed.
 export RUSTFLAGS="${RUSTFLAGS:-} -C link-arg=-Wl,-z,max-page-size=16384"
-cargo ndk -t "$ABI" -o "$OUT/libs" build --release -p zenvi-app
+# --lib only: Android loads the shared library. The desktop binary would also
+# link the native libraries, and on a phone there is nothing for it to do.
+cargo ndk -t "$ABI" -o "$OUT/libs" build --release -p zenvi-app --lib
 
 echo "linking resources"
 "$BT/aapt2" compile --dir platforms/android/res -o "$OUT/res.zip"
@@ -40,7 +42,14 @@ echo "adding the native library"
 rm -rf "$OUT/stage" && mkdir -p "$OUT/stage/lib/$ABI"
 cp "$OUT/libs/$ABI/libzenvi_app.so" "$OUT/stage/lib/$ABI/"
 # llama.cpp is C++, so the NDK's shared C++ runtime travels with the app.
-CXX_SO="$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/$ABI/libc++_shared.so"
+case "$ABI" in
+    arm64-v8a) TRIPLE=aarch64-linux-android ;;
+    armeabi-v7a) TRIPLE=arm-linux-androideabi ;;
+    x86_64) TRIPLE=x86_64-linux-android ;;
+    x86) TRIPLE=i686-linux-android ;;
+    *) echo "unknown ABI $ABI" >&2; exit 1 ;;
+esac
+CXX_SO="$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/$TRIPLE/libc++_shared.so"
 [ -f "$CXX_SO" ] || { echo "libc++_shared.so not found under $NDK_HOME" >&2; exit 1; }
 cp "$CXX_SO" "$OUT/stage/lib/$ABI/"
 ( cd "$OUT" && rm -f unsigned.apk && cp base.apk unsigned.apk )

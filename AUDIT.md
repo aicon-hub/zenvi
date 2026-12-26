@@ -1,5 +1,12 @@
 # Audit log
 
+## 2026-12-26 - the APK carries llama.cpp
+- Checked the packaged library: `readelf -h` reports AArch64 and DYN; `readelf -d` lists `libc++_shared.so`, `liblog.so` and `libandroid.so` as needed; the symbol table holds 6054 llama.cpp and ggml symbols, so the engine is inside the app library rather than missing from it.
+- `libc++_shared.so` comes from the same NDK that built the library and is copied from that NDK, not from anywhere else.
+- The weak `pthread_atfork` in the shim is a deliberate gap-fill for bionic. It returns 0 without registering a handler. llama.cpp uses it to reset thread state in a forked child; this app never forks.
+- `scripts/test.sh` passes with no llama.cpp build present (63 tests). Host linking is opt-in, so a normal desktop build does not depend on a llama.cpp build existing.
+- Still open: nothing has run on a device, so the audit covers what is in the file, not what the file does on a phone.
+
 ## 2026-12-26 - linked llama.cpp engine, first real generation
 - Built the host static libraries from llama.cpp `525dba5` and linked them through `crates/zenvi-infer/shim/zenvi_llama.c`.
 - Ran the ignored integration test with Qwen2.5-0.5B Q4_K_M: output "Hello! It's a pleasure to meet you!", 4.78 s for 16 tokens, context buffer 307.5 MiB. Passed.

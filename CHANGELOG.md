@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.0 - llama.cpp linked, and an APK that carries it
+- The arm64 APK now contains llama.cpp itself: `lib/arm64-v8a/libzenvi_app.so` is 14.3 MB and holds the engine, with the NDK's `libc++_shared.so` beside it. The APK is 6.6 MB, signed, 16 KB aligned.
+- The Android build links only the shared library. The desktop binary would have linked the same native libraries for nothing, and it was the thing failing: the host llama.cpp build is not position independent, so it cannot go into a shared object.
+- bionic has no `pthread_atfork`; llama.cpp calls it to reset thread state after a fork. The shim carries a weak definition that registers nothing, which is correct for an app that never forks.
+- The app finds its own model: `ZENVI_MODEL` if set, else the largest `.gguf` in its models folder (`/storage/emulated/0/Android/data/dev.zenvi.app/files/models` on Android, `~/.local/share/zenvi/models` on Linux).
+- Host linking of llama.cpp is opt-in (`ZENVI_LLAMA_LINK_HOST=1`), so `scripts/test.sh` and a plain desktop build work with no llama.cpp build present.
+
+### What this build cannot do yet
+- It has not run on a phone. Nothing about startup, memory use or speed on a device is known.
+- No model ships with it and there is no download screen; a `.gguf` has to be pushed into the models folder by hand.
+- arm64 only. No 32-bit ARM and no x86_64 for an emulator.
+- Context is requested at 4096 tokens, which on the host needed a 307 MiB buffer at 2048. On a small phone that may fail to allocate; the memory-based model choice is not built yet.
+
 ## 0.3.0 - llama.cpp linked, generating on the host
 - llama.cpp is now linked into the app through a small C shim (`crates/zenvi-infer/shim/zenvi_llama.c`). The shim keeps every struct layout in C, compiled against the real headers, so an upstream layout change breaks the build instead of corrupting memory at run time.
 - New `LlamaLinked` engine behind the same `Engine` trait as the command-line backend.
