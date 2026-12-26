@@ -11,6 +11,13 @@
 - Allowed dependency licences: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, Zlib, MPL-2.0, Unicode-DFS, CC0. Anything else fails the audit.
 - Evidence for each candidate component is recorded in PLAN.md §2.
 
+## 2026-12-26 - Android APK built (S5, first attempt)
+- Built `build/android/Zenvi-0.1.0.apk`: package `app.zenvi`, versionName 0.1.0, minSdk 26, targetSdk 35, one native library `lib/arm64-v8a/libzenvi_app.so` (7.5 MB), APK 3.5 MB, signed with a new Zenvi keystore (SHA-256 da492cdd...), zipaligned, v2 and v3 signature schemes verified.
+- Built without Gradle: cargo-ndk for the library, then aapt2, zipalign and apksigner.
+- Two defects caught before delivery: the library was first packed as `libs/arm64-v8a/` instead of `lib/arm64-v8a/`, which Android would not load, and the first build was not 16 KB page aligned. Both fixed in `scripts/build-android.sh`.
+- Permissions in the manifest: INTERNET, RECORD_AUDIO, POST_NOTIFICATIONS, SCHEDULE_EXACT_ALARM. `hasCode="false"`, `allowBackup="false"`, cleartext traffic disabled.
+- **Not run on a device.** There is no Android device or emulator here, so "installs and starts on his phone" is unproven until he installs it. What is proven is that the APK builds, is well formed, and carries the library where Android looks for it.
+
 ## 2026-12-26 - Malayalam voice, first round trip (S2)
 Run on this Linux container, CPU only, no phone.
 
@@ -74,6 +81,13 @@ Run on this Linux container, CPU only, no phone.
 - The Linux UI shell builds and runs; it is an empty shell with a bottom bar and five blank pages. Screenshot taken under Xvfb.
 
 ## 2026-12-26 - S0 audit run
+
+## 2026-12-26 - Android APK built (S5, first attempt)
+- Built `build/android/Zenvi-0.1.0.apk`: package `app.zenvi`, versionName 0.1.0, minSdk 26, targetSdk 35, one native library `lib/arm64-v8a/libzenvi_app.so` (7.5 MB), APK 3.5 MB, signed with a new Zenvi keystore (SHA-256 da492cdd...), zipaligned, v2 and v3 signature schemes verified.
+- Built without Gradle: cargo-ndk for the library, then aapt2, zipalign and apksigner.
+- Two defects caught before delivery: the library was first packed as `libs/arm64-v8a/` instead of `lib/arm64-v8a/`, which Android would not load, and the first build was not 16 KB page aligned. Both fixed in `scripts/build-android.sh`.
+- Permissions in the manifest: INTERNET, RECORD_AUDIO, POST_NOTIFICATIONS, SCHEDULE_EXACT_ALARM. `hasCode="false"`, `allowBackup="false"`, cleartext traffic disabled.
+- **Not run on a device.** There is no Android device or emulator here, so "installs and starts on his phone" is unproven until he installs it. What is proven is that the APK builds, is well formed, and carries the library where Android looks for it.
 
 ## 2026-12-26 - Malayalam voice, first round trip (S2)
 Run on this Linux container, CPU only, no phone.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0 - first Android APK
+- `Zenvi-0.1.0.apk` builds: 3.5 MB, arm64, minSdk 26, targetSdk 35, signed, zipaligned, 16 KB page aligned. Built with cargo-ndk and aapt2, no Gradle.
+- The app is now a library with a desktop entry point and an Android NativeActivity entry point, so both share one UI.
+- Fixed before delivery: the native library was packed where Android would not find it, and the first build was not 16 KB page aligned.
+- Not installed or run on any device yet.
+
 ## 0.0.11 - Malayalam voice, first round trip
 - Offline text to speech works: piper with a Malayalam voice produced 6.44 s of audio for one sentence, on CPU, in about a second. The output peaks at 0 dB, so it needs normalising.
 - Offline speech to text works: sherpa-onnx with whisper-tiny transcribed that audio back to the right sentence, but romanised and with errors ("zenvi" heard as "seni"). whisper-tiny is not good enough for Malayalam.
