@@ -1,5 +1,11 @@
 # Audit log
 
+## 2026-12-26 - bisection build 0.6.0
+- The packaged library needs only `liblog`, `libdl`, `libandroid`, `libm` and `libc`; there is no C++ runtime and no llama.cpp in this APK at all. Checked with `readelf -d` on the packaged library.
+- Entry points `ANativeActivity_onCreate` and `android_main` are exported, the library is stored uncompressed and 16 KB aligned, and `extractNativeLibs="false"` matches that.
+- Startup logging writes to a file in the app's external files directory and to logcat under the tag `zenvi`. The screen shows the same lines, so the first launch tells us where it got to even if it then closes.
+- No new network, storage or permission surface: this build removes code, it does not add any.
+
 ## 2026-12-26 - why 0.4.0 died at launch
 - Checked the packaged APK rather than the phone: `ANativeActivity_onCreate` and `android_main` are exported, both native libraries are present for arm64, `libc++_shared.so` is the NDK's own copy, and every LOAD segment is 16 KB aligned. None of those was the fault.
 - The fault was packaging: the two libraries were deflated in the zip and aligned to 4 bytes while `extractNativeLibs` was left at its default. A library that must be mapped out of the APK has to be stored uncompressed and page aligned. Now stored, aligned to 16 KB, and `extractNativeLibs="false"` is explicit.

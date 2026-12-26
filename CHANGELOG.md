@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.0 - a build with no engine, to find out where it dies
+- 0.5.0 also closed on his phone: a white screen for a second or two, then back to the home screen. A white screen means a window existed before the process ended, so the failure is after the window, not in loading the library.
+- This build has no llama.cpp at all: no C++ runtime, no shim, one native library that needs only system libraries, and the engine reported as absent. If it opens, the window and the app shell are fine and the engine is what kills it. If it white-screens the same way, the fault is in the window or the activity.
+- The startup log is shown on the chat screen, above the conversation, until it is dismissed. No cable needed to read it.
+- Startup lines also go to logcat under the tag `zenvi`.
+- If the window cannot be created, the app records the exact error and tries once more with hardware acceleration off, which is slower but works on more drivers.
+- The version code is 6, so it replaces 0.5.0.
+
+### What this build cannot do
+- No engine and no chat. It exists to answer one question.
+- Everything in the 0.5.0 list stands.
+
 ## 0.5.0 - the launch crash
 - The 0.4.0 APK installed and closed immediately on his phone. The cause was in how the native libraries were packaged, not in the engine: they were deflated inside the APK and aligned to 4 bytes, while the manifest told Android to load them straight from the APK. That combination fails on a device with 16 KB pages and can fail on any device, and the process dies before a window exists.
 - Fixed at the packaging level: libraries are stored uncompressed, aligned to 16 KB with `zipalign -P 16`, the manifest sets `extractNativeLibs="false"` to match, and the build now fails if the alignment check does not pass.

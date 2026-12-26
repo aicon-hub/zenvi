@@ -14,6 +14,25 @@ static LOG_PATH: OnceLock<PathBuf> = OnceLock::new();
 /// Appends one line to the log without going through the Diagnostics object.
 /// Used during startup, when there may not be one yet, and from the panic hook,
 /// where nothing may allocate more than it must.
+#[cfg(target_os = "android")]
+#[link(name = "log")]
+extern "C" {
+    fn __android_log_write(prio: i32, tag: *const std::ffi::c_char, text: *const std::ffi::c_char) -> i32;
+}
+
+/// Puts a line in logcat as well, so a crash can be read with a cable when the
+/// screen never gets a chance to show anything.
+fn android_log(message: &str) {
+    #[cfg(target_os = "android")]
+    unsafe {
+        let tag = std::ffi::CString::new("zenvi").unwrap_or_default();
+        let text = std::ffi::CString::new(message.replace('\0', " ")).unwrap_or_default();
+        __android_log_write(4, tag.as_ptr(), text.as_ptr());
+    }
+    #[cfg(not(target_os = "android"))]
+    let _ = message;
+}
+
 fn record(message: &str) {
     if let Some(path) = LOG_PATH.get() {
         let stamp = std::time::SystemTime::now()
@@ -26,6 +45,7 @@ fn record(message: &str) {
         }
     }
     eprintln!("zenvi: {message}");
+    android_log(message);
 }
 
 /// A panic in a callback would otherwise take the process down with nothing
@@ -185,6 +205,9 @@ struct App {
     models_dir: Option<PathBuf>,
     dl_rx: Option<Receiver<DlEv>>,
     dl: DlState,
+    /// The startup panel stays until it is dismissed, so a build that opens but
+    /// misbehaves still tells us what happened on the way in.
+    show_startup: bool,
     model_path: Option<PathBuf>,
     /// Test hook: a prompt sent on the first frame, so a screenshot can show a
     /// real answer without anyone typing.
@@ -244,6 +267,7 @@ impl App {
             models_dir,
             dl_rx: None,
             dl: DlState::default(),
+            show_startup: true,
             model_path,
             demo_ask: std::env::var("ZENVI_DEMO_ASK").ok(),
             script_test: std::env::var("ZENVI_SCRIPT_TEST").is_ok(),
@@ -545,6 +569,24 @@ impl eframe::App for App {
 
         egui::CentralPanel::default().show(ctx, |ui| match self.tab {
             Tab::Chat => {
+                if self.show_startup {
+                    let lines = match &self.diag {
+                        Some(d) => d.tail(14),
+                        None => "no log file could be opened".to_string(),
+                    };
+                    egui::Frame::group(ui.style()).show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.label("Startup");
+                            if ui.button("Hide").clicked() {
+                                self.show_startup = false;
+                            }
+                        });
+                        ui.add(
+                            egui::Label::new(egui::RichText::new(lines).monospace().size(11.0)).wrap(),
+                        );
+                    });
+                    ui.separator();
+                }
                 egui::ScrollArea::vertical().stick_to_bottom(true).show(ui, |ui| {
                     for m in &self.messages {
                         let (fill, align) = if m.from_user {
@@ -691,18 +733,46 @@ fn android_main(app: winit::platform::android::activity::AndroidApp) {
         android_app: Some(app),
         ..Default::default()
     };
+    let log_dir = data_dir.clone();
+    let models = models_dir.clone();
+    record("asking for a window with the default settings");
     let result = eframe::run_native(
         "Zenvi",
         options,
-        Box::new(|cc| {
-            record("creating the window and the fonts");
+        Box::new(move |cc| {
+            record("window created, installing fonts");
             install_fonts(&cc.egui_ctx);
-            Ok(Box::new(App::with_paths(data_dir, models_dir)))
+            Ok(Box::new(App::with_paths(log_dir, models)))
         }),
     );
     match result {
         Ok(()) => record("the app closed normally"),
-        Err(e) => record(&format!("the app could not start: {e}")),
+        Err(e) => {
+            // A device whose graphics driver refuses the default setup is worth
+            // one more attempt with hardware acceleration off, which is slower
+            // but far more forgiving.
+            record(&format!("the window could not be created: {e}"));
+            record("trying again with hardware acceleration off");
+            let fallback = eframe::NativeOptions {
+                hardware_acceleration: eframe::HardwareAcceleration::Off,
+                ..Default::default()
+            };
+            let log_dir = data_dir.clone();
+            let models = models_dir.clone();
+            let second = eframe::run_native(
+                "Zenvi",
+                fallback,
+                Box::new(move |cc| {
+                    record("window created without hardware acceleration");
+                    install_fonts(&cc.egui_ctx);
+                    Ok(Box::new(App::with_paths(log_dir, models)))
+                }),
+            );
+            match second {
+                Ok(()) => record("the app closed normally after the fallback"),
+                Err(e) => record(&format!("the fallback failed too: {e}")),
+            }
+        }
     }
 }
 
