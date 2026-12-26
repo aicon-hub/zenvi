@@ -12,7 +12,7 @@
 - Captured from the running window: one header, the greeting, the input and the honesty line are laid out as intended. The capture from a virtual display scrambles glyphs, so nothing is claimed about how the text looks on a real screen.
 
 ## 0.7.0 - the request log, and a way back to Diagnostics
-- The request log now exists. Every model download writes one line with time, host, purpose, route and size to `requests.log` in the app data directory, and a failed download is written too, with the bytes it managed before it stopped.
+- The request log now exists. Every model download writes one line with time, host, purpose, route and size to `requests.log` in the app data directory, and a failed download is written too, with a size of zero.
 - The Diagnostics screen shows that log with a copy button, so the privacy claim in SECURITY.md and the README is now a feature rather than a promise.
 - Diagnostics is reachable again: the five-item bar has no room for it, so Settings carries a button to it.
 - A broken line in the log is skipped rather than breaking the screen, and a log that cannot be written does not stop a download.

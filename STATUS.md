@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-26.
+Updated 2026-12-27.
 
 ## Done
 - The engine switch is saved to `settings.txt` and read back at startup, so it is a real setting rather than a session flag.

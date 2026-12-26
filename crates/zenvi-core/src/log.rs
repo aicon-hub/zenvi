@@ -51,7 +51,7 @@ impl RequestEntry {
     }
 }
 
-/// The log is capped so a long-running install cannot fill the disk.
+/// The in-memory log is capped so a long session cannot grow without bound.
 pub const MAX_ENTRIES: usize = 20_000;
 
 /// Where the log lives once the app has told the core. None means nothing has
@@ -71,6 +71,22 @@ pub fn log_path() -> Option<&'static std::path::Path> {
 
 /// Appends one request to the log on disk. A failure to write is not fatal: the
 /// app keeps working and the screen says the log could not be written.
+/// How many lines the file keeps. Past this, the oldest lines are dropped when
+/// the file is rewritten, so a long-running install cannot fill the disk.
+pub const MAX_FILE_LINES: usize = 5_000;
+
+/// Drops the oldest lines when the file has grown past the cap. Called after a
+/// write, and a failure here is not worth failing the request over.
+fn trim_file(path: &std::path::Path) -> std::io::Result<()> {
+    let text = std::fs::read_to_string(path)?;
+    let count = text.lines().count();
+    if count <= MAX_FILE_LINES * 2 {
+        return Ok(());
+    }
+    let keep: Vec<&str> = text.lines().skip(count - MAX_FILE_LINES).collect();
+    std::fs::write(path, keep.join("\n") + "\n")
+}
+
 pub fn record(entry: &RequestEntry) -> std::io::Result<()> {
     let Some(path) = LOG_PATH.get() else { return Ok(()) };
     if let Some(parent) = path.parent() {
@@ -78,7 +94,10 @@ pub fn record(entry: &RequestEntry) -> std::io::Result<()> {
     }
     use std::io::Write;
     let mut file = std::fs::OpenOptions::new().create(true).append(true).open(path)?;
-    file.write_all(format!("{}\n", entry.to_line()).as_bytes())
+    file.write_all(format!("{}\n", entry.to_line()).as_bytes())?;
+    drop(file);
+    let _ = trim_file(path);
+    Ok(())
 }
 
 /// Reads the log back, newest last. A line that cannot be parsed is skipped
@@ -196,6 +215,16 @@ mod disk_tests {
         std::fs::write(&path, format!("not a line\n{}\n\n", entry().to_line())).unwrap();
         let read = read_from_disk(&path);
         assert_eq!(read.len(), 1);
+    }
+
+    #[test]
+    fn the_file_is_trimmed_when_it_grows_past_twice_the_cap() {
+        let path = temp("trim");
+        let line = entry().to_line();
+        let many: Vec<String> = std::iter::repeat(line).take(MAX_FILE_LINES * 2 + 5).collect();
+        std::fs::write(&path, many.join("\n") + "\n").unwrap();
+        trim_file(&path).unwrap();
+        assert_eq!(read_from_disk(&path).len(), MAX_FILE_LINES);
     }
 
     #[test]
