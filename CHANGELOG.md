@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.10 - iced spike
+- Added `spikes/iced-script`, a throwaway app that renders English, Malayalam, Arabic, Hebrew and Devanagari so the result can be looked at.
+- Result: iced lays Arabic and Hebrew out right to left in the correct order, which egui cannot do. Glyph fallback for the bundled Noto fonts did not work on the first attempt and is unresolved.
+
 ## 0.0.9 - plan v5, and three corrections owned
 - **Qwen2.5-3B-Instruct is not Apache-2.0.** v4 listed it as free to ship. Hugging Face reports `license:other` for that repository (the Qwen non-commercial licence). It is removed from the catalogue. Qwen2.5-0.5B/1.5B/7B and Qwen3-1.7B/4B are Apache-2.0 and stay.
 - **rhasspy/piper was the wrong repository.** It is MIT but no longer where the engine is developed. The plan now points at piper1-gpl (GPL-3.0, compatible with Zenvi) and sherpa-onnx, and every voice has to carry its own licence before it can be chosen.

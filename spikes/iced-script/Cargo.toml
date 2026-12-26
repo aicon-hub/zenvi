@@ -1,0 +1,9 @@
+[package]
+name = "iced-script"
+version = "0.0.1"
+edition = "2021"
+license = "GPL-3.0-or-later"
+publish = false
+
+[dependencies]
+iced = { version = "0.13", default-features = false, features = ["tiny-skia"] }

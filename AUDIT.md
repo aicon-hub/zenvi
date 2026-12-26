@@ -11,6 +11,13 @@
 - Allowed dependency licences: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, Zlib, MPL-2.0, Unicode-DFS, CC0. Anything else fails the audit.
 - Evidence for each candidate component is recorded in PLAN.md §2.
 
+## 2026-12-26 - iced spike, first run
+- `spikes/iced-script` builds and runs under Xvfb with the tiny-skia renderer.
+- Default fonts: Malayalam, Arabic, Hebrew and Devanagari render as empty boxes, same as egui.
+- **Arabic and Hebrew are laid out right to left in the correct order**, which egui does not do. iced therefore passes the part that egui fails.
+- Registering the four Noto fonts with the application builder did not change the rendering on this run, so glyph fallback is unresolved, not proven either way. That is the first task for the next run on this spike.
+- The Android keyboard and IME path is still untestable here.
+
 ## 2026-12-26 - script test before the design stage
 - Ran the app's script test screen under Xvfb and inspected the pixels.
 - egui 0.32 with default fonts: Malayalam, Arabic, Hebrew and Devanagari all render as empty boxes. Latin only.
@@ -44,6 +51,13 @@
 - The Linux UI shell builds and runs; it is an empty shell with a bottom bar and five blank pages. Screenshot taken under Xvfb.
 
 ## 2026-12-26 - S0 audit run
+
+## 2026-12-26 - iced spike, first run
+- `spikes/iced-script` builds and runs under Xvfb with the tiny-skia renderer.
+- Default fonts: Malayalam, Arabic, Hebrew and Devanagari render as empty boxes, same as egui.
+- **Arabic and Hebrew are laid out right to left in the correct order**, which egui does not do. iced therefore passes the part that egui fails.
+- Registering the four Noto fonts with the application builder did not change the rendering on this run, so glyph fallback is unresolved, not proven either way. That is the first task for the next run on this spike.
+- The Android keyboard and IME path is still untestable here.
 
 ## 2026-12-26 - script test before the design stage
 - Ran the app's script test screen under Xvfb and inspected the pixels.
