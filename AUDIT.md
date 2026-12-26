@@ -11,6 +11,13 @@
 - Allowed dependency licences: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, Zlib, MPL-2.0, Unicode-DFS, CC0. Anything else fails the audit.
 - Evidence for each candidate component is recorded in PLAN.md §2.
 
+## 2026-12-26 - script test before the design stage
+- Ran the app's script test screen under Xvfb and inspected the pixels.
+- egui 0.32 with default fonts: Malayalam, Arabic, Hebrew and Devanagari all render as empty boxes. Latin only.
+- egui 0.32 with Noto Sans Malayalam, Arabic, Hebrew and Devanagari bundled: Malayalam and Devanagari legible including conjuncts; **Arabic and Hebrew reversed and unjoined**, because egui has no bidi ordering and no Arabic shaping.
+- Consequence recorded in PLAN.md §3: egui cannot be the final UI for a product with RTL languages. An iced spike (S3a) comes before the design stage. The Android keyboard and IME path cannot be tested here and is marked unverified.
+- Fonts added: Noto Sans Malayalam, Arabic, Hebrew, Devanagari, SIL Open Font License 1.1 (`OFL-1.1` from the notofonts/noto-fonts repository licence field). Four files, 2.1 MB total, shipped with the app.
+
 ## 2026-12-26 - first end-to-end local answer
 - Ran the app on Linux against llama.cpp b13718 and Qwen2.5-0.5B Q4_K_M: the model answered inside the window, header badge Local, 59.9 tokens/s reported by the engine. Screenshot kept with the run.
 - Defect found and fixed in the same run: the banner, command list and prompt echo were being streamed into the answer bubble. Fixed by starting the stream after the prompt echo, with tests for both the single-line and multi-line echo.
@@ -37,6 +44,13 @@
 - The Linux UI shell builds and runs; it is an empty shell with a bottom bar and five blank pages. Screenshot taken under Xvfb.
 
 ## 2026-12-26 - S0 audit run
+
+## 2026-12-26 - script test before the design stage
+- Ran the app's script test screen under Xvfb and inspected the pixels.
+- egui 0.32 with default fonts: Malayalam, Arabic, Hebrew and Devanagari all render as empty boxes. Latin only.
+- egui 0.32 with Noto Sans Malayalam, Arabic, Hebrew and Devanagari bundled: Malayalam and Devanagari legible including conjuncts; **Arabic and Hebrew reversed and unjoined**, because egui has no bidi ordering and no Arabic shaping.
+- Consequence recorded in PLAN.md §3: egui cannot be the final UI for a product with RTL languages. An iced spike (S3a) comes before the design stage. The Android keyboard and IME path cannot be tested here and is marked unverified.
+- Fonts added: Noto Sans Malayalam, Arabic, Hebrew, Devanagari, SIL Open Font License 1.1 (`OFL-1.1` from the notofonts/noto-fonts repository licence field). Four files, 2.1 MB total, shipped with the app.
 
 ## 2026-12-26 - first end-to-end local answer
 - Ran the app on Linux against llama.cpp b13718 and Qwen2.5-0.5B Q4_K_M: the model answered inside the window, header badge Local, 59.9 tokens/s reported by the engine. Screenshot kept with the run.

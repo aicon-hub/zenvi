@@ -5,6 +5,25 @@ use std::thread;
 use eframe::egui;
 use zenvi_infer::{Engine, GenerateRequest, LlamaCli};
 
+/// Loads the fonts the interface needs. egui ships Latin only, so the scripts
+/// the app supports are added here and checked by the script test screen.
+fn install_fonts(ctx: &egui::Context) {
+    let mut fonts = egui::FontDefinitions::default();
+    let extra = [
+        ("noto_malayalam", &include_bytes!("../fonts/NotoSansMalayalam.ttf")[..]),
+        ("noto_arabic", &include_bytes!("../fonts/NotoSansArabic.ttf")[..]),
+        ("noto_hebrew", &include_bytes!("../fonts/NotoSansHebrew.ttf")[..]),
+        ("noto_devanagari", &include_bytes!("../fonts/NotoSansDevanagari.ttf")[..]),
+    ];
+    for (name, bytes) in extra {
+        fonts.font_data.insert(name.to_owned(), egui::FontData::from_static(bytes).into());
+        for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
+            fonts.families.entry(family).or_default().push(name.to_owned());
+        }
+    }
+    ctx.set_fonts(fonts);
+}
+
 fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
@@ -13,7 +32,14 @@ fn main() -> eframe::Result<()> {
             .with_title("Zenvi"),
         ..Default::default()
     };
-    eframe::run_native("Zenvi", options, Box::new(|_cc| Ok(Box::new(App::new()))))
+    eframe::run_native(
+        "Zenvi",
+        options,
+        Box::new(|cc| {
+            install_fonts(&cc.egui_ctx);
+            Ok(Box::new(App::new()))
+        }),
+    )
 }
 
 #[derive(PartialEq, Eq, Clone, Copy)]
@@ -49,6 +75,8 @@ struct App {
     /// Test hook: a prompt sent on the first frame, so a screenshot can show a
     /// real answer without anyone typing.
     demo_ask: Option<String>,
+    /// Test hook: renders sample text in the scripts the interface must support.
+    script_test: bool,
 }
 
 impl App {
@@ -71,6 +99,7 @@ impl App {
             engine_path,
             model_path,
             demo_ask: std::env::var("ZENVI_DEMO_ASK").ok(),
+            script_test: std::env::var("ZENVI_SCRIPT_TEST").is_ok(),
         }
     }
 
@@ -220,6 +249,27 @@ impl eframe::App for App {
                     ui.small(format!("{speed:.1} tokens/s, local"));
                 }
             });
+        }
+
+        if self.script_test {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                ui.heading("Script test");
+                for (name, sample) in [
+                    ("English", "The quick brown fox jumps over the lazy dog."),
+                    ("Malayalam", "മലയാളം എഴുത്ത് ഇവിടെ പരിശോധിക്കുന്നു. 1234"),
+                    ("Arabic", "الذكاء الاصطناعي على جهازك. ١٢٣٤"),
+                    ("Hebrew", "בינה מלאכותית במכשיר שלך. 1234"),
+                    ("Devanagari", "हिन्दी लिखावट यहाँ जाँची जा रही है।"),
+                    ("Emoji", "Voice on, offline. 🎙️🔒"),
+                ] {
+                    ui.add_space(8.0);
+                    ui.label(name);
+                    ui.heading(sample);
+                }
+                ui.add_space(12.0);
+                ui.label("Mixed line: Ask Zenvi / സെൻവി / زنفي / זנוי");
+            });
+            return;
         }
 
         egui::CentralPanel::default().show(ctx, |ui| match self.tab {

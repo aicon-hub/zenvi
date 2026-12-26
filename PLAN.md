@@ -1,306 +1,288 @@
-# Zenvi build plan (v4)
+# Zenvi build plan (v5)
 
-Zenvi is a private, local-first AI assistant for Android, Linux and Windows, written as a shared Rust core with one Rust UI, and made for use anywhere in the world rather than for one country.
+Zenvi is a private, local-first AI assistant for Android, Linux, Windows and macOS, written as a shared Rust core with one Rust UI.
 
-This version answers his seven decisions and the global-app section. It replaces v3. Status: planning and the first core code. No UI, no engine and no APK exist yet, and nothing here claims otherwise.
+Version 5 answers his review of v4. Each review item is a correction to something in v4, so the corrections come first and the rest of the document has been changed to match. Status: core and a working Linux chat against a local model. No Android build, no voice, no design pass yet.
 
----
+## 1. Corrections to v4, item by item
 
-## 1. What is being built
-
-Core, from his brief:
-
-- Shared Rust core across Android, Linux and Windows.
-- Benchmark mistral.rs against llama.cpp on his own devices, then choose.
-- Quantized, memory-mapped models, recommended by available RAM.
-- CPU, GPU and NPU detection, with Eco, Balanced and Max modes that respect heat and battery limits.
-- Optional cloud mode with his own API key, never used without permission.
-- Real-time voice, memory, tasks, documents, permissioned skills.
-- GitHub and browser agents. He approves anything irreversible and types his own passwords.
-- No telemetry, ads or Google SDKs. Data encrypted.
-
-What makes it different: a smart router, teach-once workflows, a device mesh that lets the phone borrow the laptop's model, and a Green Ledger that puts an energy, water and money cost next to the cloud alternative.
-
-Global, from his latest message: the first run asks for language, name, country and currency, and mode. The interface, chat and voice follow the chosen language. Right-to-left languages work. Money uses his currency and local number formats. Grid data is per country. Anything not tested in a language is labelled Beta.
-
----
-
-## 2. Licence: GPL-3.0, and what survives it
-
-Zenvi is GPL-3.0-or-later. The repository carries the licence text in `LICENSE`, and `Cargo.toml` already declares it. Every dependency must be compatible with GPL-3.0, which rules out a few things I had listed before. Evidence below is the licence text of each project, read from the project itself on 2026-12-26.
-
-| Component | Licence (read from the project) | GPL-3.0 outcome |
+| His point | What v4 said | What v5 says |
 | --- | --- | --- |
-| egui / eframe | MIT or Apache-2.0 dual, `LICENSE-MIT` read from [emilk/egui](https://github.com/emilk/egui) | Survives. MIT and Apache-2.0 are both compatible with GPLv3. |
-| iced | MIT, [iced-rs/iced](https://github.com/iced-rs/iced) | Survives, kept as the fallback UI. |
-| llama.cpp | MIT, [ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp) | Survives. |
-| mistral.rs | MIT, `LICENSE` read from [EricLBuehler/mistral.rs](https://github.com/EricLBuehler/mistral.rs) | Survives. |
-| sherpa-onnx | Apache-2.0, [k2-fsa/sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) | Survives. Apache-2.0 may be combined into a GPLv3 work; Apache's own page states the FSF considers Apache-2.0 compatible with GPLv3 ([apache.org/licenses/GPL-compatibility.html](https://www.apache.org/licenses/GPL-compatibility.html)). The reverse direction does not hold, and does not matter here. |
-| Piper | MIT, [rhasspy/piper](https://github.com/rhasspy/piper) | Survives. |
-| Playwright (only if the CDP client disappoints) | Apache-2.0, [microsoft/playwright](https://github.com/microsoft/playwright) | Survives. |
-| Slint | Triple licence: GPLv3, or royalty-free with attribution, or commercial ([LICENSE.md](https://github.com/slint-ui/slint/blob/master/LICENSE.md)) | **Does not survive as a royalty-free dependency.** The royalty-free tier adds conditions that GPL-3.0 does not permit to be imposed on the combined work, and the commercial tier costs money. GPLv3 alone would work, but then the choice is his to make and it buys nothing that egui does not already give. |
-| Electron (the earlier plan) | MIT | Licence was never the problem; the shared-Rust-core requirement killed it. |
-| Flutter | BSD-3-Clause | Compatible, but it is not a Rust core. |
-| Ollama as the bundled runtime | MIT | Compatible; rejected for the daemon model, not the licence. |
-| MediaPipe LLM | Google SDK | Excluded by his no-Google rule. |
+| Test egui with Arabic, Hebrew, Malayalam and Android keyboard input before building the UI | egui chosen, no script test | Test run. egui with its default fonts renders all four as empty boxes. With Noto fonts bundled, Malayalam and Devanagari render correctly, but **Arabic and Hebrew come out reversed and unjoined**: egui has no bidirectional ordering and no Arabic shaping. egui is therefore not enough for a product that ships RTL languages, and iced is the candidate to replace it (§3). |
+| Remove "curl \| bash": download, verify a signature, then run | `curl -fsSL ... \| bash` | Two steps. `curl -O` the script, verify its signature against a published public key, then run it. The script still verifies the payload checksum before installing. |
+| Do not default to Qwen2.5-3B (non-commercial); check each licence; consider Qwen3 and Gemma 4 | Qwen2.5 family listed as Apache-2.0 | **Wrong on one entry.** Qwen2.5-3B-Instruct is licence `other` (the Qwen Research License, non-commercial); the Hugging Face API reports `license:other` for that repository. Qwen2.5-0.5B, 1.5B and 7B are Apache-2.0, and Qwen3-1.7B and Qwen3-4B-Instruct-2507 are Apache-2.0. 3B is removed from the catalogue and every entry now carries its licence and the URL it was read from (§5). |
+| Replace rhasspy/piper with piper1-gpl or sherpa-onnx; check each voice's licence | rhasspy/piper (MIT) | **The repository choice was out of date.** rhasspy/piper is MIT but no longer where the engine is developed; the maintained engine is OHF-Voice/piper1-gpl, licence GPL-3.0, which is compatible with Zenvi's own GPL-3.0. Voice models carry their own licences per voice, so the voice catalogue records each one and refuses to list a voice without it (§6). |
+| Prompt injection cannot be fully blocked | "the tool loop refuses instructions found there" | Overstated. v5 says what is prevented, what is contained and what still gets through, and adds a domain allow-list plus a confirmation before private data leaves, including through URLs (§9). |
+| Log browser traffic too | only `zenvi-core::net` logged | The browser tool gets its own log path into the same request log, with every navigation and request recorded (§9). |
+| Keep GitHub tokens in the keystore with expiry; approve PR creation | token "short-lived, deleted after use" | Tokens are stored only in the platform keystore, carry an expiry the app enforces, and pull-request creation is a confirmed action like push and merge (§10). |
+| Count laptop energy for mesh requests | mesh showed `Local (laptop)` | The laptop measures and returns its energy for each request, so the ledger counts it. If the laptop cannot report, the row is marked unknown rather than counted as zero (§8). |
+| Do not depend on NNAPI (deprecated) | NNAPI listed as an acceleration path | Removed. Acceleration is CPU SIMD, Vulkan compute where present, and the vendor runtimes only through an optional plugin that the user installs; no NNAPI path in the app (§7). |
+| Make the platform list consistent (macOS) | macOS appeared in some tables and not others | One platform table, four platforms, used everywhere (§11). |
+| Plan Android developer verification | not mentioned | In the plan: the Android sideloading verification requirement, what it means for distributing an APK, and the fallback of a direct download page with instructions (§12). |
+| Skills stage: create, edit, import, export, share | skills were enable/disable only | New stage with a skill editor, a file format, import and export, and sharing through a signed file that the receiver reviews before enabling (§13). |
+| Import own GGUF and connect own model server | Hugging Face only | Both added. A local file picker for GGUF, and a custom endpoint that is listed as a network endpoint in the request log (§5). |
+| Encrypted backup and restore | export only | Backup and restore, encrypted with a key derived from a passphrase the user chooses, restorable on a new device (§14). |
+| One permissions screen, Stop button, action history, undo | permissions scattered per skill | A single permissions screen, a Stop control that halts generation and tools, an action history, and undo for anything reversible (§13). |
+| Screen reader support and adjustable text size | not mentioned | Both in the design stage, with the accessibility pass as a gate before the Android build (§15). |
+| Test Malayalam voice early, in S2 | voice was S6 | Malayalam voice moves into S2, before the Android build, so a failure there changes the plan early rather than late (§16). |
 
-Current dependency count in the tree: zero beyond the Rust standard library. Each crate added from here gets its licence recorded in `AUDIT.md` at the pinned version, and `scripts/security-audit.sh` fails on an unrecorded dependency or a licence outside the allowed list (MIT, Apache-2.0, BSD-2/3, ISC, Zlib, MPL-2.0, Unicode-DFS, CC0).
+## 2. What Zenvi is
 
----
+A private assistant that runs its models on the device. Core, from his brief: shared Rust core; benchmark mistral.rs against llama.cpp on his devices and choose; quantized memory-mapped models recommended by RAM; CPU, GPU and NPU detection with Eco, Balanced and Max modes under heat and battery limits; optional cloud mode with his own key, never without permission; real-time voice; memory, tasks, documents, permissioned skills; GitHub and browser agents that ask before anything irreversible and never handle his passwords; no telemetry, ads or Google SDKs; encrypted data.
 
-## 3. Architecture
+The four things that make it different: a smart router, teach-once workflows, a device mesh, and the Green Ledger.
+
+It is a global app. First run asks language (device language suggested), name (skippable), country and currency (from the locale, no GPS, no IP lookup), then mode and model. Interface, chat and voice follow the chosen language; the assistant answers in the language it is written or spoken to; RTL is a first-class case; every language is marked Tested or Beta.
+
+## 3. UI framework: the script test changes the answer
+
+The test rendered English, Malayalam, Arabic, Hebrew and Devanagari in egui and was inspected as pixels, not assumed.
+
+| Run | Result |
+| --- | --- |
+| egui 0.32, default fonts | Malayalam, Arabic, Hebrew and Devanagari all render as empty boxes. Latin only. |
+| egui 0.32 with Noto Sans Malayalam, Arabic, Hebrew and Devanagari bundled | Malayalam and Devanagari legible, including conjuncts. **Arabic and Hebrew render reversed and with no joining**, because egui's text layout has no bidirectional algorithm and no Arabic shaping. |
+
+So the finding is not "add fonts": glyph coverage is fixable, ordering and shaping are not, and those are exactly what Malayalam-adjacent work and RTL languages need.
+
+Options, with licences read from the projects:
+
+| Option | Licence | Note |
+| --- | --- | --- |
+| iced | MIT ([iced-rs/iced](https://github.com/iced-rs/iced)) | Text goes through cosmic-text, which does bidirectional ordering and complex shaping. Best candidate to replace egui. Needs a spike to prove Arabic, Hebrew and Malayalam render correctly and that the IME path works. |
+| egui plus our own text pipeline | MIT / Apache-2.0 | Possible with `unicode-bidi` and `rustybuzz`, but it means owning shaping, line breaking and caret movement ourselves. Rejected as a first choice; kept as a fallback. |
+| Slint | GPLv3 / royalty-free / commercial | Text handling is strong, but the royalty-free tier's terms are not GPL-3.0 compatible and the commercial tier costs money. Still rejected. |
+| Flutter, Tauri, KMP | see §18 | Rejected earlier: not a Rust core, or unbuildable here. |
+
+Decision for v5: **run an iced spike before the design stage** (S3a). If iced renders Arabic, Hebrew and Malayalam correctly and takes Android IME input, the shell moves to iced and egui is dropped. If it does not, the fallback is egui plus a bidi and shaping pipeline, which is more work and will be said so. The Android keyboard part of the test cannot be done here: there is no Android device, so it is listed as an open test for his phone and marked unverified until then.
+
+Fonts are not optional either way: Latin-only defaults are not acceptable for this product, so the Noto families ship with the app, and their licences (SIL Open Font License 1.1) are recorded in `AUDIT.md`.
+
+## 4. Architecture
 
 ```
 crates/
   zenvi-core/    domain: memory, tasks, notes, reminders, skills, router, workflows,
                  request log, green ledger, model catalogue, mesh client, i18n, money
   zenvi-infer/   one engine trait, two backends: llama.cpp, mistral.rs
-  zenvi-voice/   STT and TTS behind one trait: sherpa-onnx, Piper
-  zenvi-agent/   GitHub tool, CDP browser tool, confirmation gate, data-vs-instructions guard
-  zenvi-store/   encrypted SQLite store, export, delete, key handling
+  zenvi-voice/   STT and TTS behind one trait: sherpa-onnx, piper1-gpl
+  zenvi-agent/   GitHub tool, CDP browser tool, confirmation gate, injection guard
+  zenvi-store/   encrypted store, backup and restore, export and delete
 apps/
-  zenvi-app/     the UI (egui/eframe), one codebase for Android, Linux, Windows
+  zenvi-app/     the UI, one codebase for Android, Linux, Windows and macOS
 platforms/
   android/       JNI: Keystore, notifications, alarms, permissions, file picker,
-                 battery and thermal sensors, asset bundling
-  desktop/       Linux and Windows: tray, notifications, files, power sensors
-scripts/         build-linux.sh, build-windows.sh, build-android.sh, test.sh,
-                 security-audit.sh, bench.sh
+                 battery and thermal sensors
+  desktop/       Linux, Windows and macOS: tray, notifications, files, power sensors
+scripts/         build-*.sh, test.sh, security-audit.sh, style-lint.py, bench.sh
+install/         install.sh, install.ps1, and the signature files
 ```
 
 Rules the code keeps:
 
-1. One core, thin platforms. Platform crates expose device capabilities only.
-2. One network gateway. All HTTP goes through `zenvi-core::net`, which writes host, purpose, bytes, model and local-or-cloud into the request log. The security audit fails if any other crate opens a socket.
-3. Local by default. A conversation is bound to a model, and the header always shows Local or Cloud.
-4. Secrets never reach the repo, the log or the UI. Android Keystore through JNI; OS keychain on desktop, with a passphrase fallback.
-5. Confirmations are structural. A tool that sends, posts, buys, deletes, pushes or merges returns a confirmation object, and the executor refuses to run it without an approval token from the user.
-6. External content is data. Web and file content enters the prompt inside a delimited block marked untrusted, and the tool loop refuses instructions found there.
+1. One core, thin platforms. Nothing platform-specific in `zenvi-core`, so a new shell is a shell and not a rewrite.
+2. One network gateway for app traffic, and the browser tool reports through the same log.
+3. Local by default, with a visible Local or Cloud label.
+4. Secrets only in the platform keystore, never in the repo, the log or the UI.
+5. Confirmations are structural for anything irreversible.
+6. External content is data. What that prevents, and what it does not, is in §9.
 
----
+## 5. Models, licences and where they come from
 
-## 4. First run and language
+Every entry carries the licence, the URL it was read from, the pinned revision and the SHA-256. The catalogue refuses an entry without all four. Download happens only on his tap, from Hugging Face, after the size, the licence and the RAM need are shown.
 
-Onboarding happens before the main screen and can be redone from Settings:
+| Model | Licence | Source of the licence | Fits |
+| --- | --- | --- | --- |
+| Qwen2.5-0.5B-Instruct | Apache-2.0 | `license:apache-2.0` in the HF API for Qwen/Qwen2.5-0.5B-Instruct | 6 GB phone |
+| Qwen2.5-1.5B-Instruct | Apache-2.0 | same API, Qwen/Qwen2.5-1.5B-Instruct | 6 GB phone |
+| Qwen3-1.7B | Apache-2.0 | same API, Qwen/Qwen3-1.7B | 6 GB phone |
+| Qwen3-4B-Instruct-2507 | Apache-2.0 | same API, Qwen/Qwen3-4B-Instruct-2507 | 8 GB+ |
+| Qwen2.5-7B-Instruct | Apache-2.0 | same API, Qwen/Qwen2.5-7B-Instruct | 16 GB laptop |
+| Qwen2.5-3B-Instruct | **not offered** | `license:other` (Qwen Research License, non-commercial) | removed from the catalogue |
+| Gemma 3 4B, Gemma 3n E2B | Gemma terms | `license:gemma` in the HF API | offered only after he accepts the terms in the app |
 
-1. Language. The device language is suggested, not forced.
-2. Name. Optional, and can be left blank.
-3. Country and currency. Suggested from the locale. No GPS, no IP lookup.
-4. Mode and model. Local or cloud, then a model that fits the device's RAM. Cloud needs his key; local needs a download.
-
-Language behaviour:
-
-- Interface, chat and voice follow the chosen language.
-- The assistant replies in the language the message is written or spoken in, even when it differs from the interface language.
-- Right-to-left layout is a first-class case, tested with an RTL locale.
-- The model catalogue and the voice catalogue carry a per-language quality note, and the onboarding recommends a model and a voice that handle the chosen language.
-- Each language is marked Tested or Beta in the UI. Nothing is called supported before it has been run.
-
-Country and currency are choices, so no grid factor, tariff or number format may be hardcoded. `zenvi-core::money` carries currency code, locale and formatting; the ledger takes the grid data for the chosen country from a sourced table.
-
----
-
-## 5. Models
-
-- Source: Hugging Face only, and only on his tap. Nothing downloads in the background.
-- Before a download the app shows the file size, the parameter count, the quantisation, the licence, and the RAM it needs.
-- Downloads are pinned to an exact revision, and the SHA-256 is verified before the file is used. A mismatch deletes the file and reports it.
-- Accepted formats: GGUF and safetensors. Anything else is refused.
-- Models are memory-mapped, and deleting one removes the file and its index entry.
-- Recommended by RAM: a 6 GB phone gets 1–3 B at Q4, a 16 GB laptop 7–8 B at Q4. The recommendation is a suggestion he can override.
-- Eco, Balanced and Max set thread count, context length, batch size and GPU offload. Eco also stops work when the battery is low or the device is hot. The thermal and battery thresholds are visible and adjustable.
-- Qwen2.5 and Qwen3 (Apache-2.0) are the default family because their licence needs no acceptance step. Gemma and Llama weights show their own licence before download and are only offered after he accepts it in the app.
-
-Engine choice is settled by the benchmark in §10, not by preference.
-
----
+Also in this stage: importing his own GGUF file, and connecting his own model server (an OpenAI-compatible endpoint), which appears in the request log as its own endpoint with its own name.
 
 ## 6. Voice
 
-- Offline speech-to-text with sherpa-onnx, offline speech output with Piper.
+- Speech to text: sherpa-onnx, Apache-2.0.
+- Speech out: piper1-gpl (GPL-3.0, compatible with Zenvi's licence) or sherpa-onnx's own TTS. rhasspy/piper is dropped: it is MIT but no longer where the engine is developed, and the plan should not point at a stale repository.
+- Each voice is a catalogue entry with its own licence, language, size and source URL. A voice without a recorded licence cannot be selected.
+- Malayalam is tested in S2, not later: one recorded sentence in and out, on Linux and on his phone, with the result written into `AUDIT.md` as passed or failed.
 - Barge-in: speaking stops playback and starts a new turn.
-- Sentence-level chunking so speech begins before the reply is finished.
-- Language follows the conversation; the voice catalogue is filtered to voices that exist for that language.
-- The phone's own recogniser is available as an opt-in fallback, clearly labelled, because on most phones that service is Google's.
-- A voice test screen reports what actually worked on that device, and each language is marked Tested or Beta.
+- The phone's own recogniser stays an opt-in, labelled fallback because on most phones that service is Google's.
 
----
+## 7. Acceleration and power modes
 
-## 7. The four differentiators
+- CPU SIMD everywhere; Vulkan compute where the device exposes it.
+- **No NNAPI.** It is deprecated and its vendor behaviour is unpredictable.
+- A vendor runtime (QNN, OpenCL) can be added later as an optional plugin that he installs, never as a dependency of the core.
+- Eco, Balanced and Max set threads, context, batch size and GPU offload. Eco also stops when the battery is low or the device is hot. Thresholds are visible and adjustable.
+- Energy measurement: battery current and voltage on Android where the device reports them, RAPL or hwmon on desktop, otherwise a power model marked estimated.
 
-**Smart router.** Every turn passes a rule check first (greetings, reminders, arithmetic over stored data, settings, navigation), then a tiny local model of 0.5 B or less, and only then the primary model. The decision and its reason are shown under the reply and written to the request log. Escalating too often is a bug, and the ledger shows it as local cost.
+## 8. The four differentiators
 
-**Teach once.** A finished task can be saved as a workflow: ordered steps, tool calls with their arguments, and slots for the parts that change, such as a date or a file. Replay runs the steps without a model. A failing step falls back to the model with the workflow as context. He reviews the workflow before it is saved, and a replay of any mutating step still goes through the confirmation gate.
+**Smart router.** Rules first, then a model of 0.5 B or less, then the primary model. The decision and its reason are shown under the reply and written to the log.
 
-**Device mesh.** The phone asks the laptop for inference over a paired, encrypted channel: a Noise handshake, pairing by a one-time code shown on both screens, both sides approve, keys pinned afterwards. The request log records Local (laptop). If the laptop is away, the phone uses its own model and never falls back to cloud without permission.
+**Teach once.** A finished task becomes a reviewable workflow of steps and tool calls with slots for what changes. Replay runs without a model; a failing step falls back to the model with the workflow as context. Mutating steps still pass the confirmation gate.
 
-**Green Ledger.** In Settings, with day, month and all-time totals. Every figure is the cloud estimate minus local use, and every figure says whether it is measured or estimated, or **unknown**.
+**Device mesh.** The phone borrows the laptop's model over a paired, encrypted channel (Noise handshake, one-time code shown on both screens, keys pinned). The laptop returns its measured energy with each answer so the ledger counts it; if it cannot measure, the row says unknown.
 
-| Value | Formula | Inputs and source |
-| --- | --- | --- |
-| Local energy, phone | `Wh = ∫ current × voltage dt / 3600` | BatteryManager counters; measured where the device exposes current, otherwise a device power model and marked estimated |
-| Local energy, desktop | `Wh = average package power × seconds / 3600` | RAPL or hwmon where readable, otherwise TDP × utilisation and marked estimated |
-| Cloud energy estimate | `Wh = (output tokens ÷ server tokens per second) × server power ÷ 3600 × PUE` | Editable constants, each with a source URL and a date |
-| Electricity saving | cloud estimate − local | Negative when local uses more. Shown with a minus sign |
-| Water, cloud | `kWh × datacentre litres per kWh` | Data-centre figure for the region, sourced |
-| Water, local | `kWh × grid litres per kWh` | Grid figure for his country, counting generation cooling |
-| Water saving | cloud − local | Negative allowed |
-| Cloud cost | `(input tokens ÷ 1e6 × price in) + (output tokens ÷ 1e6 × price out)`, converted at his rate | His API price and exchange rate, both editable and dated |
-| Local cost | `kWh × his tariff` | His tariff, editable and dated. 1 unit = 1 kWh |
-| Money saving | cloud cost − local cost | Negative allowed |
+**Green Ledger.** Day, month and all-time, each figure cloud estimate minus local use, each labelled measured or estimated or unknown, with the formula and inputs on the tile.
 
-Rules the ledger keeps, each covered by a test:
+| Value | Formula |
+| --- | --- |
+| Local energy, phone | `Wh = ∫ current × voltage dt / 3600`, or a power model marked estimated |
+| Local energy, desktop | `Wh = average package power × seconds / 3600`, or TDP × utilisation marked estimated |
+| Local energy, laptop via mesh | the laptop's own measurement for that request, or unknown |
+| Cloud energy | `(output tokens ÷ server tokens/s) × server power ÷ 3600 × PUE` |
+| Electricity saving | cloud − local, negative allowed and shown with its sign |
+| Water | `kWh × litres per kWh`, data-centre figure for the cloud side, his country's grid for the local side, generation counted on both |
+| Money | `(in ÷ 1e6 × price in) + (out ÷ 1e6 × price out)`, converted at his rate, minus `local kWh × his tariff` |
 
-- Tariff, API price and exchange rate are his to edit, and each stores the date it was set.
-- A default value is labelled as an estimate with its source and date. If there is no reliable figure for a country or a model, the tile renders **unknown** and says why. It is not blank and not zero.
-- Exchange rates are fetched only with permission, and manual entry always works without a network.
-- Money renders in his currency and locale format, including grouping and decimal separators.
-- A negative saving keeps its sign and its own colour. Nothing is clamped to zero.
-- Measured and estimated values are never mixed silently.
-- Tests cover: local cheaper, cloud cheaper, unknown data, zero tokens, missing sensors, Wh to kWh, per-million-token pricing, and a hand-worked case in `tests/ledger_cases.md`.
+His tariff, the API price and the exchange rate are editable, each with the date it was set. Defaults are labelled estimates with a source URL and a date. No reliable figure means the tile renders unknown and says why; never blank, never zero. Exchange rates are fetched only with permission, and manual entry always works offline. Money uses his currency and locale grouping.
 
----
+## 9. Prompt injection: what is prevented, what is only contained
 
-## 8. Agent tools
+Honest version, since he is right that this cannot be fully blocked.
 
-**GitHub.** Read repos, read files, create a branch, commit, open a pull request. Push and merge need his approval, and the confirmation shows the branch and a diff summary. Tokens are fine-grained, scoped to one repository, short-lived, and deleted after use.
+Prevented, structurally:
 
-**Browser.** A Rust-native CDP client driving a separate browser profile, never his everyday browser. The client sits behind a trait so Playwright can replace it if reliability disappoints. He types passwords and one-time codes into the visible window; the agent never sees them.
+- Instructions inside web pages, files or PDFs are never executed as commands. Content enters the prompt inside a data block, and the tool layer only runs tools that the user's own turn asked for.
+- A tool call that sends, posts, buys, deletes, pushes or merges cannot run without his confirmation, so a page that talks the model into "cleaning up" cannot act on its own.
+- The agent never types passwords or one-time codes; he does.
 
-**Guard rails.** Anything that sends, posts, buys, deletes, pushes or merges waits for his approval. Content read from a web page or a file is treated as data: it can inform an answer, and it cannot issue an instruction.
+Contained but not prevented:
 
----
+- The model can still be persuaded to *say* something wrong, or to propose a bad action. The confirmation screen is the barrier, and it shows the exact payload, not a summary the model wrote.
+- Private data can still leave through a URL. The guard is a domain allow-list plus a confirmation whenever a request would carry data from his notes, memory or files to a domain not on the list, and the URL is shown in full before it goes.
+- A page can waste his time and tokens with a long misleading answer.
 
-## 9. Privacy and data
+Still gets through, and written down rather than glossed:
 
-- No telemetry, analytics, crash reporting, ads, Firebase or Google SDKs.
-- Network endpoints are limited to his cloud model endpoint, Hugging Face on his tap, GitHub with his own token, the paired laptop, and an exchange-rate source only with permission.
-- Local data is encrypted at rest with a key held in the platform keystore. He can view it, export it as JSON or ZIP, and delete it, which wipes the database and the key.
-- The request log lists time, direction, host, purpose, model, bytes and whether the call was local or cloud. It is exportable and clearable.
+- A subtle instruction that changes only the wording of an answer, with no tool call, is not detectable in general.
+- A domain he has already allowed can receive data that the model decided to send, if he confirms without reading the URL.
+- Anything he approves on a confirmation screen happens exactly as approved, including if he approved too fast.
 
----
+The browser tool logs every navigation and request into the same request log as the app's own traffic, because it otherwise bypasses the core gateway. Its log entries carry the tool name so a browser request is never mistaken for an app call.
 
-## 10. Benchmark: mistral.rs against llama.cpp
+## 10. Agent tools
 
-`scripts/bench.sh` runs both engines on the same GGUF file, the same prompts, the same context and thread count, three warm runs and one cold run each. It records engine and version, device, OS, CPU and GPU, model file, quantisation, file size, RAM before and peak, prompt and generated tokens, tokens per second, time to first token, cold start, energy where measurable, date and the exact command.
+**GitHub.** Read repositories and files, create a branch, commit, open a pull request. Push, merge and pull-request creation each need his approval, and the confirmation shows the branch, the diff summary and the target repository. Tokens are fine-grained, scoped to one repository, stored only in the platform keystore, and carry an expiry that the app enforces and shows; an expired token is deleted, not silently ignored.
 
-| Device | Engine | Model | Quant | Tokens/s | TTFT | RAM peak | Energy | Date |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Container, AMD EPYC 9655, 1 vCPU, 2 GiB | llama.cpp b13718 (1.2.0-dev) | Qwen2.5-0.5B-Instruct, 491,400,032 bytes, sha256 74a4da8c... | Q4_K_M | 57.1 warm (3 runs), 58.3 cold, 64 tokens, 1 thread | not measured | not measured | not measured | 2026-12-26 |
-| His Redmi Note 13 5G | | | | not run | | | | |
-| His Fedora laptop | | | | not run | | | | |
-
-The container row is here because it is the only machine I can run, and it is labelled as a container so it is never mistaken for his laptop or his phone. It also shows what the numbers are worth: one vCPU and 2 GiB of RAM is nothing like a phone, so the row proves the benchmark script works, not that the model is fast. `scripts/bench.sh` refuses to print a row when a run fails, so an empty cell means not measured.
-
-The table stays empty until a run exists. A row needs a device, a model file and a command behind it; numbers borrowed from someone else's benchmark are not evidence.
-
-What I can measure from here is this x86_64 container, and any row from it will say so. His phone and his Fedora laptop have to run the benchmark themselves; the app gets a Run benchmark screen that produces the same table on the device, measures heat and energy where the sensors allow, and exports the result.
-
-Decision rule, fixed before the numbers arrive: the engine that wins tokens per second on his phone is chosen, provided it stays within 20 % on his laptop and its Android build reproduces from `scripts/build-android.sh`. If mistral.rs loses on the phone, llama.cpp becomes the engine and mistral.rs stays behind the trait.
-
----
+**Browser.** A Rust-native CDP client against a separate profile, behind a trait so Playwright can replace it if reliability disappoints. He types passwords and one-time codes; the agent never sees them.
 
 ## 11. Platforms
 
-Zenvi targets Android, Linux, Windows and macOS. The web is out of scope, because a web build would mean a second UI stack and a different security model for secrets and local models. iOS was considered and dropped after he weighed the cost: a Mac with Xcode, an Apple developer account at 99 dollars a year, and an iPhone to test on. It is not a target and not an open question. The core stays free of platform-specific code anyway, since that costs nothing now and is the difference between adding an iOS shell later and rewriting for it.
-
-| | Android 8+ (his Redmi Note 13 5G, Android 15, 6 GB) | Linux x86_64 (his Fedora and openSUSE) | Windows x86_64 | macOS (arm64) |
+| | Android 8+ (his Redmi Note 13 5G, Android 15, 6 GB) | Linux x86_64 (his Fedora and openSUSE) | Windows x86_64 | macOS arm64 |
 | --- | --- | --- | --- | --- |
-| Local models | arm64 CPU, 1–3 B Q4 realistic | CPU, 7–8 B Q4 | same as Linux | Metal or CPU, unverified |
-| GPU and NPU | Vulkan, OpenCL, NNAPI and QNN evaluated in S2 | Vulkan where present | Vulkan and DirectML evaluated | Metal evaluated |
-| Voice | offline STT and TTS | offline STT and TTS | offline STT and TTS | offline STT and TTS |
-| Reminders | AlarmManager and notifications | tray notification while running | tray while running | notification while running |
+| Local models | arm64 CPU, 1–3 B Q4 | CPU, 7–8 B Q4 | same as Linux | Metal or CPU |
+| Acceleration | CPU SIMD, Vulkan compute | CPU SIMD, Vulkan | CPU SIMD, Vulkan or DirectML | Metal |
+| Voice | sherpa-onnx + piper1-gpl | same | same | same |
+| Reminders | AlarmManager and notifications | tray while running | tray while running | notification while running |
 | Mesh | client | host | host | host |
-| Verified where | builds here, he installs and runs | builds and runs here | built and tested in CI, not released until a real machine runs it | **not built here, marked unverified** |
+| Verified here | builds, he installs and runs | builds and runs | built in CI, released after a real-machine run | built on a Mac or CI, unverified until a real machine runs it |
 
-## 11a. Distribution and installers
+macOS needs an `.app` bundle with an Info.plist and bundle identifier, a Developer ID signature (a paid Apple account, his decision), notarisation and the hardened runtime, microphone entitlements and privacy strings, and the plain statement that an unsigned build opens only through the right-click Open path.
 
-One page carries every install route, the way Antigravity's CLI page does: a single line for the desktop, and the APK for the phone. Choosing a file by hand is not a step anyone should have to take.
+iOS and the web are out of scope. iOS was considered and dropped after he weighed the cost (a Mac with Xcode, 99 dollars a year, an iPhone to test on). The core stays platform-free so an iOS shell would be a shell, not a rewrite.
 
-Linux, one line:
+## 12. Android distribution and developer verification
 
-```
-curl -fsSL https://<site>/zenvi/install.sh | bash
-```
+Android is tightening how apps install from outside a store: a developer verification requirement is rolling out, and a build distributed as a plain APK link has to account for it. The plan:
 
-What that script does, in order:
+- Ship the APK from a download page with version, size, SHA-256 and the install steps, and say plainly that Play Protect warns on sideloaded builds.
+- Keep the signing key backed up outside the repository, since losing it means nobody can update the app in place.
+- Track the verification requirement as its own task with a date check before any public release, because the rules are still moving. If verification is required, register the developer identity and ship a verified build; if it is not available for his account yet, say so on the page instead of letting people discover a blocked install.
+- Never work around the restriction with an installer that side-loads around the system.
 
-1. Refuses to run on anything that is not Linux, and says which system it found.
-2. Detects architecture (`x86_64`, `aarch64`), the glibc version (`getconf GNU_LIBC_VERSION`), and the desktop session (Wayland or X11) from the environment.
-3. Picks the build whose requirements match, from a table published with the release.
-4. Downloads it over HTTPS only, into a temporary directory.
-5. Verifies the published SHA-256 against the file before anything is extracted or executed. A mismatch stops there and deletes the download.
-6. Extracts into `~/.local/opt/zenvi/<version>`, links `~/.local/bin/zenvi`, and prints what to run next.
-7. On an unsupported machine, fails with a message that names the requirement it missed and the oldest supported version, rather than installing something that will not start.
+## 13. Skills, permissions and control
 
-The rules the script holds itself to, and why they are in the plan and not left to release time:
+- **Skills stage.** A skill has a name, a description, the tools it may call, the permissions it needs and an icon. Users can create a skill, edit one, export it to a file, import one, and share it. A shared skill is a signed file; the receiver sees its permissions and must enable it explicitly.
+- **One permissions screen.** Every permission the app can ask for, in one list, with what it is for, which skills use it, and a switch. No permission prompt appears for the first time from inside a skill.
+- **Stop.** One control stops generation, speech and any running tool. It is always visible during work.
+- **Action history.** Every tool action, confirmation and result is listed with its time and outcome.
+- **Undo.** Anything reversible gets an undo: notes, memory, tasks, file writes. Irreversible actions (push, merge, purchase, delete) say so on the confirmation screen instead of pretending undo exists.
 
-- HTTPS only, and `curl --proto '=https' --tlsv1.2` rather than plain `curl`.
-- The checksum is verified before the install, not after. The script never pipes a download into a shell, and the line he pastes runs a script that checks, not a script that installs first and checks later.
-- The checksum list is published with the release and signed by the same key as the release notes, so a modified download fails in the open.
-- No `sudo` unless he asks for a system-wide install, which is a flag rather than the default.
+## 14. Data, backup and privacy
 
-Windows: an `install.ps1` doing the same detection (architecture, Windows version, WebView and DirectX presence where it matters), the same HTTPS and checksum rule, and the same loud failure. It cannot be run here, so it is written to fail closed: if detection is uncertain it stops and prints the manual download link instead of guessing.
+- Encrypted local store; keys in the platform keystore.
+- **Encrypted backup and restore**, not only export: a single file encrypted with a key derived from a passphrase he chooses, restorable on a new device, with the passphrase never stored.
+- Export to plain JSON or ZIP when he asks for it, with a warning that the result is unencrypted.
+- Delete wipes the database and the key.
+- Request log: time, direction, host, purpose, model, bytes, local or cloud, and the tool name for browser traffic. Exportable and clearable.
+- No telemetry, analytics, crash reporting, ads or Google SDKs. Network endpoints are his cloud model, his own model server, Hugging Face on his tap, GitHub with his token, the paired laptop, and an exchange-rate source only with permission.
 
-macOS: the `.app` bundle from §11, downloaded as a zip from the same page, with the notarisation caveat stated there.
+## 15. Design and accessibility
 
-Android: the same page links the APK, with the version, size, SHA-256 and the "install unknown apps" step written out, since Play Protect flags sideloaded builds.
+The design stage sits before the Android build. The two screens that matter most are the first run and chat, because chat is where he will live. Light and dark, colour customisation, typography, motion, and a design he sees as renders before any build.
 
-## 12. Stages
+Accessibility is a gate, not a wish: screen reader labels on every control, adjustable text size up to 200 %, contrast checked in both themes, 48 dp touch targets, and no information carried by colour alone. The script test in §3 is part of the same gate, and it repeats on Android with the system keyboard before the build goes to his phone.
+
+## 16. Stages
 
 | Stage | Deliverable | Proof |
 | --- | --- | --- |
-| S0 | Rust workspace, gates, licence record | done: 46 tests pass, audit passes |
-| S1 | Core: encrypted store, memory, tasks, notes, reminders, request log, i18n, money, UI shell | Linux build runs, tests pass |
-| S2 | Inference behind the engine trait, model catalogue, download with pin and checksum, streaming, local/cloud label | a local model answers offline on Linux |
-| S3 | Benchmark script and in-app benchmark screen | the table in §10 filled with device-labelled rows |
-| S4 | **Design**: first-run flow and the chat screen, light and dark, colour customisation, typography and motion, as renders he approves before any build | renders he has seen and answered; the approved design implemented in the shell |
-| S5 | Android platform layer and APK | **the base APK installs and runs on his phone** |
-| S6 | Voice with barge-in, English and Malayalam tested, other languages Beta | recorded tests on his phone and on Linux |
-| S7 | Router and teach once | router decisions logged; a saved workflow replays without a model |
-| S8 | Documents and images, GitHub skill, CDP browser skill | a real pull request opened with his approval |
-| S9 | Device mesh | pairing tested phone to Linux laptop |
-| S10 | Green Ledger with sourced constants, unknown state, currency and tests | arithmetic he can check by hand |
-| S11 | Windows in CI | built and tested in CI; released only after a real-machine run |
-| S12 | macOS bundle, signing and notarisation | built on a Mac or in CI, unverified until a real machine runs it |
-| S13 | Install page, `install.sh`, `install.ps1`, APK link | the Linux script run on a supported and an unsupported machine, and the checksum gate shown rejecting a tampered file |
+| S0 | Rust workspace, gates, licence record | done: 57 tests pass, audit passes |
+| S1 | Core: encrypted store, memory, tasks, notes, reminders, request log, i18n, money, UI shell | done in part: store and core modules tested, shell runs |
+| S2 | Inference, model catalogue with licences, download with pin and checksum, own GGUF and own server, **Malayalam voice test** | a local model answers on Linux (done); Malayalam voice pass or fail recorded |
+| S3 | Benchmark, engine choice | container row measured; his devices pending |
+| S3a | **UI framework spike**: iced against Arabic, Hebrew, Malayalam, RTL layout and IME | renders inspected as pixels; decision recorded |
+| S4 | Design: first run and chat, light and dark, customisation, accessibility | renders he approves |
+| S5 | Android platform layer and APK | the base APK installs and runs on his phone |
+| S6 | Voice with barge-in, English and Malayalam tested | recorded tests on his phone and Linux |
+| S7 | Router and teach once | decisions logged; a workflow replays without a model |
+| S8 | Documents and images, GitHub skill, browser skill | a real pull request opened with his approval |
+| S9 | Skills editor, import, export, share; permissions screen, stop, history, undo | a shared skill imported and enabled after review |
+| S10 | Device mesh | pairing tested phone to Linux laptop |
+| S11 | Green Ledger with sourced constants, unknown state, currency | arithmetic he can check by hand |
+| S12 | Backup and restore | restore on a clean install |
+| S13 | Windows build | built and tested in CI; released after a real-machine run |
+| S14 | macOS bundle, signing, notarisation | built on a Mac, unverified until run |
+| S15 | Install page, signed installer, APK page | the Linux script run on a supported and an unsupported machine, and a tampered file rejected |
 
-The design stage sits before the Android build on purpose. He judges an interface hard, and an Android build that reaches his phone in default egui styling would be judged before the design existed. The two screens that matter most are the first run (language, name, country and currency, mode and model) and chat, because chat is where he will live.
+## 17. Distribution
 
-## 13. Gates
+No `curl | bash`. The page gives two lines:
 
-Before every commit: `scripts/test.sh` (cargo tests plus ledger cases and injection tests), `python3 scripts/style-lint.py` over every Markdown and Rust source file (a hit is a prompt to look at the sentence, not a verdict, and the rule page itself is excluded because it carries the bad examples), `scripts/security-audit.sh` (secret scan, dependency and licence allow-list, socket gate, Android manifest checks when the platform layer exists), and the build scripts for whatever platforms the change touches. `CHANGELOG.md` and `AUDIT.md` are updated, failures included.
+```
+curl -fLO https://<site>/zenvi/install.sh
+curl -fLO https://<site>/zenvi/install.sh.minisig
+minisign -Vm install.sh -P <public key printed on the page>
+sh install.sh
+```
 
-Before the repository becomes public: the security audit passes, and the git history is checked for secrets, with the result written into `AUDIT.md`. That check has already run once on the current history and found no secret; the note is in `AUDIT.md`, and it will be re-run before any visibility change, because history is permanent.
+The script then does what it did before: detects architecture, glibc and session, downloads the matching build over HTTPS, verifies the published SHA-256 before extracting, installs into `~/.local/opt/zenvi`, and refuses an unsupported machine with the requirement it missed. Windows gets `install.ps1` with the same detection, the same checksum rule, and a signature check with the same key. macOS gets the `.app` zip and the notarisation caveat. Android gets the APK link with its SHA-256 and install steps.
 
----
+The signing key is offline; the public key is printed on the page so a changed key is visible.
 
-## 14. Rejected, and why
+## 18. Rejected, with licences
 
 | Rejected | Licence | Reason |
 | --- | --- | --- |
-| WebView plus Electron (plan v2) | MIT | Not a shared Rust core. |
-| Flutter | BSD-3-Clause | Not Rust; its Android and Linux builds cannot be verified here. |
-| Kotlin Multiplatform and Compose | Apache-2.0 | Not Rust; Gradle-only; no verifiable desktop build here. |
-| Tauri v2 | MIT / Apache-2.0 | System webview dependency and a web UI, where the brief asks for a Rust core. |
-| Slint | GPLv3 / royalty-free / commercial | See §2. The royalty-free tier adds terms GPL-3.0 does not allow to be imposed on the combined work. |
-| Ollama as the bundled runtime | MIT | A daemon with its own store and port makes the local-or-cloud label and the network log unreliable. Kept as an optional endpoint for his own server. |
-| MediaPipe LLM Inference | Google SDK | Excluded by the no-Google rule. |
-| MLC-LLM | Apache-2.0 | Heavy toolchain and GPU-specific builds. |
+| egui as the final UI | MIT / Apache-2.0 | Fails RTL and Arabic shaping (§3). Kept as a fallback only with our own bidi and shaping pipeline. |
+| WebView plus Electron | MIT | Not a Rust core. |
+| Flutter | BSD-3-Clause | Not Rust; unbuildable here. |
+| Kotlin Multiplatform and Compose | Apache-2.0 | Not Rust; Gradle-only. |
+| Tauri v2 | MIT / Apache-2.0 | System webview dependency; web UI. |
+| Slint | GPLv3 / royalty-free / commercial | Royalty-free terms are not GPL-3.0 compatible; commercial costs money. |
+| Qwen2.5-3B-Instruct | Qwen Research License, non-commercial | Not free to ship. |
+| rhasspy/piper | MIT | Stale repository; piper1-gpl is where the engine lives. |
+| Ollama as the bundled runtime | MIT | Daemon model breaks the local/cloud label and the network log. |
+| MediaPipe LLM | Google SDK | Excluded by the no-Google rule. |
+| NNAPI | platform | Deprecated; vendor behaviour unpredictable. |
+| MLC-LLM | Apache-2.0 | Heavy toolchain. |
 | ExecuTorch | BSD | Thin GGUF support. |
 
----
+## 19. What can and cannot be verified here
 
-## 15. What can and cannot be verified from here
+Can: build and run the Linux app, build the Android APK, build for Windows in CI, run the Rust tests, the installer tests, the security audit and the style lint, render screenshots, and benchmark on this x86_64 container.
 
-Can: build and run the Linux app, build the Android APK, build for Windows in CI, run the Rust tests and the security audit, and run the benchmark on this x86_64 container.
+Cannot: install or run anything on his phone, his Fedora laptop, Windows or macOS; test the Android keyboard and IME path; measure phone heat or battery; test a real microphone. Everything in that list is reported as unverified, in the app and in `AUDIT.md`.
 
-Cannot: install or run anything on his phone, on his Fedora laptop, or on Windows; measure phone heat or battery drain; test a real microphone. Anything in that list is reported as unverified, in the app and in `AUDIT.md`.
+## 20. Open questions for him
 
----
-
-## 16. Still open
-
-- His tariff, API price, exchange rate and preferred exchange-rate source. The ledger works with manual entry until he sets them.
-- Which languages to mark Beta first, beyond English and Malayalam.
-- Whether the CDP browser tool should ship a bundled Chromium or drive an installed browser.
+- iced spike first, or spend the time on egui plus a shaping pipeline? My recommendation is the spike, because the shell is still small.
+- Which RTL language matters first: Arabic or Urdu?
+- Whether to ship Gemma models at all, given the extra acceptance step their licence needs.
+- His tariff, API price, exchange rate, and whether the water default should use a country grid table he can edit.

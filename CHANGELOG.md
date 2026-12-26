@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.0.9 - plan v5, and three corrections owned
+- **Qwen2.5-3B-Instruct is not Apache-2.0.** v4 listed it as free to ship. Hugging Face reports `license:other` for that repository (the Qwen Research License, non-commercial). It is removed from the catalogue. Qwen2.5-0.5B/1.5B/7B and Qwen3-1.7B/4B are Apache-2.0 and stay.
+- **rhasspy/piper was the wrong repository.** It is MIT but no longer where the engine is developed. The plan now points at piper1-gpl (GPL-3.0, compatible with Zenvi) and sherpa-onnx, and every voice has to carry its own licence before it can be chosen.
+- **The curl pipe is gone.** The install page now gives download, signature check with minisign, then run. Piping a download into a shell was a bad default for a security-sensitive app.
+- UI test before the design stage: egui renders Malayalam, Arabic, Hebrew and Devanagari as empty boxes with its default fonts, and with Noto fonts bundled Arabic and Hebrew come out reversed and unjoined. egui cannot do RTL, so an iced spike is added as S3a and the shell may move.
+- Plan v5 also adds: domain allow-list and a confirmation before private data leaves through a URL, browser traffic in the request log, GitHub tokens in the keystore with enforced expiry, laptop energy counted for mesh requests, NNAPI dropped, a consistent four-platform table, Android developer verification, the skills editor with import/export/share, importing his own GGUF and own model server, encrypted backup and restore, one permissions screen with stop, history and undo, accessibility as a gate, and the Malayalam voice test moved into S2.
+
 ## 0.0.8 - a local model answers in the window
 - The app now runs the engine: type a message, the local model streams its answer into the chat, the header shows Local, and the footer shows the engine's own tokens/s.
 - Fixed while testing on a real model: llama.cpp prints a banner, a command list and the prompt echo to stdout, and all of it was landing in the chat bubble. The engine now starts streaming only after the prompt echo and skips the echo's own extra lines. Two tests cover it.

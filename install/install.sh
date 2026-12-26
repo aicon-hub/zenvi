@@ -5,8 +5,13 @@
 # published SHA-256, and only then installs. A machine it cannot support gets a
 # clear refusal instead of a build that will not start.
 #
-#   curl -fsSL https://example.invalid/zenvi/install.sh | bash
-#   ./install.sh --dry-run        # show what it detects, download nothing
+# Fetch it, check its signature, then run it:
+#   curl -fLO https://example.invalid/zenvi/install.sh
+#   curl -fLO https://example.invalid/zenvi/install.sh.minisig
+#   minisign -Vm install.sh -P <public key from the download page>
+#   sh install.sh
+#
+#   sh install.sh --dry-run       # show what it detects, download nothing
 set -euo pipefail
 
 BASE_URL="${ZENVI_BASE_URL:-https://github.com/aicon-hub/zenvi/releases/download}"
