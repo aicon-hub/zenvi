@@ -1,0 +1,10 @@
+build/
+dist/
+node_modules/
+*.apk
+*.aab
+*.jks
+*.keystore
+*.log
+.DS_Store
+/tmp/
