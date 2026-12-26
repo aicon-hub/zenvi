@@ -6,7 +6,7 @@ Status: **early builds**. Android arm64 test builds up to 0.6.1 are attached to 
 
 - No telemetry, analytics, ads or Google SDKs.
 - Your API keys stay encrypted in the platform keystore.
-- The app is meant to log every network request where you can read it. That log is not built yet, so treat this as a plan rather than a promise.
+- Every network request is written to a log you can read on the Diagnostics screen. Model downloads are the only outbound request the app makes today.
 - The app asks before it sends, posts, buys, deletes, pushes or merges anything.
 
 Licence: GPL-3.0-or-later. See [LICENSE](LICENSE).

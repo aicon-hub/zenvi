@@ -280,6 +280,7 @@ impl App {
         if let Some(dir) = &log_dir {
             let _ = std::fs::create_dir_all(dir);
             let _ = LOG_PATH.set(dir.join("diagnostics.log"));
+            zenvi_core::log::set_log_path(dir.join("requests.log"));
         }
         install_panic_hook();
         record(&format!(
@@ -763,15 +764,27 @@ impl eframe::App for App {
                     }
                     None => "no log file could be opened".to_string(),
                 };
+                let requests = match zenvi_core::log::log_path() {
+                    Some(path) => zenvi_core::log::read_from_disk(path),
+                    None => Vec::new(),
+                };
+                let request_text = if requests.is_empty() {
+                    "No request has left this device since the log started.".to_string()
+                } else {
+                    requests.iter().map(|e| e.to_line()).collect::<Vec<_>>().join("\n")
+                };
                 ui.horizontal(|ui| {
                     ui.label("Diagnostics");
                     if ui.button("Copy").clicked() {
-                        ui.ctx().copy_text(summary.clone());
+                        ui.ctx().copy_text(format!("{summary}\n\nRequests\n{request_text}"));
                     }
                 });
                 ui.separator();
+                ui.label(format!("Requests: {}", requests.len()));
                 egui::ScrollArea::vertical().show(ui, |ui| {
-                    ui.add(egui::Label::new(egui::RichText::new(summary).monospace()).wrap());
+                    ui.add(egui::Label::new(egui::RichText::new(request_text).monospace().size(11.0)).wrap());
+                    ui.separator();
+                    ui.add(egui::Label::new(egui::RichText::new(summary).monospace().size(11.0)).wrap());
                 });
             }
             Tab::Settings => {
@@ -798,6 +811,9 @@ impl eframe::App for App {
                 }
                 if !self.ready() {
                     ui.colored_label(egui::Color32::from_rgb(200, 140, 60), self.not_ready_reason());
+                }
+                if ui.button("Diagnostics and request log").clicked() {
+                    self.tab = Tab::Diagnostics;
                 }
                 ui.separator();
                 ui.label("Models");
@@ -865,6 +881,7 @@ fn android_main(app: winit::platform::android::activity::AndroidApp) {
     if let Some(dir) = &data_dir {
         let _ = std::fs::create_dir_all(dir);
         let _ = LOG_PATH.set(dir.join("diagnostics.log"));
+        zenvi_core::log::set_log_path(dir.join("requests.log"));
     }
     install_panic_hook();
     record("android_main entered");

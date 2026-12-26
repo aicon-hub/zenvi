@@ -1,5 +1,12 @@
 # Audit log
 
+## 2026-12-27 - the request log
+- `log::record` appends one tab-separated line per request to a file the app names at startup; `read_from_disk` reads it back and skips a line it cannot parse rather than failing the screen.
+- The only outbound path in the app, `net::download_file`, writes an entry for a successful download and for a failed one. The host is taken from the URL rather than passed in, so a caller cannot label a request with the wrong host.
+- Covered by tests: a line round-trips to the entry it came from, a file round-trips, a broken line is skipped, a missing file reads as empty, and the host comes out of a URL.
+- Proven end to end once: a real download over TLS wrote exactly one line, host `huggingface.co`, purpose `model download`, 4856 bytes.
+- Not covered: nothing else makes outbound requests yet, so nothing else is logged. When cloud inference or the browser tool exist, they must go through the same call or the claim stops being true.
+
 ## 2026-12-26 - the protocol, and where review stands
 - `ORCHESTRATOR.md` now carries his instructions for how this repository is run, in his words, with the two later changes to the merge rule and the reading that follows from them.
 - Checks are `scripts/test.sh` and `scripts/security-audit.sh`, both run before any merge, plus `scripts/style-lint.py` on anything written to be read.

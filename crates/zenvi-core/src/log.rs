@@ -19,8 +19,8 @@ pub struct RequestEntry {
     /// Unix milliseconds.
     pub at_ms: i64,
     pub direction: Direction,
-    pub host: &'static str,
-    pub purpose: &'static str,
+    pub host: String,
+    pub purpose: String,
     pub route: Route,
     pub model: Option<String>,
     pub bytes: u64,
@@ -54,6 +54,72 @@ impl RequestEntry {
 /// The log is capped so a long-running install cannot fill the disk.
 pub const MAX_ENTRIES: usize = 20_000;
 
+/// Where the log lives once the app has told the core. None means nothing has
+/// been recorded to disk, which is the case in tests.
+static LOG_PATH: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+
+/// Points the request log at a file. Called once at startup with the app's own
+/// data directory.
+pub fn set_log_path(path: std::path::PathBuf) {
+    let _ = LOG_PATH.set(path);
+}
+
+/// The file the log is written to, when one has been set.
+pub fn log_path() -> Option<&'static std::path::Path> {
+    LOG_PATH.get().map(|p| p.as_path())
+}
+
+/// Appends one request to the log on disk. A failure to write is not fatal: the
+/// app keeps working and the screen says the log could not be written.
+pub fn record(entry: &RequestEntry) -> std::io::Result<()> {
+    let Some(path) = LOG_PATH.get() else { return Ok(()) };
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    use std::io::Write;
+    let mut file = std::fs::OpenOptions::new().create(true).append(true).open(path)?;
+    file.write_all(format!("{}\n", entry.to_line()).as_bytes())
+}
+
+/// Reads the log back, newest last. A line that cannot be parsed is skipped
+/// rather than failing the whole file, because a log that breaks the screen is
+/// worse than a log with a gap.
+pub fn read_from_disk(path: &std::path::Path) -> Vec<RequestEntry> {
+    let Ok(text) = std::fs::read_to_string(path) else { return Vec::new() };
+    text.lines().filter_map(RequestEntry::parse_line).collect()
+}
+
+impl RequestEntry {
+    /// The inverse of `to_line`. None when the line is not one of ours.
+    pub fn parse_line(line: &str) -> Option<RequestEntry> {
+        let parts: Vec<&str> = line.split('\t').collect();
+        if parts.len() != 7 {
+            return None;
+        }
+        let at_ms = parts[0].parse().ok()?;
+        let direction = match parts[1] {
+            "out" => Direction::Out,
+            "in" => Direction::In,
+            _ => return None,
+        };
+        let route = match parts[4] {
+            "local" => Route::Local,
+            "local-laptop" => Route::LocalLaptop,
+            "cloud" => Route::Cloud,
+            _ => return None,
+        };
+        Some(RequestEntry {
+            at_ms,
+            direction,
+            host: parts[2].to_string(),
+            purpose: parts[3].to_string(),
+            route,
+            model: if parts[5] == "-" { None } else { Some(parts[5].to_string()) },
+            bytes: parts[6].parse().ok()?,
+        })
+    }
+}
+
 #[derive(Debug, Default)]
 pub struct RequestLog {
     entries: Vec<RequestEntry>,
@@ -86,6 +152,60 @@ impl RequestLog {
 }
 
 #[cfg(test)]
+mod disk_tests {
+    use super::*;
+
+    fn temp(name: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("zenvi-log-{name}"));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir.join("requests.log")
+    }
+
+    fn entry() -> RequestEntry {
+        RequestEntry {
+            at_ms: 1_700_000_000_123,
+            direction: Direction::Out,
+            host: "huggingface.co".to_string(),
+            purpose: "model download".to_string(),
+            route: Route::Cloud,
+            model: None,
+            bytes: 491_400_032,
+        }
+    }
+
+    #[test]
+    fn a_line_reads_back_as_the_entry_it_came_from() {
+        let line = entry().to_line();
+        let back = RequestEntry::parse_line(&line).expect("the line should parse");
+        assert_eq!(back, entry());
+    }
+
+    #[test]
+    fn a_file_round_trips_through_disk() {
+        let path = temp("roundtrip");
+        std::fs::write(&path, format!("{}\n{}\n", entry().to_line(), entry().to_line())).unwrap();
+        let read = read_from_disk(&path);
+        assert_eq!(read.len(), 2);
+        assert_eq!(read[0], entry());
+    }
+
+    #[test]
+    fn a_broken_line_is_skipped_and_the_rest_survive() {
+        let path = temp("broken");
+        std::fs::write(&path, format!("not a line\n{}\n\n", entry().to_line())).unwrap();
+        let read = read_from_disk(&path);
+        assert_eq!(read.len(), 1);
+    }
+
+    #[test]
+    fn a_missing_file_reads_as_no_entries() {
+        let path = std::env::temp_dir().join("zenvi-log-does-not-exist/requests.log");
+        assert!(read_from_disk(&path).is_empty());
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -93,8 +213,8 @@ mod tests {
         RequestEntry {
             at_ms: 1_700_000_000_000,
             direction: Direction::Out,
-            host: "api.example.com",
-            purpose: "chat",
+            host: "api.example.com".to_string(),
+            purpose: "chat".to_string(),
             route,
             model: Some("qwen2.5-1.5b".into()),
             bytes: 512,

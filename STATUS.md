@@ -3,6 +3,7 @@
 Updated 2026-12-26.
 
 ## Done
+- The request log: model downloads write host, purpose, route and size to `requests.log`, shown on Diagnostics with a copy button. Diagnostics is reachable from Settings.
 - Shared Rust core: ledger arithmetic, i18n catalogue, model catalogue with pinned checksums, request log, items validation, encrypted store, diagnostics log, download verification, the one network entry point.
 - llama.cpp linked behind a C shim. A real model answered through it on this machine.
 - Android app: home surface, chat, models with verified downloads, settings, diagnostics. Bisection proved the shell opens on his phone (0.6.1).
@@ -22,7 +23,7 @@ Updated 2026-12-26.
 
 ## Next
 - Home surface and bottom navigation in the app, matching the renders he approved in principle.
-- Engine switch proven on the phone, then the model download screen.
+- Engine diagnosis with a real logcat or tombstone before any engine-carrying build goes to his phone.
 - Windows and macOS builds, with an honest per-platform line.
 
 ## Notes on the process

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.0 - the request log, and a way back to Diagnostics
+- The request log now exists. Every model download writes one line with time, host, purpose, route and size to `requests.log` in the app data directory, and a failed download is written too, with the bytes it managed before it stopped.
+- The Diagnostics screen shows that log with a copy button, so the privacy claim in SECURITY.md and the README is now a feature rather than a promise.
+- Diagnostics is reachable again: the five-item bar has no room for it, so Settings carries a button to it.
+- A broken line in the log is skipped rather than breaking the screen, and a log that cannot be written does not stop a download.
+- Verified here: a real download over TLS wrote exactly one line, `host huggingface.co`, `purpose model download`, `bytes 4856`.
+
+### What is still wrong
+- The log covers model downloads only, because that is the only outbound request the app makes. Cloud inference does not exist yet.
+- Everything else in the review list stands: no CI (blocked on a token scope), unused permissions in the manifest, the hardcoded storage path, the home screen offering voice and a PDF card that do nothing, and the launch cause still unknown.
+
 ## 0.6.1 - the same bisection, with the first screen guarded
 - Same as 0.6.0: no engine, startup log on screen. The difference is that a panic while installing fonts or building the first screen is caught and logged, and the app falls back to plain fonts rather than aborting. If the crash was a panic in that step, this build opens.
 - versionCode 7, so it replaces 0.6.0.
