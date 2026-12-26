@@ -1,4 +1,4 @@
-# Green Ledger — hand-checked cases
+# Green Ledger: hand-checked cases
 
 The arithmetic a person can redo with a calculator. The tests in
 `crates/zenvi-core/src/ledger.rs` assert these numbers.

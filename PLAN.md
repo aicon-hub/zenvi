@@ -1,4 +1,4 @@
-# Zenvi — build plan (v4)
+# Zenvi build plan (v4)
 
 Zenvi is a private, local-first AI assistant for Android, Linux and Windows, written as a shared Rust core with one Rust UI, and made for use anywhere in the world rather than for one country.
 
@@ -198,40 +198,49 @@ Decision rule, fixed before the numbers arrive: the engine that wins tokens per 
 
 ## 11. Platforms
 
-| | Android 8+ (his Redmi Note 13 5G, Android 15, 6 GB) | Linux x86_64 (his Fedora and openSUSE) | Windows x86_64 |
-| --- | --- | --- | --- |
-| Local models | arm64 CPU, 1–3 B Q4 realistic | CPU, up to 7–8 B Q4 | same as Linux |
-| GPU and NPU | Vulkan, OpenCL, NNAPI and QNN evaluated in S2 | Vulkan where present | Vulkan and DirectML evaluated |
-| Voice | offline STT and TTS | offline STT and TTS | offline STT and TTS |
-| Reminders | AlarmManager and notifications | tray notification while running | tray while running |
-| Mesh | client | host | host |
-| Verified where | builds here, he installs and runs | builds and runs here | built and tested in CI, not released until someone runs it on a real machine |
+Zenvi targets Android, Linux, Windows and macOS. iOS and the web are out of scope for now, and the app says so rather than leaving them unexplained: iOS needs a Mac with Xcode plus an App Store or TestFlight path, and a web build would mean a second UI stack and a different security model for secrets and local models.
 
-macOS is outside this brief. If the UI builds for it later, it will be marked unverified rather than listed as supported.
+| | Android 8+ (his Redmi Note 13 5G, Android 15, 6 GB) | Linux x86_64 (his Fedora and openSUSE) | Windows x86_64 | macOS (arm64) |
+| --- | --- | --- | --- | --- |
+| Local models | arm64 CPU, 1–3 B Q4 realistic | CPU, 7–8 B Q4 | same as Linux | Metal or CPU, unverified |
+| GPU and NPU | Vulkan, OpenCL, NNAPI and QNN evaluated in S2 | Vulkan where present | Vulkan and DirectML evaluated | Metal evaluated |
+| Voice | offline STT and TTS | offline STT and TTS | offline STT and TTS | offline STT and TTS |
+| Reminders | AlarmManager and notifications | tray notification while running | tray while running | notification while running |
+| Mesh | client | host | host | host |
+| Verified where | builds here, he installs and runs | builds and runs here | built and tested in CI, not released until a real machine runs it | **not built here, marked unverified** |
 
----
+macOS needs work the other two desktop targets do not, and it is better said now than found at the end:
+
+- An `.app` bundle with an `Info.plist`, a bundle identifier, and the icon, because notifications and the keychain are tied to the bundle rather than to the binary.
+- Code signing with an Apple Developer ID, which needs a paid Apple Developer account. That is a money decision for him, so it waits for his answer.
+- Notarisation and the hardened runtime, without which Gatekeeper warns on first open. An unsigned build can still be opened with the right-click Open path, and the plan says that instead of pretending it will not happen.
+- Entitlements for microphone and speech, and the privacy strings macOS requires before a microphone is used.
+- File dialogs and clipboard come from the same crates as on the other platforms and need no separate work.
+- Cross-compiling a runnable `.app` from Linux is not something I can verify, so the macOS build is produced on a macOS machine, or by CI, and stays unverified until someone runs it.
 
 ## 12. Stages
 
 | Stage | Deliverable | Proof |
 | --- | --- | --- |
-| S0 | Rust workspace, gates, licence record | done: 11 tests pass, audit passes |
-| S1 | Core: encrypted store, memory, tasks, notes, reminders, request log, i18n, money, themes, UI shell | Linux build runs, tests pass, screenshot |
-| S2 | Inference behind the engine trait, model catalogue, download with pin and checksum, streaming, local/cloud label | a local model answers offline on Linux, then on his phone |
+| S0 | Rust workspace, gates, licence record | done: 46 tests pass, audit passes |
+| S1 | Core: encrypted store, memory, tasks, notes, reminders, request log, i18n, money, UI shell | Linux build runs, tests pass |
+| S2 | Inference behind the engine trait, model catalogue, download with pin and checksum, streaming, local/cloud label | a local model answers offline on Linux |
 | S3 | Benchmark script and in-app benchmark screen | the table in §10 filled with device-labelled rows |
-| S4 | Android platform layer and APK | **the base APK installs and runs on his phone** |
-| S5 | Voice with barge-in, en and ml tested, other languages Beta | recorded tests on his phone and on Linux |
-| S6 | Router and teach once | router decisions logged; a saved workflow replays without a model |
-| S7 | Documents and images, GitHub skill, CDP browser skill | a real pull request opened with his approval |
-| S8 | Device mesh | pairing tested phone to Linux laptop |
-| S9 | Green Ledger with sourced constants, unknown state, currency and tests | arithmetic he can check by hand |
-| S10 | Windows in CI | built and tested in CI; released only after a real-machine run |
+| S4 | **Design**: first-run flow and the chat screen, light and dark, colour customisation, typography and motion, as renders he approves before any build | renders he has seen and answered; the approved design implemented in the shell |
+| S5 | Android platform layer and APK | **the base APK installs and runs on his phone** |
+| S6 | Voice with barge-in, English and Malayalam tested, other languages Beta | recorded tests on his phone and on Linux |
+| S7 | Router and teach once | router decisions logged; a saved workflow replays without a model |
+| S8 | Documents and images, GitHub skill, CDP browser skill | a real pull request opened with his approval |
+| S9 | Device mesh | pairing tested phone to Linux laptop |
+| S10 | Green Ledger with sourced constants, unknown state, currency and tests | arithmetic he can check by hand |
+| S11 | Windows in CI | built and tested in CI; released only after a real-machine run |
+| S12 | macOS bundle, signing and notarisation | built on a Mac or in CI, unverified until a real machine runs it |
 
----
+The design stage sits before the Android build on purpose. He judges an interface hard, and an Android build that reaches his phone in default egui styling would be judged before the design existed. The two screens that matter most are the first run (language, name, country and currency, mode and model) and chat, because chat is where he will live.
 
 ## 13. Gates
 
-Before every commit: `scripts/test.sh` (cargo tests plus ledger cases and injection tests), `scripts/security-audit.sh` (secret scan, dependency and licence allow-list, socket gate, Android manifest checks when the platform layer exists), and the build scripts for whatever platforms the change touches. `CHANGELOG.md` and `AUDIT.md` are updated, failures included.
+Before every commit: `scripts/test.sh` (cargo tests plus ledger cases and injection tests), `python3 scripts/style-lint.py` over every Markdown and Rust source file (a hit is a prompt to look at the sentence, not a verdict, and the rule page itself is excluded because it carries the bad examples), `scripts/security-audit.sh` (secret scan, dependency and licence allow-list, socket gate, Android manifest checks when the platform layer exists), and the build scripts for whatever platforms the change touches. `CHANGELOG.md` and `AUDIT.md` are updated, failures included.
 
 Before the repository becomes public: the security audit passes, and the git history is checked for secrets, with the result written into `AUDIT.md`. That check has already run once on the current history and found no secret; the note is in `AUDIT.md`, and it will be re-run before any visibility change, because history is permanent.
 

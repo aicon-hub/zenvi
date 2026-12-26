@@ -3,4 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 cargo test --workspace --all-targets "$@"
+
+echo "style lint"
+python3 scripts/style-lint.py PLAN.md README.md CHANGELOG.md AUDIT.md SECURITY.md tests/ledger_cases.md
 echo "tests: ok"

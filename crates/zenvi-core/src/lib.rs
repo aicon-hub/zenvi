@@ -6,3 +6,4 @@ pub mod items;
 pub mod ledger;
 pub mod log;
 pub mod models;
+pub mod store;

@@ -1,38 +1,38 @@
 # Audit log
 
-## 2026-12-26 — git history secret check (gate for making the repo public)
-- Scanned every commit diff for `sk-…`, `github_pat_…`, `AIza…` and private-key blocks: **no secret found** in any commit.
+## 2026-12-26 - git history secret check (gate for making the repo public)
+- Scanned every commit diff for `sk-...`, `github_pat_...`, `AIza...` and private-key blocks: **no secret found** in any commit.
 - Files ever committed: 14 source and documentation files, plus Rust build output under `target/` that was committed by mistake in 94713fc and untracked in c64c585. That build output is still present in history (106 binary objects, largest 971 KB); it contains no secret, but it is build noise and would be removed by a history rewrite before any visibility change.
 - The gate stays closed: the repo is private until the security audit passes on a release build and this check is repeated.
 
-## 2026-12-26 — licence record
+## 2026-12-26 - licence record
 - Zenvi itself: GPL-3.0-or-later. Full text in `LICENSE`.
 - Dependencies in the tree: none beyond the Rust standard library.
 - Allowed dependency licences: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, Zlib, MPL-2.0, Unicode-DFS, CC0. Anything else fails the audit.
 - Evidence for each candidate component is recorded in PLAN.md §2.
 
-## 2026-12-26 — dependency inventory after the UI shell
+## 2026-12-26 - dependency inventory after the UI shell
 - 300 crates in the tree (eframe and its chain). Licences: MIT or Apache-2.0 for the large majority, Apache-2.0, Zlib, Unlicense-or-MIT, Unicode-3.0 (the icu crates), and BSL-1.0 for `clipboard-win` and `error-code`, which are Windows-only clipboard helpers pulled in by the egui clipboard.
 - All of these are permissive and compatible with GPL-3.0. The audit's allow-list was extended to BSL-1.0 and Unicode-3.0 after checking them, and the check now fails on any crate outside the list instead of only checking that metadata is readable.
 - The Linux UI shell builds and runs; it is an empty shell with a bottom bar and five blank pages. Screenshot taken under Xvfb.
 
-## 2026-12-26 — S0 audit run
+## 2026-12-26 - S0 audit run
 
-## 2026-12-26 — dependency inventory after the UI shell
+## 2026-12-26 - dependency inventory after the UI shell
 - 300 crates in the tree (eframe and its chain). Licences: MIT or Apache-2.0 for the large majority, Apache-2.0, Zlib, Unlicense-or-MIT, Unicode-3.0 (the icu crates), and BSL-1.0 for `clipboard-win` and `error-code`, which are Windows-only clipboard helpers pulled in by the egui clipboard.
 - All of these are permissive and compatible with GPL-3.0. The audit's allow-list was extended to BSL-1.0 and Unicode-3.0 after checking them, and the check now fails on any crate outside the list instead of only checking that metadata is readable.
 - The Linux UI shell builds and runs; it is an empty shell with a bottom bar and five blank pages. Screenshot taken under Xvfb.
 
-## 2026-12-26 — S0 audit run
-- `scripts/security-audit.sh`: PASSED — no secrets in the tree, no key material committed, no socket opened outside `zenvi-core::net`, dependency metadata readable. Android manifest checks not applicable (no platform layer yet).
-- `scripts/test.sh`: PASSED — 11 tests, 0 failures.
+## 2026-12-26 - S0 audit run
+- `scripts/security-audit.sh`: PASSED - no secrets in the tree, no key material committed, no socket opened outside `zenvi-core::net`, dependency metadata readable. Android manifest checks not applicable (no platform layer yet).
+- `scripts/test.sh`: PASSED - 11 tests, 0 failures.
 - Dependencies: none yet beyond the standard library, so there is no third-party licence to record.
 
 One entry per audit run, including failures. Nothing is marked passing without a run.
 
-## 2026-12-26 — plan v3
+## 2026-12-26 - plan v3
 - No code, no dependencies, no APK yet. Security audit not applicable.
 - Licence record started in PLAN.md §3; each crate's licence will be recorded here at the pinned version when it is added.
 
-## 2026-12-26 — repository created
+## 2026-12-26 - repository created
 - Empty repository, no code. Not applicable.
