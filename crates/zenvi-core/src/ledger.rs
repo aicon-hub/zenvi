@@ -1,35 +1,170 @@
-//! Green Ledger: cloud estimate minus measured local use.
+//! Green Ledger: cloud estimate minus local use, in the user's currency.
 //!
 //! Every value here is one of the formulas shown to the user in Settings.
-//! Nothing is clamped: a negative saving is a real answer and is returned as a
-//! negative number.
+//! A value that cannot be computed from reliable data is `Unknown` with a
+//! reason, and the UI renders that instead of a zero.
 
-/// Where a number came from. Shown next to every figure in the UI.
+/// Where a number came from. Shown next to every figure.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Provenance {
     /// Read from a device counter (battery current, RAPL energy).
     Measured,
     /// Derived from a power model or a sourced constant.
     Estimated,
+    /// No reliable input for this figure.
+    Unknown,
 }
 
-/// Energy accounting for one run, in watt-hours.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Energy {
-    pub cloud_estimate_wh: f64,
-    pub local_wh: f64,
-    pub local_provenance: Provenance,
+/// A computed figure, or the reason it cannot be computed.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Figure {
+    Known(f64),
+    Unknown(&'static str),
 }
 
-impl Energy {
-    /// Electricity saving in Wh. Negative when local use costs more energy.
-    pub fn saving_wh(&self) -> f64 {
-        self.cloud_estimate_wh - self.local_wh
+impl Figure {
+    pub fn value(&self) -> Option<f64> {
+        match self {
+            Figure::Known(v) => Some(*v),
+            Figure::Unknown(_) => None,
+        }
     }
 }
 
-/// Cloud energy a server would spend on the same output.
+/// Grouping style for money. Indian grouping is 2,2,3; most others are 3,3,3.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Grouping {
+    Western,
+    Indian,
+}
+
+/// How money is written for the user's locale.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MoneyFormat {
+    pub currency_symbol: String,
+    pub grouping: Grouping,
+    pub decimal_separator: char,
+    pub group_separator: char,
+    pub decimals: usize,
+}
+
+impl MoneyFormat {
+    pub fn for_locale(locale: &str, currency: &str) -> MoneyFormat {
+        let symbol = match currency {
+            "INR" => "₹",
+            "USD" => "$",
+            "EUR" => "€",
+            "GBP" => "£",
+            "JPY" => "¥",
+            "AED" => "د.إ",
+            "SAR" => "﷼",
+            _ => "",
+        };
+        let indian = currency == "INR" || locale.ends_with("-IN") || locale.ends_with("_IN");
+        let decimal_separator = if locale.starts_with("de")
+            || locale.starts_with("fr")
+            || locale.starts_with("es")
+            || locale.starts_with("it")
+            || locale.starts_with("pt")
+            || locale.starts_with("ru")
+        {
+            ','
+        } else {
+            '.'
+        };
+        let group_separator = if decimal_separator == ',' { '.' } else { ',' };
+        MoneyFormat {
+            currency_symbol: symbol.to_string(),
+            grouping: if indian { Grouping::Indian } else { Grouping::Western },
+            decimal_separator,
+            group_separator,
+            decimals: if currency == "JPY" { 0 } else { 2 },
+        }
+    }
+}
+
+/// Formats an amount with the locale's grouping and separators.
 ///
+/// The sign is kept: a negative saving is written as a negative number.
+pub fn format_money(amount: f64, fmt: &MoneyFormat) -> String {
+    let negative = amount < 0.0;
+    let abs = amount.abs();
+    let scaled = format!("{:.*}", fmt.decimals, abs);
+    let (int_part, frac_part) = match scaled.split_once('.') {
+        Some((i, f)) => (i.to_string(), Some(f.to_string())),
+        None => (scaled, None),
+    };
+
+    let grouped = match fmt.grouping {
+        Grouping::Western => group_western(&int_part, fmt.group_separator),
+        Grouping::Indian => group_indian(&int_part, fmt.group_separator),
+    };
+
+    let mut out = String::new();
+    if negative {
+        out.push('-');
+    }
+    out.push_str(&fmt.currency_symbol);
+    out.push_str(&grouped);
+    if let Some(f) = frac_part {
+        out.push(fmt.decimal_separator);
+        out.push_str(&f);
+    }
+    out
+}
+
+fn group_western(digits: &str, sep: char) -> String {
+    let chars: Vec<char> = digits.chars().collect();
+    let mut out = String::new();
+    for (i, c) in chars.iter().enumerate() {
+        if i > 0 && (chars.len() - i) % 3 == 0 {
+            out.push(sep);
+        }
+        out.push(*c);
+    }
+    out
+}
+
+fn group_indian(digits: &str, sep: char) -> String {
+    let chars: Vec<char> = digits.chars().collect();
+    if chars.len() <= 3 {
+        return digits.to_string();
+    }
+    let mut out = String::new();
+    let head = chars.len() - 3;
+    for (i, c) in chars[..head].iter().enumerate() {
+        if i > 0 && (head - i) % 2 == 0 {
+            out.push(sep);
+        }
+        out.push(*c);
+    }
+    out.push(sep);
+    for c in &chars[head..] {
+        out.push(*c);
+    }
+    out
+}
+
+/// Inputs for one ledger calculation. `None` means "no reliable figure",
+/// which renders as unknown rather than zero.
+#[derive(Debug, Clone)]
+pub struct LedgerInputs {
+    pub input_tokens: u64,
+    pub output_tokens: u64,
+    pub server_tokens_per_second: Option<f64>,
+    pub server_power_w: Option<f64>,
+    pub pue: Option<f64>,
+    pub local_wh: Option<f64>,
+    pub local_provenance: Provenance,
+    pub datacentre_litres_per_kwh: Option<f64>,
+    pub grid_litres_per_kwh: Option<f64>,
+    pub rupees_per_kwh: Option<f64>,
+    pub cloud_price_in_per_mtok: Option<f64>,
+    pub cloud_price_out_per_mtok: Option<f64>,
+    pub money: MoneyFormat,
+}
+
+/// Cloud energy a server would spend on the same output.
 /// `Wh = (output_tokens / tokens_per_second) * server_power_w / 3600 * pue`
 pub fn cloud_energy_wh(
     output_tokens: u64,
@@ -43,146 +178,132 @@ pub fn cloud_energy_wh(
     (output_tokens as f64 / tokens_per_second) * server_power_w / 3600.0 * pue
 }
 
-/// Local energy from a battery: `Wh = sum(current_a * voltage_v) * dt_s / 3600`.
+/// Local energy from battery samples: `sum(current_a * voltage_v) * dt_s / 3600`.
 pub fn local_energy_from_samples(samples: &[(f64, f64, f64)]) -> f64 {
-    // (current_amps, voltage_volts, seconds_since_previous_sample)
-    samples
-        .iter()
-        .map(|(a, v, dt)| a * v * dt / 3600.0)
-        .sum()
+    samples.iter().map(|(a, v, dt)| a * v * dt / 3600.0).sum()
 }
 
-/// Local energy from average package power.
+/// Local energy from average package power over a duration.
 pub fn local_energy_from_power(avg_power_w: f64, seconds: f64) -> f64 {
     avg_power_w * seconds / 3600.0
 }
 
-/// Water, in litres, from energy in Wh and a litres-per-kWh factor.
+/// Water in litres from energy in Wh and a litres-per-kWh factor.
 pub fn water_litres(energy_wh: f64, litres_per_kwh: f64) -> f64 {
     energy_wh / 1000.0 * litres_per_kwh
 }
 
-/// Water saving in litres. Negative when local water use is higher.
-///
-/// The cloud and the local side use different factors: datacentre cooling per
-/// kWh, and the grid's water per kWh (which includes generation cooling).
-pub fn water_saving_litres(
-    cloud_wh: f64,
-    local_wh: f64,
-    datacentre_litres_per_kwh: f64,
-    grid_litres_per_kwh: f64,
-) -> f64 {
-    water_litres(cloud_wh, datacentre_litres_per_kwh) - water_litres(local_wh, grid_litres_per_kwh)
+/// What the same tokens would have cost on the cloud, in the user's currency.
+/// `price_in` and `price_out` are per one million tokens.
+pub fn cloud_cost(input_tokens: u64, output_tokens: u64, price_in: f64, price_out: f64) -> f64 {
+    (input_tokens as f64 / 1_000_000.0) * price_in + (output_tokens as f64 / 1_000_000.0) * price_out
 }
 
-/// What the same tokens would have cost on the cloud, in rupees.
-///
-/// `price_in` and `price_out` are rupees per one million tokens.
-pub fn cloud_cost_inr(input_tokens: u64, output_tokens: u64, price_in: f64, price_out: f64) -> f64 {
-    (input_tokens as f64 / 1_000_000.0) * price_in
-        + (output_tokens as f64 / 1_000_000.0) * price_out
+/// Local electricity cost. 1 unit = 1 kWh.
+pub fn local_cost(local_wh: f64, price_per_kwh: f64) -> f64 {
+    local_wh / 1000.0 * price_per_kwh
 }
 
-/// Local electricity cost in rupees. 1 unit = 1 kWh.
-pub fn local_cost_inr(local_wh: f64, rupees_per_kwh: f64) -> f64 {
-    local_wh / 1000.0 * rupees_per_kwh
-}
-
-/// Money saving in rupees. Negative when local is more expensive.
-pub fn money_saving_inr(cloud_inr: f64, local_inr: f64) -> f64 {
-    cloud_inr - local_inr
-}
-
-/// One line of the ledger as the UI renders it: value, unit, formula and
-/// whether it is measured or estimated. The UI must show all four.
+/// One line of the ledger as the UI renders it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct LedgerLine {
     pub label: &'static str,
-    pub value: f64,
+    pub figure: Figure,
     pub unit: &'static str,
     pub formula: &'static str,
     pub provenance: Provenance,
 }
 
 impl LedgerLine {
-    pub fn render_value(&self) -> String {
-        // Negative numbers keep their sign; nothing is clamped or hidden.
-        match self.unit {
-            "Wh" => format!("{:.2} Wh", self.value),
-            "L" => format!("{:.3} L", self.value),
-            "₹" => format!("₹{:.4}", self.value),
-            _ => format!("{:.4}", self.value),
+    /// The text the tile shows. Unknown states carry their reason.
+    pub fn render(&self) -> String {
+        match &self.figure {
+            Figure::Unknown(reason) => format!("unknown ({reason})"),
+            Figure::Known(v) => match self.unit {
+                "Wh" => format!("{v:.2} Wh"),
+                "L" => format!("{v:.3} L"),
+                "money" => format_money(*v, &MoneyFormat::for_locale("en-US", "USD")),
+                _ => format!("{v:.4}"),
+            },
         }
     }
 
-    pub fn is_saving(&self) -> bool {
-        self.value > 0.0
+    /// Money lines render with the user's own format.
+    pub fn render_money(&self, fmt: &MoneyFormat) -> String {
+        match &self.figure {
+            Figure::Unknown(reason) => format!("unknown ({reason})"),
+            Figure::Known(v) => format_money(*v, fmt),
+        }
+    }
+
+    pub fn is_saving(&self) -> Option<bool> {
+        self.figure.value().map(|v| v > 0.0)
     }
 }
 
-/// The three savings lines for one run, built from one set of inputs.
-pub struct LedgerInputs {
-    pub input_tokens: u64,
-    pub output_tokens: u64,
-    pub server_tokens_per_second: f64,
-    pub server_power_w: f64,
-    pub pue: f64,
-    pub local_wh: f64,
-    pub local_provenance: Provenance,
-    pub datacentre_litres_per_kwh: f64,
-    pub grid_litres_per_kwh: f64,
-    pub rupees_per_kwh: f64,
-    pub cloud_price_in_per_mtok: f64,
-    pub cloud_price_out_per_mtok: f64,
+fn require(value: Option<f64>, reason: &'static str) -> Result<f64, Figure> {
+    match value {
+        Some(v) if v.is_finite() => Ok(v),
+        _ => Err(Figure::Unknown(reason)),
+    }
 }
 
+/// Builds the three savings lines for one run.
 pub fn ledger_lines(i: &LedgerInputs) -> Vec<LedgerLine> {
-    let cloud_wh = cloud_energy_wh(
-        i.output_tokens,
-        i.server_tokens_per_second,
-        i.server_power_w,
-        i.pue,
-    );
-    let electricity = Energy {
-        cloud_estimate_wh: cloud_wh,
-        local_wh: i.local_wh,
-        local_provenance: i.local_provenance,
+    let cloud_wh = (|| -> Result<f64, Figure> {
+        let tps = require(i.server_tokens_per_second, "no server speed set")?;
+        let power = require(i.server_power_w, "no server power set")?;
+        let pue = require(i.pue, "no PUE set")?;
+        Ok(cloud_energy_wh(i.output_tokens, tps, power, pue))
+    })();
+
+    let electricity = match (cloud_wh.clone(), i.local_wh) {
+        (Ok(cloud), Some(local)) => Figure::Known(cloud - local),
+        (Err(f), _) => f,
+        (_, None) => Figure::Unknown("no local energy measurement"),
     };
-    let water = water_saving_litres(
-        cloud_wh,
-        i.local_wh,
-        i.datacentre_litres_per_kwh,
-        i.grid_litres_per_kwh,
-    );
-    let cloud_inr = cloud_cost_inr(
-        i.input_tokens,
-        i.output_tokens,
-        i.cloud_price_in_per_mtok,
-        i.cloud_price_out_per_mtok,
-    );
-    let local_inr = local_cost_inr(i.local_wh, i.rupees_per_kwh);
-    let money = money_saving_inr(cloud_inr, local_inr);
+
+    let water = (|| -> Result<f64, Figure> {
+        let cloud = cloud_wh.clone()?;
+        let local = require(i.local_wh, "no local energy measurement")?;
+        let dc = require(i.datacentre_litres_per_kwh, "no data-centre water figure")?;
+        let grid = require(i.grid_litres_per_kwh, "no grid water figure for this country")?;
+        Ok(water_litres(cloud, dc) - water_litres(local, grid))
+    })()
+    .map(Figure::Known)
+    .unwrap_or_else(|f| f);
+
+    let money = (|| -> Result<f64, Figure> {
+        let local = require(i.local_wh, "no local energy measurement")?;
+        let tariff = require(i.rupees_per_kwh, "no electricity tariff set")?;
+        let price_in = require(i.cloud_price_in_per_mtok, "no API input price set")?;
+        let price_out = require(i.cloud_price_out_per_mtok, "no API output price set")?;
+        let cloud = cloud_cost(i.input_tokens, i.output_tokens, price_in, price_out);
+        Ok(cloud - local_cost(local, tariff))
+    })()
+    .map(Figure::Known)
+    .unwrap_or_else(|f| f);
 
     vec![
         LedgerLine {
             label: "Electricity",
-            value: electricity.saving_wh(),
+            figure: electricity,
             unit: "Wh",
             formula: "(out_tok / server_tok_per_s) * server_W / 3600 * PUE - local_Wh",
-            provenance: Provenance::Estimated,
+            provenance: i.local_provenance,
         },
         LedgerLine {
             label: "Water",
-            value: water,
+            figure: water,
             unit: "L",
             formula: "cloud_kWh * DC_L_per_kWh - local_kWh * grid_L_per_kWh",
             provenance: Provenance::Estimated,
         },
         LedgerLine {
             label: "Money",
-            value: money,
-            unit: "₹",
-            formula: "(in_tok/1e6*price_in + out_tok/1e6*price_out) - local_kWh * ₹/kWh",
+            figure: money,
+            unit: "money",
+            formula: "(in_tok/1e6*price_in + out_tok/1e6*price_out) - local_kWh * tariff",
             provenance: i.local_provenance,
         },
     ]
@@ -196,22 +317,27 @@ mod tests {
         LedgerInputs {
             input_tokens: 1000,
             output_tokens: 500,
-            server_tokens_per_second: 50.0,
-            server_power_w: 400.0,
-            pue: 1.5,
-            local_wh: 2.0,
+            server_tokens_per_second: Some(50.0),
+            server_power_w: Some(400.0),
+            pue: Some(1.5),
+            local_wh: Some(2.0),
             local_provenance: Provenance::Measured,
-            datacentre_litres_per_kwh: 1.8,
-            grid_litres_per_kwh: 2.0,
-            rupees_per_kwh: 8.0,
-            cloud_price_in_per_mtok: 20.0,
-            cloud_price_out_per_mtok: 80.0,
+            datacentre_litres_per_kwh: Some(1.8),
+            grid_litres_per_kwh: Some(2.0),
+            rupees_per_kwh: Some(8.0),
+            cloud_price_in_per_mtok: Some(20.0),
+            cloud_price_out_per_mtok: Some(80.0),
+            money: MoneyFormat::for_locale("en-IN", "INR"),
         }
+    }
+
+    fn known(line: &LedgerLine) -> f64 {
+        line.figure.value().expect("expected a known figure")
     }
 
     #[test]
     fn cloud_energy_matches_hand_calculation() {
-        // 500 tokens / 50 tok/s = 10 s; 400 W * 10 s = 4000 J = 1.1111 Wh; * 1.5 = 1.6667 Wh
+        // 500 tokens / 50 tok/s = 10 s; 400 W * 10 s = 1.1111 Wh; * 1.5 = 1.6667 Wh
         let wh = cloud_energy_wh(500, 50.0, 400.0, 1.5);
         assert!((wh - 1.666_666_7).abs() < 1e-5, "got {wh}");
     }
@@ -224,26 +350,25 @@ mod tests {
     #[test]
     fn local_cheaper_gives_positive_saving() {
         let mut i = inputs();
-        i.local_wh = 0.5; // local uses less than the 1.6667 Wh cloud estimate
+        i.local_wh = Some(0.5);
         let lines = ledger_lines(&i);
-        assert!(lines[0].value > 0.0);
-        assert!(lines[0].is_saving());
+        assert!(known(&lines[0]) > 0.0);
+        assert_eq!(lines[0].is_saving(), Some(true));
     }
 
     #[test]
-    fn cloud_cheaper_gives_negative_saving_and_keeps_the_sign() {
+    fn cloud_cheaper_gives_negative_saving_with_the_sign_kept() {
         let mut i = inputs();
-        i.local_wh = 50.0; // a big local model on a power-hungry machine
+        i.local_wh = Some(50.0);
         let lines = ledger_lines(&i);
-        assert!(lines[0].value < 0.0, "electricity must be negative");
-        assert!(!lines[0].is_saving());
-        assert!(lines[0].render_value().starts_with('-'), "sign must survive rendering");
-        assert!(lines[2].value < 0.0, "money must be negative too");
+        assert!(known(&lines[0]) < 0.0);
+        assert_eq!(lines[0].is_saving(), Some(false));
+        let money = lines[2].render_money(&i.money);
+        assert!(money.starts_with('-'), "sign lost: {money}");
     }
 
     #[test]
     fn battery_samples_integrate_to_watt_hours() {
-        // 2 A at 4 V for 1800 s = 4 Wh
         let wh = local_energy_from_samples(&[(2.0, 4.0, 1800.0)]);
         assert!((wh - 4.0).abs() < 1e-9, "got {wh}");
     }
@@ -254,22 +379,41 @@ mod tests {
     }
 
     #[test]
-    fn money_uses_rupees_per_million_tokens() {
-        // 1000 in at ₹20/Mtok = ₹0.02, 500 out at ₹80/Mtok = ₹0.04
-        let inr = cloud_cost_inr(1000, 500, 20.0, 80.0);
-        assert!((inr - 0.06).abs() < 1e-9, "got {inr}");
+    fn money_uses_price_per_million_tokens() {
+        assert!((cloud_cost(1000, 500, 20.0, 80.0) - 0.06).abs() < 1e-9);
     }
 
     #[test]
     fn one_unit_is_one_kwh() {
-        // 1000 Wh at ₹8/unit = ₹8
-        assert!((local_cost_inr(1000.0, 8.0) - 8.0).abs() < 1e-9);
+        assert!((local_cost(1000.0, 8.0) - 8.0).abs() < 1e-9);
     }
 
     #[test]
-    fn water_includes_generation() {
-        // 1 kWh cloud at 1.8 L/kWh, 1 kWh local at 2.0 L/kWh
-        assert!((water_saving_litres(1000.0, 1000.0, 1.8, 2.0) - (-0.2)).abs() < 1e-9);
+    fn water_uses_different_factors_on_each_side() {
+        let cloud = water_litres(1000.0, 1.8);
+        let local = water_litres(1000.0, 2.0);
+        assert!((cloud - local - (-0.2)).abs() < 1e-9);
+    }
+
+    #[test]
+    fn missing_grid_water_renders_unknown_not_zero() {
+        let mut i = inputs();
+        i.grid_litres_per_kwh = None;
+        let lines = ledger_lines(&i);
+        assert!(matches!(lines[1].figure, Figure::Unknown(_)));
+        assert!(lines[1].render().starts_with("unknown"));
+        assert!(lines[1].render().contains("no grid water figure"));
+        assert_eq!(lines[1].is_saving(), None);
+    }
+
+    #[test]
+    fn missing_local_energy_makes_every_line_unknown() {
+        let mut i = inputs();
+        i.local_wh = None;
+        let lines = ledger_lines(&i);
+        for line in &lines {
+            assert!(matches!(line.figure, Figure::Unknown(_)), "{} was known", line.label);
+        }
     }
 
     #[test]
@@ -285,7 +429,31 @@ mod tests {
         let mut i = inputs();
         i.input_tokens = 0;
         i.output_tokens = 0;
-        let lines = ledger_lines(&i);
-        assert!(lines.iter().all(|l| l.value.is_finite()));
+        for line in ledger_lines(&i) {
+            if let Some(v) = line.figure.value() {
+                assert!(v.is_finite());
+            }
+        }
+    }
+
+    #[test]
+    fn indian_grouping_is_used_for_rupees() {
+        let fmt = MoneyFormat::for_locale("en-IN", "INR");
+        assert_eq!(format_money(1234567.5, &fmt), "₹12,34,567.50");
+        assert_eq!(format_money(-1234.5, &fmt), "-₹1,234.50");
+    }
+
+    #[test]
+    fn western_grouping_and_comma_decimal_for_german_locale() {
+        let usd = MoneyFormat::for_locale("en-US", "USD");
+        assert_eq!(format_money(1234567.5, &usd), "$1,234,567.50");
+        let eur = MoneyFormat::for_locale("de-DE", "EUR");
+        assert_eq!(format_money(1234567.5, &eur), "€1.234.567,50");
+    }
+
+    #[test]
+    fn jpy_has_no_decimals() {
+        let jpy = MoneyFormat::for_locale("ja-JP", "JPY");
+        assert_eq!(format_money(1234.0, &jpy), "¥1,234");
     }
 }

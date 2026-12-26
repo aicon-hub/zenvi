@@ -1,5 +1,18 @@
 # Audit log
 
+## 2026-12-26 — git history secret check (gate for making the repo public)
+- Scanned every commit diff for `sk-…`, `github_pat_…`, `AIza…` and private-key blocks: **no secret found** in any commit.
+- Files ever committed: 14 source and documentation files, plus Rust build output under `target/` that was committed by mistake in 94713fc and untracked in c64c585. That build output is still present in history (106 binary objects, largest 971 KB); it contains no secret, but it is build noise and would be removed by a history rewrite before any visibility change.
+- The gate stays closed: the repo is private until the security audit passes on a release build and this check is repeated.
+
+## 2026-12-26 — licence record
+- Zenvi itself: GPL-3.0-or-later. Full text in `LICENSE`.
+- Dependencies in the tree: none beyond the Rust standard library.
+- Allowed dependency licences: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, Zlib, MPL-2.0, Unicode-DFS, CC0. Anything else fails the audit.
+- Evidence for each candidate component is recorded in PLAN.md §2.
+
+## 2026-12-26 — S0 audit run
+
 ## 2026-12-26 — S0 audit run
 - `scripts/security-audit.sh`: PASSED — no secrets in the tree, no key material committed, no socket opened outside `zenvi-core::net`, dependency metadata readable. Android manifest checks not applicable (no platform layer yet).
 - `scripts/test.sh`: PASSED — 11 tests, 0 failures.

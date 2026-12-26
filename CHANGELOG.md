@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.4 — plan v4 and the ledger's unknown state
+- PLAN.md rewritten for the GPL-3.0 decision and the global-app answer: licence compatibility per dependency, first-run language/name/country/mode, right-to-left support, per-language Tested or Beta marks, per-country grid data, and no hardcoded tariff or number format.
+- Ledger reworked: a figure is either known or unknown with a reason, money carries the user's currency and locale grouping, and negative savings keep their sign. 16 tests pass, up from 11.
+- Added the GPL-3.0 licence text.
+
 ## 0.0.3 — S0 skeleton and gates
 - Rust workspace created (`zenvi-core`), `scripts/test.sh` and `scripts/security-audit.sh` in place and green.
 - Green Ledger arithmetic implemented as pure functions with 11 tests, including the negative-saving cases and the unit conversions. Hand-checked cases in `tests/ledger_cases.md`.
