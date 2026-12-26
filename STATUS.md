@@ -16,6 +16,10 @@ Updated 2026-12-26.
 - Windows and macOS builds. Nothing has been compiled or run for either.
 - Voice, memory, tasks and the Green Ledger screen: not built.
 
+## Blocked
+- **CI cannot be added with the token available here.** GitHub rejects a push that contains `.github/workflows/` unless the token carries the `workflow` scope, and this one does not: `refusing to allow a Personal Access Token to create or update workflow ... without workflow scope`. The workflow file is written and waiting at `/workspace/zenvi-pending/ci.yml`; it needs a token with that scope, or a commit made from his account.
+- **Pull requests cannot be opened with this token either** (`Resource not accessible by personal access token`), so merges are done with git.
+
 ## Next
 - Home surface and bottom navigation in the app, matching the renders he approved in principle.
 - Engine switch proven on the phone, then the model download screen.
@@ -26,4 +30,5 @@ Updated 2026-12-26.
 
 ## Needed from him
 - Confirmation when he is ready for releases to start again; none will be cut before that.
+- A token with `workflow` scope, or a commit from his account, to land the CI workflow.
 - A token with pull-request scope if he wants the PR step back.
