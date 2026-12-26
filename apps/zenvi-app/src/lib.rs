@@ -109,6 +109,15 @@ fn find_model(dir: &PathBuf) -> Option<PathBuf> {
     best.map(|(_, p)| p)
 }
 
+/// Why the app cannot answer, in the words the chat shows.
+fn self_explain(backend: &Backend) -> String {
+    match backend {
+        Backend::Off => "The local engine is off. Turn it on in Settings when you want to try it.".to_string(),
+        Backend::Unset => "This build has no inference engine in it.".to_string(),
+        _ => "The engine could not be started.".to_string(),
+    }
+}
+
 /// Which inference path this build uses.
 #[derive(Clone, PartialEq)]
 enum Backend {
@@ -118,6 +127,8 @@ enum Backend {
     Cli(PathBuf),
     /// Neither is available, so the app says so instead of failing silently.
     Unset,
+    /// The person has not switched the engine on.
+    Off,
 }
 
 /// Loads the fonts the interface needs. egui ships Latin only, so the scripts
@@ -215,6 +226,10 @@ struct App {
     /// The startup panel stays until it is dismissed, so a build that opens but
     /// misbehaves still tells us what happened on the way in.
     show_startup: bool,
+    /// The engine is off until it is switched on. A build that carries
+    /// llama.cpp still opens and chats about why it cannot answer, because the
+    /// library is only touched on the first question and only when this is on.
+    engine_enabled: bool,
     model_path: Option<PathBuf>,
     /// Test hook: a prompt sent on the first frame, so a screenshot can show a
     /// real answer without anyone typing.
@@ -275,6 +290,7 @@ impl App {
             dl_rx: None,
             dl: DlState::default(),
             show_startup: true,
+            engine_enabled: false,
             model_path,
             demo_ask: std::env::var("ZENVI_DEMO_ASK").ok(),
             script_test: std::env::var("ZENVI_SCRIPT_TEST").is_ok(),
@@ -284,6 +300,9 @@ impl App {
     }
 
     fn backend(&self) -> Backend {
+        if !self.engine_enabled {
+            return Backend::Off;
+        }
         if cfg!(target_os = "android") && zenvi_infer::LINKED_AVAILABLE {
             return Backend::Linked;
         }
@@ -299,14 +318,17 @@ impl App {
     }
 
     fn ready(&self) -> bool {
-        self.backend() != Backend::Unset
+        !matches!(self.backend(), Backend::Unset | Backend::Off)
             && self.model_path.as_ref().map(|m| m.exists()).unwrap_or(false)
     }
 
     /// What to tell the person when the app cannot answer yet.
     fn not_ready_reason(&self) -> String {
+        if let Backend::Off = self.backend() {
+            return "The local engine is off. Turn it on in Settings when you want to try it.".to_string();
+        }
         if self.backend() == Backend::Unset {
-            return "This build has no inference engine in it. Set ZENVI_ENGINE to a llama.cpp binary.".to_string();
+            return "This build has no inference engine in it.".to_string();
         }
         match &self.models_dir {
             Some(dir) => format!(
@@ -470,8 +492,8 @@ impl App {
                         return;
                     }
                 },
-                Backend::Unset => {
-                    let _ = tx.send(Ev::Failed("no inference engine in this build".to_string()));
+                Backend::Unset | Backend::Off => {
+                    let _ = tx.send(Ev::Failed(self_explain(&backend)));
                     ctx.request_repaint();
                     return;
                 }
@@ -661,7 +683,15 @@ impl eframe::App for App {
                     Backend::Linked => "llama.cpp, linked into the app".to_string(),
                     Backend::Cli(p) => format!("llama.cpp binary at {}", p.display()),
                     Backend::Unset => "none in this build".to_string(),
+                    Backend::Off => "off".to_string(),
                 };
+                let mut on = self.engine_enabled;
+                if ui.checkbox(&mut on, "Use the local engine (experimental)").changed() {
+                    self.engine_enabled = on;
+                    if let Some(d) = &self.diag {
+                        d.log(&format!("engine switched {}", if on { "on" } else { "off" }));
+                    }
+                }
                 ui.label(format!("Engine: {backend}"));
                 ui.label(match &self.model_path {
                     Some(m) => format!("Model: {}", m.display()),

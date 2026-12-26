@@ -1,5 +1,10 @@
 # Audit log
 
+## 2026-12-26 - bisection result: the shell is sound, the engine was the killer
+- 0.6.0 and 0.6.1 shipped with no llama.cpp in them at all. He installed 0.6.1 and it opened: the Startup box showed the log running through `android_main entered`, window created, fonts installed, app start, models folder, app starting.
+- That settles the bisection. The activity, the window, the fonts and the interface work on his phone. The engine is what was killing the app, and it was killing it at load, not at use.
+- Consequence for the code: the engine is now behind a switch that is off by default, and it is only touched on the first question when that switch is on. A build can carry llama.cpp and still open, and a failed load becomes a message in the chat instead of a dead process.
+
 ## 2026-12-26 - bisection build 0.6.0
 - The packaged library needs only `liblog`, `libdl`, `libandroid`, `libm` and `libc`; there is no C++ runtime and no llama.cpp in this APK at all. Checked with `readelf -d` on the packaged library.
 - Entry points `ANativeActivity_onCreate` and `android_main` are exported, the library is stored uncompressed and 16 KB aligned, and `extractNativeLibs="false"` matches that.
