@@ -1,0 +1,14 @@
+[workspace]
+resolver = "2"
+members = ["crates/zenvi-core"]
+
+[workspace.package]
+version = "0.0.3"
+edition = "2021"
+license = "GPL-3.0-or-later"
+rust-version = "1.80"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
