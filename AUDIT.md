@@ -11,12 +11,22 @@
 - Allowed dependency licences: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, Zlib, MPL-2.0, Unicode-DFS, CC0. Anything else fails the audit.
 - Evidence for each candidate component is recorded in PLAN.md §2.
 
+## 2026-12-26 - audit failure, and the gate that caught it
+- After the encrypted store landed, the audit reported FAIL on the dependency step: the script called `cargo` without the Rust toolchain on its PATH, so it could not read the metadata. The commit went through anyway because the audit and the commit were run in one command without stopping on failure, which is the gate doing its job badly.
+- Fixed: both scripts now put `$HOME/.cargo/bin` on PATH themselves, and the audit passes on the same tree.
+- Rule taken from it: the audit runs as its own step before the commit, not chained after it.
+
 ## 2026-12-26 - dependency inventory after the UI shell
 - 300 crates in the tree (eframe and its chain). Licences: MIT or Apache-2.0 for the large majority, Apache-2.0, Zlib, Unlicense-or-MIT, Unicode-3.0 (the icu crates), and BSL-1.0 for `clipboard-win` and `error-code`, which are Windows-only clipboard helpers pulled in by the egui clipboard.
 - All of these are permissive and compatible with GPL-3.0. The audit's allow-list was extended to BSL-1.0 and Unicode-3.0 after checking them, and the check now fails on any crate outside the list instead of only checking that metadata is readable.
 - The Linux UI shell builds and runs; it is an empty shell with a bottom bar and five blank pages. Screenshot taken under Xvfb.
 
 ## 2026-12-26 - S0 audit run
+
+## 2026-12-26 - audit failure, and the gate that caught it
+- After the encrypted store landed, the audit reported FAIL on the dependency step: the script called `cargo` without the Rust toolchain on its PATH, so it could not read the metadata. The commit went through anyway because the audit and the commit were run in one command without stopping on failure, which is the gate doing its job badly.
+- Fixed: both scripts now put `$HOME/.cargo/bin` on PATH themselves, and the audit passes on the same tree.
+- Rule taken from it: the audit runs as its own step before the commit, not chained after it.
 
 ## 2026-12-26 - dependency inventory after the UI shell
 - 300 crates in the tree (eframe and its chain). Licences: MIT or Apache-2.0 for the large majority, Apache-2.0, Zlib, Unlicense-or-MIT, Unicode-3.0 (the icu crates), and BSL-1.0 for `clipboard-win` and `error-code`, which are Windows-only clipboard helpers pulled in by the egui clipboard.

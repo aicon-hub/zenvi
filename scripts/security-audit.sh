@@ -2,6 +2,7 @@
 # Security gate. Every check prints PASS or FAIL; any FAIL exits non-zero.
 set -uo pipefail
 cd "$(dirname "$0")/.."
+export PATH="$HOME/.cargo/bin:$PATH"
 fail=0
 say() { printf '%-46s %s\n' "$1" "$2"; }
 

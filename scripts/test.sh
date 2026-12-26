@@ -2,6 +2,7 @@
 # Runs every test in the workspace. Fails on the first failure.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+export PATH="$HOME/.cargo/bin:$PATH"
 cargo test --workspace --all-targets "$@"
 
 echo "style lint"

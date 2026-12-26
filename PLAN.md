@@ -198,7 +198,11 @@ Decision rule, fixed before the numbers arrive: the engine that wins tokens per 
 
 ## 11. Platforms
 
-Zenvi targets Android, Linux, Windows and macOS. iOS and the web are out of scope for now, and the app says so rather than leaving them unexplained: iOS needs a Mac with Xcode plus an App Store or TestFlight path, and a web build would mean a second UI stack and a different security model for secrets and local models.
+Zenvi targets Android, Linux, Windows, macOS and iOS. The web is out of scope for now, and the plan says so rather than leaving it unexplained: a web build would mean a second UI stack and a different security model for secrets and local models.
+
+iOS is a target, not a promise. It costs a Mac with Xcode (not available here), an Apple developer account at 99 dollars a year for anything beyond a free 7-day sideload, and an iPhone to test on, which he has said he does not have. It comes last, after Windows, and ships only when someone can run it.
+
+To keep that cost from turning into a rewrite, the core has one rule already in §3: nothing platform-specific goes into `zenvi-core`. No path handling, no sensor calls, no notification calls, no model runtime assumptions. The iOS shell then has to supply only what the Android and desktop shells supply, through the same traits.
 
 | | Android 8+ (his Redmi Note 13 5G, Android 15, 6 GB) | Linux x86_64 (his Fedora and openSUSE) | Windows x86_64 | macOS (arm64) |
 | --- | --- | --- | --- | --- |
@@ -208,6 +212,15 @@ Zenvi targets Android, Linux, Windows and macOS. iOS and the web are out of scop
 | Reminders | AlarmManager and notifications | tray notification while running | tray while running | notification while running |
 | Mesh | client | host | host | host |
 | Verified where | builds here, he installs and runs | builds and runs here | built and tested in CI, not released until a real machine runs it | **not built here, marked unverified** |
+
+What will not work on iOS, or will work differently:
+
+- Background work: a local model cannot keep running when the app is in the background. Reminders arrive through the system scheduler with no guarantee of exact timing, and a long generation stops when iOS suspends the app.
+- Model memory: iOS gives an app far less memory than a desktop, and the limit depends on the device. The catalogue will cap recommendations lower there and the ledger's local energy figure will be an estimate, because the battery counters are not readable the same way.
+- Files: no open filesystem. Files come in through the document picker and live inside the app's own container, so export and delete are the only routes out.
+- Voice: offline speech works through the same engines if they build for iOS; the system speech service is Apple's, which is allowed under his no-Google rule but still shown as a labelled fallback.
+- Device mesh: the phone-as-client role works; hosting a model for other devices does not, because iOS will not keep a listening service alive.
+- Skills that need a background service or a shell do not exist on iOS.
 
 macOS needs work the other two desktop targets do not, and it is better said now than found at the end:
 
@@ -235,6 +248,7 @@ macOS needs work the other two desktop targets do not, and it is better said now
 | S10 | Green Ledger with sourced constants, unknown state, currency and tests | arithmetic he can check by hand |
 | S11 | Windows in CI | built and tested in CI; released only after a real-machine run |
 | S12 | macOS bundle, signing and notarisation | built on a Mac or in CI, unverified until a real machine runs it |
+| S13 | iOS shell | built on a Mac by whoever has one, unverified until an iPhone runs it. Never on the path to the Android build |
 
 The design stage sits before the Android build on purpose. He judges an interface hard, and an Android build that reaches his phone in default egui styling would be judged before the design existed. The two screens that matter most are the first run (language, name, country and currency, mode and model) and chat, because chat is where he will live.
 
