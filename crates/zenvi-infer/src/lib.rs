@@ -146,6 +146,7 @@ impl Engine for LlamaCli {
             .arg("--no-display-prompt")
             .arg("-st")
             .arg("-co").arg("off")
+            .arg("--log-disable")
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
         if request.threads > 0 {
@@ -158,8 +159,25 @@ impl Engine for LlamaCli {
         let reader = BufReader::new(stdout);
 
         let mut stats = Stats::default();
+        // The command-line tool prints a banner, a help block and then the
+        // prompt echo before the answer. The answer starts after the echo, so
+        // nothing before that line is shown to the user.
+        let mut answering = false;
+        // The echo repeats the prompt, which can run over several lines, so the
+        // lines after the "> " marker are skipped too.
+        let mut echo_lines_left = request.prompt.lines().count().saturating_sub(1);
         for line in reader.lines() {
             let line = line.map_err(|e| EngineError::StartFailed(e.to_string()))?;
+            if !answering {
+                if line.starts_with("> ") || line == ">" {
+                    answering = true;
+                }
+                continue;
+            }
+            if echo_lines_left > 0 {
+                echo_lines_left -= 1;
+                continue;
+            }
             if line.is_empty() || line == "Exiting..." {
                 continue;
             }
@@ -230,7 +248,7 @@ mod tests {
     #[test]
     fn streams_each_line_to_the_sink() {
         let dir = temp_dir("stream");
-        let bin = fake_engine(&dir, "#!/bin/sh\nprintf 'one\\ntwo\\nthree\\n'\n");
+        let bin = fake_engine(&dir, "#!/bin/sh\nprintf '> prompt echo\\none\\ntwo\\nthree\\n'\n");
         let model = dir.join("model.gguf");
         std::fs::write(&model, b"stub").unwrap();
 
@@ -322,7 +340,7 @@ mod tests {
     #[test]
     fn the_summary_line_is_not_streamed_as_text() {
         let dir = temp_dir("summary");
-        let bin = fake_engine(&dir, "#!/bin/sh\nprintf 'answer line\n[ Prompt: 150.0 t/s | Generation: 58.0 t/s ]\nExiting...\n'\n");
+        let bin = fake_engine(&dir, "#!/bin/sh\nprintf '> prompt echo\nanswer line\n[ Prompt: 150.0 t/s | Generation: 58.0 t/s ]\nExiting...\n'\n");
         let model = dir.join("model.gguf");
         std::fs::write(&model, b"stub").unwrap();
         let mut engine = LlamaCli::new(&bin, &model);
@@ -330,6 +348,35 @@ mod tests {
         let stats = engine.generate(&GenerateRequest::default(), &mut |s| out.push_str(s)).unwrap();
         assert_eq!(out, "answer line\n");
         assert_eq!(stats.engine_reported_tokens_per_second, Some(58.0));
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn the_banner_before_the_prompt_echo_is_not_shown() {
+        let dir = temp_dir("banner");
+        let bin = fake_engine(&dir, "#!/bin/sh\nprintf 'Loading model...\nbuild : b1\navailable commands:\n  /exit\n\n> my question\nthe answer\n'\n");
+        let model = dir.join("model.gguf");
+        std::fs::write(&model, b"stub").unwrap();
+        let mut engine = LlamaCli::new(&bin, &model);
+        let mut out = String::new();
+        engine.generate(&GenerateRequest::default(), &mut |s| out.push_str(s)).unwrap();
+        assert_eq!(out, "the answer\n");
+        assert!(!out.contains("Loading model"));
+        assert!(!out.contains("my question"));
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn a_multi_line_prompt_echo_is_skipped_whole() {
+        let dir = temp_dir("echo");
+        let bin = fake_engine(&dir, "#!/bin/sh\nprintf '> User: first line\nAssistant: second line\nthe answer\n'\n");
+        let model = dir.join("model.gguf");
+        std::fs::write(&model, b"stub").unwrap();
+        let mut engine = LlamaCli::new(&bin, &model);
+        let mut out = String::new();
+        let request = GenerateRequest { prompt: "User: first line\nAssistant: second line".to_string(), ..Default::default() };
+        engine.generate(&request, &mut |s| out.push_str(s)).unwrap();
+        assert_eq!(out, "the answer\n");
         std::fs::remove_dir_all(&dir).ok();
     }
 

@@ -11,6 +11,11 @@
 - Allowed dependency licences: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, Zlib, MPL-2.0, Unicode-DFS, CC0. Anything else fails the audit.
 - Evidence for each candidate component is recorded in PLAN.md §2.
 
+## 2026-12-26 - first end-to-end local answer
+- Ran the app on Linux against llama.cpp b13718 and Qwen2.5-0.5B Q4_K_M: the model answered inside the window, header badge Local, 59.9 tokens/s reported by the engine. Screenshot kept with the run.
+- Defect found and fixed in the same run: the banner, command list and prompt echo were being streamed into the answer bubble. Fixed by starting the stream after the prompt echo, with tests for both the single-line and multi-line echo.
+- Prompt building is still a plain `User:`/`Assistant:` transcript, not the model's own chat template. That is a known gap, not a finished feature.
+
 ## 2026-12-26 - first benchmark run
 - Ran `scripts/bench.sh` against llama.cpp b13718 with Qwen2.5-0.5B-Instruct Q4_K_M on this container: 57.1 tokens/s warm over three runs, 58.3 cold, 64 tokens, one thread, model sha256 74a4da8c...
 - The container is one vCPU and 2 GiB, so the figure says the harness works, not that a phone will be fast. TTFT, peak RAM and energy are recorded as not measured rather than estimated.
@@ -32,6 +37,11 @@
 - The Linux UI shell builds and runs; it is an empty shell with a bottom bar and five blank pages. Screenshot taken under Xvfb.
 
 ## 2026-12-26 - S0 audit run
+
+## 2026-12-26 - first end-to-end local answer
+- Ran the app on Linux against llama.cpp b13718 and Qwen2.5-0.5B Q4_K_M: the model answered inside the window, header badge Local, 59.9 tokens/s reported by the engine. Screenshot kept with the run.
+- Defect found and fixed in the same run: the banner, command list and prompt echo were being streamed into the answer bubble. Fixed by starting the stream after the prompt echo, with tests for both the single-line and multi-line echo.
+- Prompt building is still a plain `User:`/`Assistant:` transcript, not the model's own chat template. That is a known gap, not a finished feature.
 
 ## 2026-12-26 - first benchmark run
 - Ran `scripts/bench.sh` against llama.cpp b13718 with Qwen2.5-0.5B-Instruct Q4_K_M on this container: 57.1 tokens/s warm over three runs, 58.3 cold, 64 tokens, one thread, model sha256 74a4da8c...

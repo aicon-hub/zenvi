@@ -3070,6 +3070,7 @@ version = "0.0.3"
 dependencies = [
  "eframe",
  "zenvi-core",
+ "zenvi-infer",
 ]
 
 [[package]]

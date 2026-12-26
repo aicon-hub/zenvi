@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.8 - a local model answers in the window
+- The app now runs the engine: type a message, the local model streams its answer into the chat, the header shows Local, and the footer shows the engine's own tokens/s.
+- Fixed while testing on a real model: llama.cpp prints a banner, a command list and the prompt echo to stdout, and all of it was landing in the chat bubble. The engine now starts streaming only after the prompt echo and skips the echo's own extra lines. Two tests cover it.
+
 ## 0.0.7 - engine trait and a first real benchmark
 - `crates/zenvi-infer`: one `Engine` trait with a llama.cpp command-line backend that streams text, reads the engine's own tokens-per-second figure, and reports a missing binary, a missing model, a non-zero exit or silence as distinct errors. 10 tests pass, run against a fake engine binary so they need no model.
 - `scripts/bench.sh`: runs one engine against one model, cold and three warm, and refuses to print a row when a run fails.
