@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.3 - the wait for the first words is measured, not guessed
+- The linked engine now records when its first piece arrived, so the chat can show "first words in 1405 ms" beside the speed instead of leaving the wait unexplained. The command-line engine still reports nothing there, and nothing is shown when it does not know.
+- Measured here, Qwen2.5-0.5B Q4_K_M on this container with one thread: first words in 1405 ms, 16 pieces in 4522 ms, 3.5 pieces per second. The command-line engine with four threads measured 57 tokens per second on the same machine, so the linked path is far slower at one thread and that is the next thing to look at.
+- STATUS.md now has a plain-words section on what a user can do today, with no version numbers in it.
+
 ## 0.8.2 - where each platform actually stands
 - A table in STATUS.md and a short version in the README, one row per platform: what is built, what has run, and what is missing.
 - Tried Windows and macOS here: both `cargo check` runs stop in `ring`'s build script, which needs a C compiler for the target. That is a missing toolchain on this machine, not a fault in the code, and the honest answer is that neither platform has been built.

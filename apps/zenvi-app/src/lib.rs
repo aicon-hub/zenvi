@@ -266,7 +266,8 @@ struct DlState {
 
 enum Ev {
     Chunk(String),
-    Done(f64),
+    /// Tokens per second, and how long the first piece took when known.
+    Done(f64, Option<u128>),
     Failed(String),
 }
 
@@ -277,6 +278,9 @@ struct App {
     rx: Option<Receiver<Ev>>,
     busy: bool,
     last_speed: Option<f64>,
+    /// How long the first piece of the last answer took, when the engine could
+    /// say. None means it could not, and then nothing is shown.
+    last_first_ms: Option<u128>,
     error: Option<String>,
     engine_path: Option<PathBuf>,
     models_dir: Option<PathBuf>,
@@ -355,6 +359,7 @@ impl App {
             rx: None,
             busy: false,
             last_speed: None,
+            last_first_ms: None,
             error: None,
             engine_path,
             models_dir,
@@ -503,12 +508,13 @@ impl App {
                             last.text.push_str(&text);
                         }
                     }
-                    Ev::Done(speed) => {
+                    Ev::Done(speed, first_ms) => {
                         if let Some(d) = &self.diag {
                             d.log(&format!("answer finished at {speed:.1} tokens/s"));
                         }
                         self.local_answers += 1;
                         self.last_speed = Some(speed);
+                        self.last_first_ms = first_ms;
                         finished = true;
                     }
                     Ev::Failed(message) => {
@@ -600,7 +606,8 @@ impl App {
             });
             match result {
                 Ok(stats) => {
-                    let _ = tx.send(Ev::Done(stats.tokens_per_second()));
+                    let first = if stats.first_token_ms > 0 { Some(stats.first_token_ms) } else { None };
+                    let _ = tx.send(Ev::Done(stats.tokens_per_second(), first));
                 }
                 Err(e) => {
                     let _ = tx.send(Ev::Failed(e.to_string()));
@@ -678,6 +685,13 @@ impl eframe::App for App {
                 });
                 if let Some(err) = &self.error {
                     ui.colored_label(egui::Color32::from_rgb(220, 120, 120), err);
+                }
+                if let Some(first) = self.last_first_ms {
+                    ui.label(
+                        egui::RichText::new(format!("first words in {first} ms"))
+                            .color(MUTED)
+                            .size(12.0),
+                    );
                 }
                 if let Some(speed) = self.last_speed {
                     ui.small(format!("{speed:.1} tokens/s, local"));

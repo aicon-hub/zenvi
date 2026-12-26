@@ -1,5 +1,10 @@
 # Audit log
 
+## 2026-12-27 - first-word latency, and a slower linked path
+- `LlamaLinked` records the moment the first piece arrives and reports it as `first_token_ms`; zero still means "not known" and the screen shows nothing in that case.
+- Re-ran the real-model test after the change: the engine still generates text, and the measurement is 1405 ms to the first piece.
+- Found while measuring: the linked engine at one thread produced 3.5 pieces per second where the command-line engine with four threads produced 57 tokens per second on the same machine. That gap is recorded in STATUS.md rather than smoothed over; thread count is the first suspect.
+
 ## 2026-12-27 - Windows and macOS attempted, not achieved
 - `cargo check --workspace --target x86_64-pc-windows-msvc` and the same for `aarch64-apple-darwin` both stop in `ring v0.17.14`'s build script, which compiles C for the target and needs a C toolchain this machine does not have for either.
 - Recorded as unbuilt rather than unverified. Nothing about Windows or macOS is claimed in STATUS.md, README or the CHANGELOG beyond "not built".

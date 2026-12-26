@@ -33,12 +33,19 @@ unsafe impl Send for LlamaLinked {}
 
 struct EmitCtx<'a> {
     sink: &'a mut dyn FnMut(&str),
+    /// When the first piece arrived, so the wait for it can be reported instead
+    /// of guessed. None until something has been produced.
+    first_piece_ms: Option<u128>,
+    started: std::time::Instant,
 }
 
 extern "C" fn emit_trampoline(piece: *const c_char, len: c_int, user: *mut c_void) -> c_int {
     unsafe {
         let ctx = &mut *(user as *mut EmitCtx);
         if len > 0 {
+            if ctx.first_piece_ms.is_none() {
+                ctx.first_piece_ms = Some(ctx.started.elapsed().as_millis());
+            }
             let bytes = std::slice::from_raw_parts(piece as *const u8, len as usize);
             if let Ok(text) = std::str::from_utf8(bytes) {
                 (ctx.sink)(text);
@@ -93,8 +100,8 @@ impl Engine for LlamaLinked {
         let c_prompt = CString::new(request.prompt.clone())
             .map_err(|_| EngineError::StartFailed("prompt contains a null byte".into()))?;
         let mut err = [0 as c_char; 256];
-        let mut ctx = EmitCtx { sink };
         let started = std::time::Instant::now();
+        let mut ctx = EmitCtx { sink, first_piece_ms: None, started };
         let produced = unsafe {
             zenvi_generate(
                 self.handle,
@@ -116,7 +123,7 @@ impl Engine for LlamaLinked {
         }
         Ok(Stats {
             lines: produced as u32,
-            first_token_ms: 0,
+            first_token_ms: ctx.first_piece_ms.unwrap_or(0),
             total_ms: elapsed,
             engine_reported_tokens_per_second: None,
         })
@@ -146,6 +153,13 @@ mod tests {
         };
         let stats = engine.generate(&request, &mut |piece| out.push_str(piece)).expect("generation");
         println!("generated: {out}");
+        println!(
+            "first words in {} ms, {} pieces in {} ms ({:.1} pieces/s)",
+            stats.first_token_ms,
+            stats.lines,
+            stats.total_ms,
+            stats.tokens_per_second()
+        );
         assert!(stats.lines > 0);
         assert!(!out.trim().is_empty());
     }

@@ -22,6 +22,20 @@ Updated 2026-12-27.
 ## Ready for the next diagnosis step
 - 0.8.1 is the C++ probe: it links the C++ runtime and nothing else, and marks "cxx probe begin" and "cxx probe done" around the call. It splits a library-load failure into the runtime and the engine.
 
+## What a user can do today
+Plain words, no version numbers.
+
+- Install the app on an Android phone and it opens. It shows a home screen with one box to type in, five tabs, and a line saying the model engine is off.
+- Download a model from Settings. It verifies the file against a pinned checksum and keeps it only if it matches.
+- Turn the engine switch on, and ask a question. On a desktop that works and answers. **On a phone it has never worked**: every build that carried the engine closed itself at startup, and the cause is not yet known.
+- Read Diagnostics: what the last startup did, whether the previous run finished, and every network request the app has made.
+- What is not there at all: voice, reading a PDF, the Green Ledger screen, memory, tasks, any cloud model.
+
+If he installed the current build he would get a working shell with no answers, an honest switch that says the engine is off, and a Diagnostics screen that explains itself.
+
+## Measured, not estimated
+- Linked engine, Qwen2.5-0.5B Q4_K_M, this container (1 vCPU, 2 GiB), one thread: first words in 1405 ms, 16 pieces in 4522 ms, 3.5 pieces per second. The command-line engine on the same machine measured 57 tokens per second with four threads, so the linked path at one thread is far slower and the thread count is the first thing to look at. Neither number is a phone number.
+
 ## Where each platform stands
 | Platform | Built | Run | What is missing |
 | --- | --- | --- | --- |
