@@ -10,7 +10,7 @@ Version 5 answers his review of v4. Each review item is a correction to somethin
 | --- | --- | --- |
 | Test egui with Arabic, Hebrew, Malayalam and Android keyboard input before building the UI | egui chosen, no script test | Test run. egui with its default fonts renders all four as empty boxes. With Noto fonts bundled, Malayalam and Devanagari render correctly, but **Arabic and Hebrew come out reversed and unjoined**: egui has no bidirectional ordering and no Arabic shaping. egui is therefore not enough for a product that ships RTL languages, and iced is the candidate to replace it (§3). |
 | Remove "curl \| bash": download, verify a signature, then run | `curl -fsSL ... \| bash` | Two steps. `curl -O` the script, verify its signature against a published public key, then run it. The script still verifies the payload checksum before installing. |
-| Do not default to Qwen2.5-3B (non-commercial); check each licence; consider Qwen3 and Gemma 4 | Qwen2.5 family listed as Apache-2.0 | **Wrong on one entry.** Qwen2.5-3B-Instruct is licence `other` (the Qwen Research License, non-commercial); the Hugging Face API reports `license:other` for that repository. Qwen2.5-0.5B, 1.5B and 7B are Apache-2.0, and Qwen3-1.7B and Qwen3-4B-Instruct-2507 are Apache-2.0. 3B is removed from the catalogue and every entry now carries its licence and the URL it was read from (§5). |
+| Do not default to Qwen2.5-3B (non-commercial); check each licence; consider Qwen3 and Gemma 4 | Qwen2.5 family listed as Apache-2.0 | **Wrong on one entry.** Qwen2.5-3B-Instruct is licence `other` (the Qwen non-commercial licence); the Hugging Face API reports `license:other` for that repository. Qwen2.5-0.5B, 1.5B and 7B are Apache-2.0, and Qwen3-1.7B and Qwen3-4B-Instruct-2507 are Apache-2.0. 3B is removed from the catalogue and every entry now carries its licence and the URL it was read from (§5). |
 | Replace rhasspy/piper with piper1-gpl or sherpa-onnx; check each voice's licence | rhasspy/piper (MIT) | **The repository choice was out of date.** rhasspy/piper is MIT but no longer where the engine is developed; the maintained engine is OHF-Voice/piper1-gpl, licence GPL-3.0, which is compatible with Zenvi's own GPL-3.0. Voice models carry their own licences per voice, so the voice catalogue records each one and refuses to list a voice without it (§6). |
 | Prompt injection cannot be fully blocked | "the tool loop refuses instructions found there" | Overstated. v5 says what is prevented, what is contained and what still gets through, and adds a domain allow-list plus a confirmation before private data leaves, including through URLs (§9). |
 | Log browser traffic too | only `zenvi-core::net` logged | The browser tool gets its own log path into the same request log, with every navigation and request recorded (§9). |
@@ -98,7 +98,7 @@ Every entry carries the licence, the URL it was read from, the pinned revision a
 | Qwen3-1.7B | Apache-2.0 | same API, Qwen/Qwen3-1.7B | 6 GB phone |
 | Qwen3-4B-Instruct-2507 | Apache-2.0 | same API, Qwen/Qwen3-4B-Instruct-2507 | 8 GB+ |
 | Qwen2.5-7B-Instruct | Apache-2.0 | same API, Qwen/Qwen2.5-7B-Instruct | 16 GB laptop |
-| Qwen2.5-3B-Instruct | **not offered** | `license:other` (Qwen Research License, non-commercial) | removed from the catalogue |
+| Qwen2.5-3B-Instruct | **not offered** | `license:other` (non-commercial) | removed from the catalogue |
 | Gemma 3 4B, Gemma 3n E2B | Gemma terms | `license:gemma` in the HF API | offered only after he accepts the terms in the app |
 
 Also in this stage: importing his own GGUF file, and connecting his own model server (an OpenAI-compatible endpoint), which appears in the request log as its own endpoint with its own name.
@@ -266,7 +266,7 @@ The signing key is offline; the public key is printed on the page so a changed k
 | Kotlin Multiplatform and Compose | Apache-2.0 | Not Rust; Gradle-only. |
 | Tauri v2 | MIT / Apache-2.0 | System webview dependency; web UI. |
 | Slint | GPLv3 / royalty-free / commercial | Royalty-free terms are not GPL-3.0 compatible; commercial costs money. |
-| Qwen2.5-3B-Instruct | Qwen Research License, non-commercial | Not free to ship. |
+| Qwen2.5-3B-Instruct | non-commercial | Not free to ship. |
 | rhasspy/piper | MIT | Stale repository; piper1-gpl is where the engine lives. |
 | Ollama as the bundled runtime | MIT | Daemon model breaks the local/cloud label and the network log. |
 | MediaPipe LLM | Google SDK | Excluded by the no-Google rule. |

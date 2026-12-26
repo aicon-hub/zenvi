@@ -1,7 +1,7 @@
 # Changelog
 
 ## 0.0.9 - plan v5, and three corrections owned
-- **Qwen2.5-3B-Instruct is not Apache-2.0.** v4 listed it as free to ship. Hugging Face reports `license:other` for that repository (the Qwen Research License, non-commercial). It is removed from the catalogue. Qwen2.5-0.5B/1.5B/7B and Qwen3-1.7B/4B are Apache-2.0 and stay.
+- **Qwen2.5-3B-Instruct is not Apache-2.0.** v4 listed it as free to ship. Hugging Face reports `license:other` for that repository (the Qwen non-commercial licence). It is removed from the catalogue. Qwen2.5-0.5B/1.5B/7B and Qwen3-1.7B/4B are Apache-2.0 and stay.
 - **rhasspy/piper was the wrong repository.** It is MIT but no longer where the engine is developed. The plan now points at piper1-gpl (GPL-3.0, compatible with Zenvi) and sherpa-onnx, and every voice has to carry its own licence before it can be chosen.
 - **The curl pipe is gone.** The install page now gives download, signature check with minisign, then run. Piping a download into a shell was a bad default for a security-sensitive app.
 - UI test before the design stage: egui renders Malayalam, Arabic, Hebrew and Devanagari as empty boxes with its default fonts, and with Noto fonts bundled Arabic and Hebrew come out reversed and unjoined. egui cannot do RTL, so an iced spike is added as S3a and the shell may move.
