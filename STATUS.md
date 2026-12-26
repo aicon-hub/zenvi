@@ -22,6 +22,19 @@ Updated 2026-12-27.
 ## Ready for the next diagnosis step
 - 0.8.1 is the C++ probe: it links the C++ runtime and nothing else, and marks "cxx probe begin" and "cxx probe done" around the call. It splits a library-load failure into the runtime and the engine.
 
+## Where each platform stands
+| Platform | Built | Run | What is missing |
+| --- | --- | --- | --- |
+| Android arm64 | yes, APKs 0.8.0 (engine) and 0.8.1 (C++ probe) | The app opens on his phone with no engine linked. No build with the engine has ever run there. | The engine, which is the open diagnosis. |
+| Linux x86_64 | yes | Runs here and answers with a local model through the command-line engine. | The linked engine is off by default on the host, because the host llama.cpp build is not position independent. |
+| Windows x86_64 | no | no | `cargo check --target x86_64-pc-windows-msvc` stops in `ring`'s build script: there is no C compiler for that target on this machine. Not a code fault, a missing toolchain. |
+| macOS arm64 | no | no | Same stop in `ring`, which needs Apple's clang and SDK to build its C. |
+
+`ring` is the crate that needs a C toolchain for every target, so Windows and macOS builds have to happen on their own runners or a machine with those toolchains.
+
+## Held back on purpose
+- The C++ probe APK (0.8.1, versionCode 11) is built and kept, not sent. It only earns its place if the reader build reports "previous run: nothing recorded"; if it names a step, the probe is deleted.
+
 ## Unverified
 - The engine on his phone. It has never loaded there.
 - Windows and macOS builds. Nothing has been compiled or run for either.

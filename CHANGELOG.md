@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.2 - where each platform actually stands
+- A table in STATUS.md and a short version in the README, one row per platform: what is built, what has run, and what is missing.
+- Tried Windows and macOS here: both `cargo check` runs stop in `ring`'s build script, which needs a C compiler for the target. That is a missing toolchain on this machine, not a fault in the code, and the honest answer is that neither platform has been built.
+
 ## 0.8.1 - the C++ probe, for splitting the crash
 - A build that links the C++ runtime and does nothing else with it: `ZENVI_PROBE_CXX=1` compiles `shim/zenvi_probe.cpp`, which uses `std::string` so the app library depends on `libc++_shared.so` exactly as an engine build does, and calls it at startup between two startup markers.
 - If this build dies with the marker at "cxx probe begin", the C++ runtime or the linker is the fault and llama.cpp is innocent. If it opens, the fault is inside llama.cpp or its initialisers.

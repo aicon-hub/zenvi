@@ -1,5 +1,10 @@
 # Audit log
 
+## 2026-12-27 - Windows and macOS attempted, not achieved
+- `cargo check --workspace --target x86_64-pc-windows-msvc` and the same for `aarch64-apple-darwin` both stop in `ring v0.17.14`'s build script, which compiles C for the target and needs a C toolchain this machine does not have for either.
+- Recorded as unbuilt rather than unverified. Nothing about Windows or macOS is claimed in STATUS.md, README or the CHANGELOG beyond "not built".
+- The crate that blocks is named, so the next attempt knows to use a runner with the toolchain rather than to look for a code fault.
+
 ## 2026-12-27 - the C++ probe build
 - `ZENVI_PROBE_CXX=1` builds a shim that pulls in `libc++_shared.so` through `std::string` and does no work, so a load failure can be attributed to the runtime rather than to llama.cpp.
 - The probe APK was checked: `readelf -d` lists `libc++_shared.so` as needed, the packaged zip contains it, the library contains the probe symbols, and it is stored uncompressed and 16 KB aligned.
