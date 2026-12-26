@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1 - the same bisection, with the first screen guarded
+- Same as 0.6.0: no engine, startup log on screen. The difference is that a panic while installing fonts or building the first screen is caught and logged, and the app falls back to plain fonts rather than aborting. If the crash was a panic in that step, this build opens.
+- versionCode 7, so it replaces 0.6.0.
+
 ## 0.6.0 - a build with no engine, to find out where it dies
 - 0.5.0 also closed on his phone: a white screen for a second or two, then back to the home screen. A white screen means a window existed before the process ended, so the failure is after the window, not in loading the library.
 - This build has no llama.cpp at all: no C++ runtime, no shim, one native library that needs only system libraries, and the engine reported as absent. If it opens, the window and the app shell are fine and the engine is what kills it. If it white-screens the same way, the fault is in the window or the activity.
