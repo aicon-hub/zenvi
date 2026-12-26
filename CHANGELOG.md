@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.6 - installer stage
+- `install/install.sh`: one-line Linux installer. Detects architecture, glibc and the desktop session, picks the matching build, downloads over HTTPS only, verifies the published SHA-256 before extracting, and refuses unsupported machines with the requirement it missed. 24 tests pass.
+- `install/install.ps1`: the Windows equivalent, written to fail closed. Untested, no PowerShell available here.
+- PLAN.md: distribution is a stage (S13) with the install rules, and the macOS app path is in the same section.
+
 ## 0.0.5 - UI shell runs on Linux
 - `apps/zenvi-app`: egui/eframe shell with five pages (Chat, Memory, Tasks, Ledger, Settings) and a bottom bar. It builds and runs on Linux; the pages are empty placeholders.
 - Audit gained a real licence check: every crate's declared licence must be on the allow-list, and the run fails otherwise. The list now includes BSL-1.0 and Unicode-3.0 after reading them.

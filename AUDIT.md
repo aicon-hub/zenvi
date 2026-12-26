@@ -11,6 +11,11 @@
 - Allowed dependency licences: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, Zlib, MPL-2.0, Unicode-DFS, CC0. Anything else fails the audit.
 - Evidence for each candidate component is recorded in PLAN.md §2.
 
+## 2026-12-26 - installer review
+- `install/install.sh`: 24 tests in `install/test-install.sh`, all passing. They cover architecture mapping and refusal, non-Linux refusal, glibc comparison (including 2.9 against 2.31, which a naive string compare would pass), http and file:// refusal, a matching checksum, a tampered file (refused and deleted), a file with no published checksum (refused), install into a prefix, the command symlink, artifact naming, and the dry run.
+- `install/install.ps1`: written, **not run**. There is no PowerShell in this environment, so it is untested and says so at the top of the file. It fails closed: unknown architecture or an old Windows version stops with the manual download path instead of guessing.
+- Both scripts verify the published SHA-256 before extracting or executing, and both delete the download on a mismatch.
+
 ## 2026-12-26 - audit failure, and the gate that caught it
 - After the encrypted store landed, the audit reported FAIL on the dependency step: the script called `cargo` without the Rust toolchain on its PATH, so it could not read the metadata. The commit went through anyway because the audit and the commit were run in one command without stopping on failure, which is the gate doing its job badly.
 - Fixed: both scripts now put `$HOME/.cargo/bin` on PATH themselves, and the audit passes on the same tree.
@@ -22,6 +27,11 @@
 - The Linux UI shell builds and runs; it is an empty shell with a bottom bar and five blank pages. Screenshot taken under Xvfb.
 
 ## 2026-12-26 - S0 audit run
+
+## 2026-12-26 - installer review
+- `install/install.sh`: 24 tests in `install/test-install.sh`, all passing. They cover architecture mapping and refusal, non-Linux refusal, glibc comparison (including 2.9 against 2.31, which a naive string compare would pass), http and file:// refusal, a matching checksum, a tampered file (refused and deleted), a file with no published checksum (refused), install into a prefix, the command symlink, artifact naming, and the dry run.
+- `install/install.ps1`: written, **not run**. There is no PowerShell in this environment, so it is untested and says so at the top of the file. It fails closed: unknown architecture or an old Windows version stops with the manual download path instead of guessing.
+- Both scripts verify the published SHA-256 before extracting or executing, and both delete the download on a mismatch.
 
 ## 2026-12-26 - audit failure, and the gate that caught it
 - After the encrypted store landed, the audit reported FAIL on the dependency step: the script called `cargo` without the Rust toolchain on its PATH, so it could not read the metadata. The commit went through anyway because the audit and the commit were run in one command without stopping on failure, which is the gate doing its job badly.
