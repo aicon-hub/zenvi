@@ -557,13 +557,19 @@ impl eframe::App for App {
         }
 
         egui::TopBottomPanel::top("header").show(ctx, |ui| {
+            ui.add_space(6.0);
             ui.horizontal(|ui| {
-                ui.heading("Zenvi");
+                ui.label(egui::RichText::new("zenvi").size(15.0));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let label = if self.ready() { "Local" } else { "No model" };
-                    ui.label(label);
+                    let (label, colour) = if self.ready() {
+                        ("● Local", OK_GREEN)
+                    } else {
+                        ("● No model", MUTED)
+                    };
+                    ui.label(egui::RichText::new(label).color(colour).size(12.5));
                 });
             });
+            ui.add_space(4.0);
         });
 
         egui::TopBottomPanel::bottom("nav").show(ctx, |ui| {
@@ -636,15 +642,6 @@ impl eframe::App for App {
 
         egui::CentralPanel::default().show(ctx, |ui| match self.tab {
             Tab::Home => {
-                ui.add_space(10.0);
-                ui.horizontal(|ui| {
-                    ui.label(egui::RichText::new("zenvi").size(15.0).color(egui::Color32::from_rgb(236, 238, 241)));
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        let state = if self.ready() { "Local" } else { "No model" };
-                        let colour = if self.ready() { OK_GREEN } else { MUTED };
-                        ui.label(egui::RichText::new(format!("● {state}")).color(colour).size(12.5));
-                    });
-                });
                 ui.add_space(22.0);
                 ui.label(egui::RichText::new("Hello").size(31.0).strong());
                 ui.add_space(6.0);
@@ -656,7 +653,7 @@ impl eframe::App for App {
                 ui.add_space(18.0);
                 let response = ui.add(
                     egui::TextEdit::singleline(&mut self.input)
-                        .hint_text("Ask anything, or hold to talk")
+                        .hint_text("Ask anything")
                         .desired_width(f32::INFINITY)
                         .margin(egui::Margin::symmetric(14, 14)),
                 );
@@ -665,20 +662,14 @@ impl eframe::App for App {
                     self.send(ctx);
                 }
                 ui.add_space(18.0);
-                for (label, prompt) in [
-                    ("Plan my day", "Help me plan my day."),
-                    ("Summarise a PDF", "Summarise a PDF for me."),
-                    ("Where did my money go this week?", "Where did my money go this week?"),
-                ] {
-                    let card = egui::Button::new(egui::RichText::new(label).size(14.5))
-                        .fill(egui::Color32::from_rgb(18, 20, 24))
-                        .min_size(egui::vec2(ui.available_width(), 46.0));
-                    if ui.add(card).clicked() {
-                        self.input = prompt.to_string();
-                        self.send(ctx);
-                    }
-                    ui.add_space(8.0);
-                }
+                // Only what exists is offered. Voice, PDF reading and the Green
+                // Ledger are named as absent rather than shown as buttons that
+                // do nothing.
+                ui.label(
+                    egui::RichText::new("Not built yet: voice, reading a PDF, and the Green Ledger.")
+                        .color(MUTED)
+                        .size(12.5),
+                );
                 ui.with_layout(egui::Layout::bottom_up(egui::Align::LEFT), |ui| {
                     ui.add_space(6.0);
                     let line = if self.local_answers == 0 {

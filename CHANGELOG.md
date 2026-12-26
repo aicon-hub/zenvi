@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.1 - the home screen stops promising what is not there
+- The input says "Ask anything". It no longer says "or hold to talk", because there is no voice code.
+- The three starting cards are gone. "Summarise a PDF" had no file handling and "Where did my money go this week?" pointed at a screen that is never built. In their place is one line: "Not built yet: voice, reading a PDF, and the Green Ledger."
+- The home header was drawn twice, once by the top bar and once by the body. The body copy is gone and the top bar is the only header.
+- Captured from the running window: one header, the greeting, the input and the honesty line are laid out as intended. The capture from a virtual display scrambles glyphs, so nothing is claimed about how the text looks on a real screen.
+
 ## 0.7.0 - the request log, and a way back to Diagnostics
 - The request log now exists. Every model download writes one line with time, host, purpose, route and size to `requests.log` in the app data directory, and a failed download is written too, with the bytes it managed before it stopped.
 - The Diagnostics screen shows that log with a copy button, so the privacy claim in SECURITY.md and the README is now a feature rather than a promise.

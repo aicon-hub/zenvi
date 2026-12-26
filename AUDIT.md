@@ -1,5 +1,10 @@
 # Audit log
 
+## 2026-12-27 - home screen honesty
+- Removed from the home screen: the "hold to talk" placeholder, the PDF card and the ledger card. None had code behind it. A single line now names them as not built.
+- The duplicated header is gone; the top bar is the only one.
+- Checked by capturing the running window: one header at the top with the state chip, the greeting, the input and the not-built line, in that order. The capture from a virtual display scrambles glyph shapes, so the layout is verified and the typography is not.
+
 ## 2026-12-27 - the request log
 - `log::record` appends one tab-separated line per request to a file the app names at startup; `read_from_disk` reads it back and skips a line it cannot parse rather than failing the screen.
 - The only outbound path in the app, `net::download_file`, writes an entry for a successful download and for a failed one. The host is taken from the URL rather than passed in, so a caller cannot label a request with the wrong host.
