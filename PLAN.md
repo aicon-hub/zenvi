@@ -186,7 +186,11 @@ Rules the ledger keeps, each covered by a test:
 
 | Device | Engine | Model | Quant | Tokens/s | TTFT | RAM peak | Energy | Date |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| *nothing measured yet* | | | | | | | | |
+| Container, AMD EPYC 9655, 1 vCPU, 2 GiB | llama.cpp b13718 (1.2.0-dev) | Qwen2.5-0.5B-Instruct, 491,400,032 bytes, sha256 74a4da8c... | Q4_K_M | 57.1 warm (3 runs), 58.3 cold, 64 tokens, 1 thread | not measured | not measured | not measured | 2026-12-26 |
+| His Redmi Note 13 5G | | | | not run | | | | |
+| His Fedora laptop | | | | not run | | | | |
+
+The container row is here because it is the only machine I can run, and it is labelled as a container so it is never mistaken for his laptop or his phone. It also shows what the numbers are worth: one vCPU and 2 GiB of RAM is nothing like a phone, so the row proves the benchmark script works, not that the model is fast. `scripts/bench.sh` refuses to print a row when a run fails, so an empty cell means not measured.
 
 The table stays empty until a run exists. A row needs a device, a model file and a command behind it; numbers borrowed from someone else's benchmark are not evidence.
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.7 - engine trait and a first real benchmark
+- `crates/zenvi-infer`: one `Engine` trait with a llama.cpp command-line backend that streams text, reads the engine's own tokens-per-second figure, and reports a missing binary, a missing model, a non-zero exit or silence as distinct errors. 10 tests pass, run against a fake engine binary so they need no model.
+- `scripts/bench.sh`: runs one engine against one model, cold and three warm, and refuses to print a row when a run fails.
+- First real row, from this container only: llama.cpp b13718 with Qwen2.5-0.5B Q4_K_M at 57.1 tokens/s warm. His phone and laptop are recorded as not run.
+
 ## 0.0.6 - installer stage
 - `install/install.sh`: one-line Linux installer. Detects architecture, glibc and the desktop session, picks the matching build, downloads over HTTPS only, verifies the published SHA-256 before extracting, and refuses unsupported machines with the requirement it missed. 24 tests pass.
 - `install/install.ps1`: the Windows equivalent, written to fail closed. Untested, no PowerShell available here.

@@ -11,6 +11,11 @@
 - Allowed dependency licences: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, Zlib, MPL-2.0, Unicode-DFS, CC0. Anything else fails the audit.
 - Evidence for each candidate component is recorded in PLAN.md §2.
 
+## 2026-12-26 - first benchmark run
+- Ran `scripts/bench.sh` against llama.cpp b13718 with Qwen2.5-0.5B-Instruct Q4_K_M on this container: 57.1 tokens/s warm over three runs, 58.3 cold, 64 tokens, one thread, model sha256 74a4da8c...
+- The container is one vCPU and 2 GiB, so the figure says the harness works, not that a phone will be fast. TTFT, peak RAM and energy are recorded as not measured rather than estimated.
+- Nothing was installed on his machines; the binary and model live in this workspace only.
+
 ## 2026-12-26 - installer review
 - `install/install.sh`: 24 tests in `install/test-install.sh`, all passing. They cover architecture mapping and refusal, non-Linux refusal, glibc comparison (including 2.9 against 2.31, which a naive string compare would pass), http and file:// refusal, a matching checksum, a tampered file (refused and deleted), a file with no published checksum (refused), install into a prefix, the command symlink, artifact naming, and the dry run.
 - `install/install.ps1`: written, **not run**. There is no PowerShell in this environment, so it is untested and says so at the top of the file. It fails closed: unknown architecture or an old Windows version stops with the manual download path instead of guessing.
@@ -27,6 +32,11 @@
 - The Linux UI shell builds and runs; it is an empty shell with a bottom bar and five blank pages. Screenshot taken under Xvfb.
 
 ## 2026-12-26 - S0 audit run
+
+## 2026-12-26 - first benchmark run
+- Ran `scripts/bench.sh` against llama.cpp b13718 with Qwen2.5-0.5B-Instruct Q4_K_M on this container: 57.1 tokens/s warm over three runs, 58.3 cold, 64 tokens, one thread, model sha256 74a4da8c...
+- The container is one vCPU and 2 GiB, so the figure says the harness works, not that a phone will be fast. TTFT, peak RAM and energy are recorded as not measured rather than estimated.
+- Nothing was installed on his machines; the binary and model live in this workspace only.
 
 ## 2026-12-26 - installer review
 - `install/install.sh`: 24 tests in `install/test-install.sh`, all passing. They cover architecture mapping and refusal, non-Linux refusal, glibc comparison (including 2.9 against 2.31, which a naive string compare would pass), http and file:// refusal, a matching checksum, a tampered file (refused and deleted), a file with no published checksum (refused), install into a prefix, the command symlink, artifact naming, and the dry run.

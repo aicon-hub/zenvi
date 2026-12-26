@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/zenvi-core", "apps/zenvi-app"]
+members = ["crates/zenvi-core", "crates/zenvi-infer", "apps/zenvi-app"]
 
 [workspace.package]
 version = "0.0.3"
