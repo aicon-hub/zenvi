@@ -16,6 +16,7 @@
 - Built without Gradle: cargo-ndk for the library, then aapt2, zipalign and apksigner.
 - Two defects caught before delivery: the library was first packed as `libs/arm64-v8a/` instead of `lib/arm64-v8a/`, which Android would not load, and the first build was not 16 KB page aligned. Both fixed in `scripts/build-android.sh`.
 - Permissions in the manifest: INTERNET, RECORD_AUDIO, POST_NOTIFICATIONS, SCHEDULE_EXACT_ALARM. `hasCode="false"`, `allowBackup="false"`, cleartext traffic disabled.
+- Signing key: `/workspace/zenvi-secrets/zenvi.jks` with its password in `/workspace/zenvi-secrets/zenvi.pass`, both outside the repository and gitignored. The password is also in the vault as "Zenvi release keystore password". The keystore file itself is too large for a vault field, so the file stays in the persistent workspace and a copy belongs in his keystore backup repository before any release.
 - **Not run on a device.** There is no Android device or emulator here, so "installs and starts on his phone" is unproven until he installs it. What is proven is that the APK builds, is well formed, and carries the library where Android looks for it.
 
 ## 2026-12-26 - Malayalam voice, first round trip (S2)
@@ -87,6 +88,7 @@ Run on this Linux container, CPU only, no phone.
 - Built without Gradle: cargo-ndk for the library, then aapt2, zipalign and apksigner.
 - Two defects caught before delivery: the library was first packed as `libs/arm64-v8a/` instead of `lib/arm64-v8a/`, which Android would not load, and the first build was not 16 KB page aligned. Both fixed in `scripts/build-android.sh`.
 - Permissions in the manifest: INTERNET, RECORD_AUDIO, POST_NOTIFICATIONS, SCHEDULE_EXACT_ALARM. `hasCode="false"`, `allowBackup="false"`, cleartext traffic disabled.
+- Signing key: `/workspace/zenvi-secrets/zenvi.jks` with its password in `/workspace/zenvi-secrets/zenvi.pass`, both outside the repository and gitignored. The password is also in the vault as "Zenvi release keystore password". The keystore file itself is too large for a vault field, so the file stays in the persistent workspace and a copy belongs in his keystore backup repository before any release.
 - **Not run on a device.** There is no Android device or emulator here, so "installs and starts on his phone" is unproven until he installs it. What is proven is that the APK builds, is well formed, and carries the library where Android looks for it.
 
 ## 2026-12-26 - Malayalam voice, first round trip (S2)
