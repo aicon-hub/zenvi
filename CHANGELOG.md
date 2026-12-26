@@ -4,7 +4,8 @@
 - Found the reason the linked engine looked 15 times slower than the command-line one: the host llama.cpp build was configured with `GGML_NATIVE=OFF` and every SIMD path disabled, so it ran without the CPU's own instructions. The engine was fine; the build was generic.
 - The sampler chain added a temperature sampler and then a greedy one, so the temperature had no effect at all. It is now temperature then a distribution with a fixed seed, so the setting does something and a test still gets the same answer twice.
 - The real-model test takes its thread count from `ZENVI_TEST_THREADS`, so the same test measures one thread and the four a phone would use.
-- Measured here, one CPU: one thread 3.0 pieces per second, four threads 3.7. Not a phone number, and not a fair comparison until the native rebuild.
+- Rebuilt llama.cpp for the host with the CPU's own instructions and measured again: 39.0 pieces per second at one thread, 30.4 at four on a one-CPU machine, first words in about 100 ms. The generic build managed 3.0, so the 13 times gap was the build all along.
+- Fixed the include path for a build directory whose name is not `build-host` or `build-android`, which is what the native rebuild needed.
 
 ## 0.8.3 - the wait for the first words is measured, not guessed
 - The linked engine now records when its first piece arrived, so the chat can show "first words in 1405 ms" beside the speed instead of leaving the wait unexplained. The command-line engine still reports nothing there, and nothing is shown when it does not know.
