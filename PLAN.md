@@ -209,6 +209,39 @@ Zenvi targets Android, Linux, Windows and macOS. The web is out of scope, becaus
 | Mesh | client | host | host | host |
 | Verified where | builds here, he installs and runs | builds and runs here | built and tested in CI, not released until a real machine runs it | **not built here, marked unverified** |
 
+## 11a. Distribution and installers
+
+One page carries every install route, the way Antigravity's CLI page does: a single line for the desktop, and the APK for the phone. Choosing a file by hand is not a step anyone should have to take.
+
+Linux, one line:
+
+```
+curl -fsSL https://<site>/zenvi/install.sh | bash
+```
+
+What that script does, in order:
+
+1. Refuses to run on anything that is not Linux, and says which system it found.
+2. Detects architecture (`x86_64`, `aarch64`), the glibc version (`getconf GNU_LIBC_VERSION`), and the desktop session (Wayland or X11) from the environment.
+3. Picks the build whose requirements match, from a table published with the release.
+4. Downloads it over HTTPS only, into a temporary directory.
+5. Verifies the published SHA-256 against the file before anything is extracted or executed. A mismatch stops there and deletes the download.
+6. Extracts into `~/.local/opt/zenvi/<version>`, links `~/.local/bin/zenvi`, and prints what to run next.
+7. On an unsupported machine, fails with a message that names the requirement it missed and the oldest supported version, rather than installing something that will not start.
+
+The rules the script holds itself to, and why they are in the plan and not left to release time:
+
+- HTTPS only, and `curl --proto '=https' --tlsv1.2` rather than plain `curl`.
+- The checksum is verified before the install, not after. The script never pipes a download into a shell, and the line he pastes runs a script that checks, not a script that installs first and checks later.
+- The checksum list is published with the release and signed by the same key as the release notes, so a modified download fails in the open.
+- No `sudo` unless he asks for a system-wide install, which is a flag rather than the default.
+
+Windows: an `install.ps1` doing the same detection (architecture, Windows version, WebView and DirectX presence where it matters), the same HTTPS and checksum rule, and the same loud failure. It cannot be run here, so it is written to fail closed: if detection is uncertain it stops and prints the manual download link instead of guessing.
+
+macOS: the `.app` bundle from §11, downloaded as a zip from the same page, with the notarisation caveat stated there.
+
+Android: the same page links the APK, with the version, size, SHA-256 and the "install unknown apps" step written out, since Play Protect flags sideloaded builds.
+
 ## 12. Stages
 
 | Stage | Deliverable | Proof |
@@ -226,6 +259,7 @@ Zenvi targets Android, Linux, Windows and macOS. The web is out of scope, becaus
 | S10 | Green Ledger with sourced constants, unknown state, currency and tests | arithmetic he can check by hand |
 | S11 | Windows in CI | built and tested in CI; released only after a real-machine run |
 | S12 | macOS bundle, signing and notarisation | built on a Mac or in CI, unverified until a real machine runs it |
+| S13 | Install page, `install.sh`, `install.ps1`, APK link | the Linux script run on a supported and an unsupported machine, and the checksum gate shown rejecting a tampered file |
 
 The design stage sits before the Android build on purpose. He judges an interface hard, and an Android build that reaches his phone in default egui styling would be judged before the design existed. The two screens that matter most are the first run (language, name, country and currency, mode and model) and chat, because chat is where he will live.
 
