@@ -3,8 +3,18 @@
 // same crate links against the host build and the arm64 NDK build.
 fn main() {
     println!("cargo:rerun-if-env-changed=ZENVI_LLAMA_BUILD_DIR");
-    let dir = std::env::var("ZENVI_LLAMA_BUILD_DIR")
-        .expect("set ZENVI_LLAMA_BUILD_DIR to a llama.cpp cmake build directory");
+    println!("cargo:rustc-check-cfg=cfg(zenvi_llama)");
+
+    // Without a llama.cpp build directory the crate still compiles and its
+    // command-line tests still run; only the linked engine is left out. That
+    // keeps the everyday test gate green on a machine with no llama.cpp build.
+    let Ok(dir) = std::env::var("ZENVI_LLAMA_BUILD_DIR") else {
+        println!(
+            "cargo:warning=ZENVI_LLAMA_BUILD_DIR is not set: building without the linked llama.cpp engine"
+        );
+        return;
+    };
+    println!("cargo:rustc-cfg=zenvi_llama");
     let include = std::env::var("ZENVI_LLAMA_INCLUDE_DIR")
         .unwrap_or_else(|_| dir.replace("/build-host", "").replace("/build-android", "") + "/include");
 
