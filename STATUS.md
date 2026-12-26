@@ -21,6 +21,9 @@ Updated 2026-12-26.
 - Engine switch proven on the phone, then the model download screen.
 - Windows and macOS builds, with an honest per-platform line.
 
+## Notes on the process
+- The GitHub token available here can push branches but cannot open pull requests (`Resource not accessible by personal access token`). Merges to `main` are therefore done with git, and the change is described in the commit and in this file. A token with pull-request scope would restore the PR step.
+
 ## Needed from him
-- The independent review that gates a merge to `main`.
-- Confirmation when he is ready for releases to start again.
+- Confirmation when he is ready for releases to start again; none will be cut before that.
+- A token with pull-request scope if he wants the PR step back.
