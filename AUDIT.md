@@ -1,5 +1,12 @@
 # Audit log
 
+## 2026-12-26 - model downloads
+- The socket gate now covers `ureq::`, `rustls::` and `std::net::` as well as the earlier patterns, so a second network path cannot appear unnoticed. `zenvi-core/src/net.rs` is the only file that opens one.
+- Downloads are verified by `download::write_verified`: size and SHA-256 are checked before the file is renamed into place, and every failure path deletes the partial file. Covered by tests for a good file, a wrong checksum, a short file, an oversized source, and the partial name.
+- One real download was made over TLS with a measured size and checksum, and one with a wrong checksum, which left no file. The measured values came from the file the publisher served, not from memory.
+- Checksums in the catalogue were read from the publisher's file metadata at a pinned revision, recorded in the entry.
+- Qwen2.5-3B removed: non-commercial weights. A test now enforces that every offered model's licence is one this app can use.
+
 ## 2026-12-26 - the APK carries llama.cpp
 - Checked the packaged library: `readelf -h` reports AArch64 and DYN; `readelf -d` lists `libc++_shared.so`, `liblog.so` and `libandroid.so` as needed; the symbol table holds 6054 llama.cpp and ggml symbols, so the engine is inside the app library rather than missing from it.
 - `libc++_shared.so` comes from the same NDK that built the library and is copied from that NDK, not from anywhere else.

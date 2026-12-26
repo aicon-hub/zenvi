@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.0 - models can be downloaded in the app, and the 3B entry is gone
+- Settings now lists the catalogue with size, memory need and licence, and downloads a model into the app's models folder with a progress bar. It becomes the model in use as soon as the file verifies.
+- Downloads are verified, not trusted: the bytes go to a `.part` file, are hashed as they arrive, and are only renamed into place when the size and SHA-256 match the pinned values. A wrong or truncated file leaves nothing behind.
+- Checksums are pinned in the catalogue from the publisher's own file metadata, and every entry carries the revision it was read at, so a download cannot drift. 0.5B is 491,400,032 bytes at sha256 74a4da8c...a9db; 1.5B is 1,117,320,736 bytes at 6a1a2eb6...407e; 7B is two parts, each with its own checksum.
+- Qwen2.5-3B is removed from the catalogue. Its weights are non-commercial, so a GPL app cannot offer it. A test now fails if any offered model has a licence this app cannot use, and another fails if any part is missing a checksum.
+- The only code that opens a socket is `zenvi-core::net`, and the security audit now fails if `ureq`, `rustls` or `std::net` appear anywhere else.
+- Verified here: a real download over TLS with the pinned size and checksum, a wrong checksum refused with nothing left on disk, a short file refused, and a source that sends too much stopped early.
+
+### What this build cannot do yet
+- Still not run on a phone.
+- The download needs a network and about 500 MB of free space for the smallest model; free space is not checked before it starts.
+- There is no way to cancel a download once started, and no resume.
+- 7B is offered as two parts; llama.cpp reads the pair from one folder, which is untested on a device.
+
 ## 0.3.0 - llama.cpp linked, and an APK that carries it
 - The arm64 APK now contains llama.cpp itself: `lib/arm64-v8a/libzenvi_app.so` is 14.3 MB and holds the engine, with the NDK's `libc++_shared.so` beside it. The APK is 6.6 MB, signed, 16 KB aligned.
 - The Android build links only the shared library. The desktop binary would have linked the same native libraries for nothing, and it was the thing failing: the host llama.cpp build is not position independent, so it cannot go into a shared object.

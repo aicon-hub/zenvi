@@ -2,9 +2,11 @@
 //! expose device capabilities (secrets, sensors, notifications, files).
 
 pub mod diagnostics;
+pub mod download;
 pub mod i18n;
 pub mod items;
 pub mod ledger;
 pub mod log;
 pub mod models;
+pub mod net;
 pub mod store;

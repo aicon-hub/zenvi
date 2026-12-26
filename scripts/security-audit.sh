@@ -22,7 +22,7 @@ else
 fi
 
 # 3. Only the network gateway may open sockets.
-leaks=$(grep -rIn --include='*.rs' -E '(TcpStream|UdpSocket|reqwest::|hyper::)' crates apps 2>/dev/null \
+leaks=$(grep -rIn --include='*.rs' -E '(TcpStream|UdpSocket|reqwest::|hyper::|ureq::|rustls::|std::net::)' crates apps 2>/dev/null \
         | grep -v 'zenvi-core/src/net' || true)
 if [ -n "$leaks" ]; then
   say "socket opened outside zenvi-core::net" "FAIL"; fail=1
