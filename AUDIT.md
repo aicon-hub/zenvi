@@ -1,5 +1,13 @@
 # Audit log
 
+## 2026-12-26 - iced spike, final result, and the shell decision
+- Second run of the spike, with each sample set to its font family by name ("Noto Sans Malayalam", "Noto Sans Arabic", "Noto Sans Hebrew", "Noto Sans Devanagari").
+- **Malayalam and Devanagari render correctly**, shaped, including conjuncts.
+- **Arabic is right-to-left in the right order but the shaping is wrong**: letters are not joined as Arabic requires and the line reads as disconnected clusters. Hebrew is right-to-left correctly but several letters still render as empty boxes, so per-run font fallback is incomplete.
+- Conclusion: iced does bidirectional ordering, which egui does not, but it does not shape Arabic correctly here, and neither toolkit renders all four scripts acceptably out of the box.
+- **Decision: the shell stays on egui.** RTL languages are marked unavailable in the UI until a shaping pipeline exists. iced is dropped from the plan as the replacement, with the reason recorded, rather than left open as an option that keeps costing time.
+
+
 ## 2026-12-26 - toolchain survey for bundling llama.cpp on Android
 - Present: cmake, make, the Android NDK r27c with its own clang, cargo-ndk, rustc 1.101.
 - Missing: `libclang`, a host `clang`, and `ninja`. Missing libclang rules out `bindgen`, so the usual Rust bindings crates that generate bindings at build time are out.

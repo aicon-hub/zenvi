@@ -49,12 +49,12 @@ Options, with licences read from the projects:
 
 | Option | Licence | Note |
 | --- | --- | --- |
-| iced | MIT ([iced-rs/iced](https://github.com/iced-rs/iced)) | Text goes through cosmic-text, which does bidirectional ordering and complex shaping. Best candidate to replace egui. Needs a spike to prove Arabic, Hebrew and Malayalam render correctly and that the IME path works. |
+| iced | MIT ([iced-rs/iced](https://github.com/iced-rs/iced)) | **Tested and dropped.** It does bidirectional ordering, which egui does not, and renders Malayalam and Devanagari correctly with Noto fonts. But Arabic letters are not joined as the script requires, and several Hebrew letters still render as empty boxes. Not good enough to justify the move. |
 | egui plus our own text pipeline | MIT / Apache-2.0 | Possible with `unicode-bidi` and `rustybuzz`, but it means owning shaping, line breaking and caret movement ourselves. Rejected as a first choice; kept as a fallback. |
 | Slint | GPLv3 / royalty-free / commercial | Text handling is strong, but the royalty-free tier's terms are not GPL-3.0 compatible and the commercial tier costs money. Still rejected. |
 | Flutter, Tauri, KMP | see §18 | Rejected earlier: not a Rust core, or unbuildable here. |
 
-Decision for v5: **run an iced spike before the design stage** (S3a). If iced renders Arabic, Hebrew and Malayalam correctly and takes Android IME input, the shell moves to iced and egui is dropped. If it does not, the fallback is egui plus a bidi and shaping pipeline, which is more work and will be said so. The Android keyboard part of the test cannot be done here: there is no Android device, so it is listed as an open test for his phone and marked unverified until then.
+Decision, made after running the spike: **egui stays**, RTL languages are marked unavailable in the UI until a shaping pipeline exists, and iced is dropped with its result recorded. The Android IME path is still untested and is a gate before the design stage. The Android keyboard part of the test cannot be done here: there is no Android device, so it is listed as an open test for his phone and marked unverified until then.
 
 Fonts are not optional either way: Latin-only defaults are not acceptable for this product, so the Noto families ship with the app, and their licences (SIL Open Font License 1.1) are recorded in `AUDIT.md`.
 

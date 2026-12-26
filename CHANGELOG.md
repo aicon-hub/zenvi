@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1 - shell decision settled
+- Ran the iced spike to completion. iced lays Arabic and Hebrew out right to left correctly and renders Malayalam and Devanagari properly with the Noto fonts, but Arabic letters are not joined and several Hebrew letters stay as boxes.
+- Decision: egui stays. RTL languages are marked unavailable until a shaping pipeline exists, and iced is dropped as the replacement rather than left open.
+
 ## 0.2.0 - diagnostics
 - Local diagnostics log: every start, engine error and finished answer is written to a plain text file in the app's own data directory, capped at 500 lines and trimmed so it cannot grow without limit. Five tests.
 - Diagnostics page in the app shows platform, version, model path and the log tail, with a Copy button. Nothing is uploaded; he decides what to send.
