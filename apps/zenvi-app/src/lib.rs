@@ -115,6 +115,27 @@ fn find_model(dir: &PathBuf) -> Option<PathBuf> {
     best.map(|(_, p)| p)
 }
 
+/// Reads the one saved setting this build has. A missing or unreadable file is
+/// the default, not an error: the app must open on a fresh install.
+fn read_engine_setting(path: &std::path::Path) -> Option<bool> {
+    let text = std::fs::read_to_string(path).ok()?;
+    for line in text.lines() {
+        if let Some(value) = line.strip_prefix("engine_enabled=") {
+            return Some(value.trim() == "1");
+        }
+    }
+    None
+}
+
+/// Writes it back. A failure is logged by the caller and the app keeps working
+/// for this session, which is better than refusing the change.
+fn write_engine_setting(path: &std::path::Path, on: bool) -> std::io::Result<()> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    std::fs::write(path, format!("engine_enabled={}\n", if on { 1 } else { 0 }))
+}
+
 /// Memory the device can give to a model, read from the kernel rather than
 /// guessed. On Android this is the phone's real figure; on a desktop it is the
 /// machine's. None means the file could not be read, and then nothing claims a
@@ -254,6 +275,8 @@ struct App {
     /// llama.cpp still opens and chats about why it cannot answer, because the
     /// library is only touched on the first question and only when this is on.
     engine_enabled: bool,
+    /// Where the saved setting lives, so the switch survives the process.
+    settings_path: Option<PathBuf>,
     /// Answers produced on this device since the app started. The home screen
     /// counts these rather than claiming a number it cannot back up.
     local_answers: u32,
@@ -292,7 +315,7 @@ impl App {
         if let Some(d) = &models_dir {
             record(&format!("models folder: {}", d.display()));
         }
-        let diag = log_dir.and_then(|d| Diagnostics::new(&d).ok());
+        let diag = log_dir.as_ref().and_then(|d| Diagnostics::new(d).ok());
         if let Some(d) = &diag {
             d.log("app starting");
         }
@@ -318,7 +341,17 @@ impl App {
             dl_rx: None,
             dl: DlState::default(),
             show_startup: true,
-            engine_enabled: std::env::var_os("ZENVI_ENGINE_ON").is_some(),
+            engine_enabled: {
+                let saved = log_dir
+                    .as_ref()
+                    .map(|d| d.join("settings.txt"))
+                    .and_then(|p| read_engine_setting(&p));
+                // The environment variable is for a test run on a desktop. The
+                // saved setting is what a phone uses, because a phone cannot set
+                // environment variables for an app.
+                std::env::var_os("ZENVI_ENGINE_ON").is_some() || saved.unwrap_or(false)
+            },
+            settings_path: log_dir.as_ref().map(|d| d.join("settings.txt")),
             local_answers: 0,
             model_path,
             demo_ask: std::env::var("ZENVI_DEMO_ASK").ok(),
@@ -788,8 +821,27 @@ impl eframe::App for App {
                 let mut on = self.engine_enabled;
                 if ui.checkbox(&mut on, "Use the local engine (experimental)").changed() {
                     self.engine_enabled = on;
-                    if let Some(d) = &self.diag {
-                        d.log(&format!("engine switched {}", if on { "on" } else { "off" }));
+                    match &self.settings_path {
+                        Some(path) => match write_engine_setting(path, on) {
+                            Ok(()) => {
+                                if let Some(d) = &self.diag {
+                                    d.log(&format!("engine switched {} and saved", if on { "on" } else { "off" }));
+                                }
+                            }
+                            Err(e) => {
+                                self.error = Some(format!(
+                                    "The setting could not be saved, so it lasts until the app closes: {e}"
+                                ));
+                                if let Some(d) = &self.diag {
+                                    d.log(&format!("engine setting not saved: {e}"));
+                                }
+                            }
+                        },
+                        None => {
+                            if let Some(d) = &self.diag {
+                                d.log("engine switched for this session; there is nowhere to save it");
+                            }
+                        }
                     }
                 }
                 ui.label(format!("Engine: {backend}"));
@@ -947,3 +999,37 @@ fn android_main(app: winit::platform::android::activity::AndroidApp) {
 
 #[cfg(target_os = "android")]
 fn android_logger_init() {}
+
+#[cfg(test)]
+mod settings_tests {
+    use super::*;
+
+    fn temp(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("zenvi-settings-{name}"));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir.join("settings.txt")
+    }
+
+    #[test]
+    fn a_saved_switch_is_read_back() {
+        let path = temp("on");
+        write_engine_setting(&path, true).unwrap();
+        assert_eq!(read_engine_setting(&path), Some(true));
+        write_engine_setting(&path, false).unwrap();
+        assert_eq!(read_engine_setting(&path), Some(false));
+    }
+
+    #[test]
+    fn a_missing_file_means_the_default() {
+        let path = std::env::temp_dir().join("zenvi-settings-missing/settings.txt");
+        assert_eq!(read_engine_setting(&path), None);
+    }
+
+    #[test]
+    fn a_file_without_the_setting_means_the_default() {
+        let path = temp("other");
+        std::fs::write(&path, "something_else=1\n").unwrap();
+        assert_eq!(read_engine_setting(&path), None);
+    }
+}

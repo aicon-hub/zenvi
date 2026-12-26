@@ -1,5 +1,11 @@
 # Audit log
 
+## 2026-12-27 - the engine switch persists
+- The setting is written to `settings.txt` beside the log and read at startup. The environment variable remains as a desktop test override and is no longer the only way to set it.
+- A failed write is reported in the app rather than ignored, because a switch that silently forgets is worse than one that says it could not save.
+- Tests: round trip both ways, missing file means default, file without the key means default.
+- Not verified: the switch on his phone, since no engine-carrying build has been run there.
+
 ## 2026-12-27 - home screen honesty
 - Removed from the home screen: the "hold to talk" placeholder, the PDF card and the ledger card. None had code behind it. A single line now names them as not built.
 - The duplicated header is gone; the top bar is the only one.

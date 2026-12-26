@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.2 - the engine switch survives the app closing
+- The switch was memory only, fed by an environment variable a phone cannot set, so the chat told him to turn it on in Settings and it lasted until the process ended. It is now saved to `settings.txt` in the app data directory and read back at startup.
+- If the file cannot be written, the app says so and the change lasts for that session instead of failing silently.
+- Three tests cover it: a saved switch reads back both ways, a missing file means the default, and a file without the setting means the default.
+
 ## 0.7.1 - the home screen stops promising what is not there
 - The input says "Ask anything". It no longer says "or hold to talk", because there is no voice code.
 - The three starting cards are gone. "Summarise a PDF" had no file handling and "Where did my money go this week?" pointed at a screen that is never built. In their place is one line: "Not built yet: voice, reading a PDF, and the Green Ledger."
