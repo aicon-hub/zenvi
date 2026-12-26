@@ -1,5 +1,10 @@
 # Audit log
 
+## 2026-12-27 - the log file, and the version in the artifact
+- `requests.log` is now capped: past twice `MAX_FILE_LINES` (5000), the oldest lines are dropped when the file is rewritten. A test builds a file over the cap and checks it comes back at the cap. The comment on the in-memory cap no longer claims to protect the disk.
+- SECURITY.md and the CHANGELOG said a failed download is logged with the bytes it managed; the code writes zero. The wording now matches the code, because a privacy document that describes something the code does not do is worse than one that says less.
+- The Android build now reads `versionName` out of the signed APK with `aapt2 dump badging` and fails if it does not match the crate version. Tested by building with an overridden version: the APK kept the manifest's version, which shows the manifest is the source of truth and `aapt2 --version-name` does not override it, so the check guards the artifact rather than the variable.
+
 ## 2026-12-27 - the engine switch persists
 - The setting is written to `settings.txt` beside the log and read at startup. The environment variable remains as a desktop test override and is no longer the only way to set it.
 - A failed write is reported in the app rather than ignored, because a switch that silently forgets is worse than one that says it could not save.
