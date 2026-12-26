@@ -6,6 +6,8 @@
 - Force-pushed the rewritten history; remote `main` is now `e1c1251`. What changed: 106 binary objects (the committed Rust build directory, largest 971 KB) are gone from history, and every commit hash from the one that introduced them onwards is new.
 - Secret check re-run over the rewritten history: no `sk-`, `github_pat_`, `AIza` or private-key material in any commit. The earlier finding stands: no secret was ever committed.
 - Gate state for making the repository public: security audit **passing**, history **clean**. Both conditions he set are met.
+- **Repository published on 2026-12-26.** Verified from outside the account: `https://github.com/aicon-hub/zenvi` returns 200 anonymously and the page title reads as the Zenvi repository. `raw.githubusercontent.com` served README.md and Cargo.toml but returned 404 for PLAN.md at the moment of checking, which is the raw CDN still holding a cached miss from when the repository was private; the blob page for the same file returns 200.
+- No release was published, and no APK is attached to any release. The only public artefact is the source tree.
 
 
 ## 2026-12-26 - git history secret check (gate for making the repo public)

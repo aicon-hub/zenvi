@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26 - repository published
+- History rewritten to drop the build output that one commit had carried (106 binary objects), verified by tree hash `1978df5c` unchanged and zero objects left under the removed paths, then force-pushed.
+- Security audit passing and history clean, which were the two conditions. The repository is public as of today: https://github.com/aicon-hub/zenvi
+- No release and no APK are published; the public tree is source only.
+
 ## 0.1.0 - first Android APK
 - `Zenvi-0.1.0.apk` builds: 3.5 MB, arm64, minSdk 26, targetSdk 35, signed, zipaligned, 16 KB page aligned. Built with cargo-ndk and aapt2, no Gradle.
 - The app is now a library with a desktop entry point and an Android NativeActivity entry point, so both share one UI.
