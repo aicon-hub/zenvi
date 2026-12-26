@@ -15,7 +15,8 @@
 - `spikes/iced-script` builds and runs under Xvfb with the tiny-skia renderer.
 - Default fonts: Malayalam, Arabic, Hebrew and Devanagari render as empty boxes, same as egui.
 - **Arabic and Hebrew are laid out right to left in the correct order**, which egui does not do. iced therefore passes the part that egui fails.
-- Registering the four Noto fonts with the application builder did not change the rendering on this run, so glyph fallback is unresolved, not proven either way. That is the first task for the next run on this spike.
+- Registering the four Noto fonts with the application builder did not change the rendering. A second attempt set the font family explicitly by name ("Noto Sans Malayalam" and so on, read from the font files); its build did not complete inside the time available, so that binary never ran and the result is unknown.
+- Decision after two attempts: stop spending the phone build's time on this. egui stays for now because it renders Malayalam and Devanagari correctly with bundled fonts; **RTL languages are marked unavailable in the UI until a shaping pipeline exists**, and the iced question is recorded as open rather than blocking. The Android build comes next.
 - The Android keyboard and IME path is still untestable here.
 
 ## 2026-12-26 - script test before the design stage
@@ -56,7 +57,8 @@
 - `spikes/iced-script` builds and runs under Xvfb with the tiny-skia renderer.
 - Default fonts: Malayalam, Arabic, Hebrew and Devanagari render as empty boxes, same as egui.
 - **Arabic and Hebrew are laid out right to left in the correct order**, which egui does not do. iced therefore passes the part that egui fails.
-- Registering the four Noto fonts with the application builder did not change the rendering on this run, so glyph fallback is unresolved, not proven either way. That is the first task for the next run on this spike.
+- Registering the four Noto fonts with the application builder did not change the rendering. A second attempt set the font family explicitly by name ("Noto Sans Malayalam" and so on, read from the font files); its build did not complete inside the time available, so that binary never ran and the result is unknown.
+- Decision after two attempts: stop spending the phone build's time on this. egui stays for now because it renders Malayalam and Devanagari correctly with bundled fonts; **RTL languages are marked unavailable in the UI until a shaping pipeline exists**, and the iced question is recorded as open rather than blocking. The Android build comes next.
 - The Android keyboard and IME path is still untestable here.
 
 ## 2026-12-26 - script test before the design stage

@@ -2,7 +2,8 @@
 
 ## 0.0.10 - iced spike
 - Added `spikes/iced-script`, a throwaway app that renders English, Malayalam, Arabic, Hebrew and Devanagari so the result can be looked at.
-- Result: iced lays Arabic and Hebrew out right to left in the correct order, which egui cannot do. Glyph fallback for the bundled Noto fonts did not work on the first attempt and is unresolved.
+- Result: iced lays Arabic and Hebrew out right to left in the correct order, which egui cannot do. Glyph fallback for the bundled Noto fonts did not work on the first attempt; a second attempt with explicit family names never finished building, so it is unresolved and not claimed.
+- Decision: stop the spike. egui stays for now (Malayalam and Devanagari render correctly with bundled fonts), RTL languages are marked unavailable in the UI until a shaping pipeline exists, and the work moves to the phone build.
 
 ## 0.0.9 - plan v5, and three corrections owned
 - **Qwen2.5-3B-Instruct is not Apache-2.0.** v4 listed it as free to ship. Hugging Face reports `license:other` for that repository (the Qwen non-commercial licence). It is removed from the catalogue. Qwen2.5-0.5B/1.5B/7B and Qwen3-1.7B/4B are Apache-2.0 and stay.
