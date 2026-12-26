@@ -1,5 +1,11 @@
 # Audit log
 
+## 2026-12-26 - llama.cpp arm64 static libraries built
+- Cloned llama.cpp at `525dba5` (shallow) and configured a cmake cross-build with the NDK r27c toolchain: ABI arm64-v8a, platform android-26, Release, static libraries, examples/tests/server/curl off, OpenMP off.
+- Produced `libllama.a`, `libggml.a`, `libggml-base.a`, `libggml-cpu.a` for arm64. Build completed without errors.
+- These are libraries, not a runnable binary: they get linked into the app through the FFI layer, which is the next piece. Nothing has been run on a device, and this library has not been exercised yet, so it is "built", not "working".
+
+
 ## 2026-12-26 - iced spike, final result, and the shell decision
 - Second run of the spike, with each sample set to its font family by name ("Noto Sans Malayalam", "Noto Sans Arabic", "Noto Sans Hebrew", "Noto Sans Devanagari").
 - **Malayalam and Devanagari render correctly**, shaped, including conjuncts.
