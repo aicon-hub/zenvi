@@ -3,7 +3,16 @@ use std::sync::mpsc::{channel, Receiver};
 use std::thread;
 
 use eframe::egui;
+use zenvi_core::diagnostics::Diagnostics;
 use zenvi_infer::{Engine, GenerateRequest, LlamaCli};
+
+/// Where the log lives on desktop. Android supplies its own directory.
+fn default_log_dir() -> Option<PathBuf> {
+    let base = std::env::var_os("XDG_STATE_HOME")
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/state")))?;
+    Some(base.join("zenvi"))
+}
 
 /// Loads the fonts the interface needs. egui ships Latin only, so the scripts
 /// the app supports are added here and checked by the script test screen.
@@ -48,6 +57,7 @@ enum Tab {
     Memory,
     Tasks,
     Ledger,
+    Diagnostics,
     Settings,
 }
 
@@ -77,10 +87,20 @@ struct App {
     demo_ask: Option<String>,
     /// Test hook: renders sample text in the scripts the interface must support.
     script_test: bool,
+    diag: Option<Diagnostics>,
+    platform_note: String,
 }
 
 impl App {
     fn new() -> Self {
+        Self::with_log_dir(default_log_dir())
+    }
+
+    fn with_log_dir(dir: Option<PathBuf>) -> Self {
+        let diag = dir.and_then(|d| Diagnostics::new(&d).ok());
+        if let Some(d) = &diag {
+            d.log("app starting");
+        }
         let engine_path = std::env::var_os("ZENVI_ENGINE").map(PathBuf::from);
         let model_path = std::env::var_os("ZENVI_MODEL").map(PathBuf::from);
         let mut messages = Vec::new();
@@ -100,6 +120,8 @@ impl App {
             model_path,
             demo_ask: std::env::var("ZENVI_DEMO_ASK").ok(),
             script_test: std::env::var("ZENVI_SCRIPT_TEST").is_ok(),
+            diag,
+            platform_note: format!("{} {}", std::env::consts::OS, std::env::consts::ARCH),
         }
     }
 
@@ -121,10 +143,16 @@ impl App {
                         }
                     }
                     Ev::Done(speed) => {
+                        if let Some(d) = &self.diag {
+                            d.log(&format!("answer finished at {speed:.1} tokens/s"));
+                        }
                         self.last_speed = Some(speed);
                         finished = true;
                     }
                     Ev::Failed(message) => {
+                        if let Some(d) = &self.diag {
+                            d.log(&format!("engine error: {message}"));
+                        }
                         self.error = Some(message);
                         if let Some(last) = self.messages.last_mut() {
                             last.text.push_str("(the engine stopped before answering)");
@@ -220,6 +248,7 @@ impl eframe::App for App {
                     (Tab::Memory, "Memory"),
                     (Tab::Tasks, "Tasks"),
                     (Tab::Ledger, "Ledger"),
+                    (Tab::Diagnostics, "Diagnostics"),
                     (Tab::Settings, "Settings"),
                 ] {
                     if ui.selectable_label(self.tab == tab, label).clicked() {
@@ -303,6 +332,27 @@ impl eframe::App for App {
             Tab::Ledger => {
                 ui.label("Green Ledger: arithmetic is tested, screen is not built yet");
             }
+            Tab::Diagnostics => {
+                let model = self
+                    .model_path
+                    .as_ref()
+                    .map(|p| p.display().to_string())
+                    .unwrap_or_else(|| "none".to_string());
+                let summary = match &self.diag {
+                    Some(d) => d.summary(&self.platform_note, env!("CARGO_PKG_VERSION"), &model),
+                    None => "no log file could be opened".to_string(),
+                };
+                ui.horizontal(|ui| {
+                    ui.label("Diagnostics");
+                    if ui.button("Copy").clicked() {
+                        ui.ctx().copy_text(summary.clone());
+                    }
+                });
+                ui.separator();
+                egui::ScrollArea::vertical().show(ui, |ui| {
+                    ui.add(egui::Label::new(egui::RichText::new(summary).monospace()).wrap());
+                });
+            }
             Tab::Settings => {
                 ui.label(format!("Engine: {:?}", self.engine_path));
                 ui.label(format!("Model: {:?}", self.model_path));
@@ -316,7 +366,7 @@ impl eframe::App for App {
 #[cfg(target_os = "android")]
 #[no_mangle]
 fn android_main(app: winit::platform::android::activity::AndroidApp) {
-    android_logger_init();
+    let data_dir = app.internal_data_path();
     let options = eframe::NativeOptions {
         android_app: Some(app),
         ..Default::default()
@@ -326,10 +376,12 @@ fn android_main(app: winit::platform::android::activity::AndroidApp) {
         options,
         Box::new(|cc| {
             install_fonts(&cc.egui_ctx);
-            Ok(Box::new(App::new()))
+            Ok(Box::new(App::with_log_dir(data_dir)))
         }),
     );
 }
+
+
 
 #[cfg(target_os = "android")]
 fn android_logger_init() {}

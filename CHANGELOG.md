@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 - diagnostics
+- Local diagnostics log: every start, engine error and finished answer is written to a plain text file in the app's own data directory, capped at 500 lines and trimmed so it cannot grow without limit. Five tests.
+- Diagnostics page in the app shows platform, version, model path and the log tail, with a Copy button. Nothing is uploaded; he decides what to send.
+- Android now takes its log directory from the activity's internal data path, so a build that fails to start still leaves a line.
+- New APK, still without a working chat on Android: the engine is the next piece.
+
 ## 2026-12-26 - repository published
 - History rewritten to drop the build output that one commit had carried (106 binary objects), verified by tree hash `1978df5c` unchanged and zero objects left under the removed paths, then force-pushed.
 - Security audit passing and history clean, which were the two conditions. The repository is public as of today: https://github.com/aicon-hub/zenvi

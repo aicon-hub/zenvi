@@ -1,5 +1,11 @@
 # Audit log
 
+## 2026-12-26 - diagnostics run
+- Diagnostics log written and read back on Linux: two lines from one session ("app starting", "answer finished at 18.1 tokens/s").
+- Log path on desktop: `$XDG_STATE_HOME/zenvi/diagnostics.log` or `~/.local/state/zenvi/diagnostics.log`. On Android: the activity's internal data path.
+- APK 0.2.0 rebuilt with the Diagnostics page: 3.55 MB, signed, library at `lib/arm64-v8a/libzenvi_app.so`. Still not installed or run on a device.
+
+
 ## 2026-12-26 - git history rewrite, and the gate for publishing
 - Rewrote history with `git filter-branch --index-filter` to drop `target/`, `android-libs/` and `build/` from every commit, then deleted `refs/original` and confirmed with `git rev-list --objects --all` that **zero objects** under those paths remain.
 - The tree at HEAD is byte-identical before and after: `1978df5c0dd47ed4e9dccd08916a9e9827776c49`. 24 commits before, 24 after; `git fsck` reports no errors.
