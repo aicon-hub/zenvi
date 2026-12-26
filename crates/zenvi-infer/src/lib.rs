@@ -4,6 +4,8 @@
 //! The first backend runs a llama.cpp binary as a child process. A linked
 //! backend can replace it later; nothing outside this crate needs to know.
 
+pub mod linked;
+
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};

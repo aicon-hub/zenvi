@@ -1,5 +1,12 @@
 # Audit log
 
+## 2026-12-26 - linked llama.cpp engine, first real generation
+- Built the host static libraries from llama.cpp `525dba5` and linked them through `crates/zenvi-infer/shim/zenvi_llama.c`.
+- Ran the ignored integration test with Qwen2.5-0.5B Q4_K_M: output "Hello! It's a pleasure to meet you!", 4.78 s for 16 tokens, context buffer 307.5 MiB. Passed.
+- Two things this fixed that the hand-written FFI attempt got wrong: `llama_model_default_params` and `llama_context_default_params` return structs by value, not pointers, and the first attempt crashed on that. Keeping the layouts in C removes the whole class of error.
+- Not yet done: linking the arm64 libraries into the APK and running it on a device.
+
+
 ## 2026-12-26 - llama.cpp arm64 static libraries built
 - Cloned llama.cpp at `525dba5` (shallow) and configured a cmake cross-build with the NDK r27c toolchain: ABI arm64-v8a, platform android-26, Release, static libraries, examples/tests/server/curl off, OpenMP off.
 - Produced `libllama.a`, `libggml.a`, `libggml-base.a`, `libggml-cpu.a` for arm64. Build completed without errors.

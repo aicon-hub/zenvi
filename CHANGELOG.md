@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 - llama.cpp linked, generating on the host
+- llama.cpp is now linked into the app through a small C shim (`crates/zenvi-infer/shim/zenvi_llama.c`). The shim keeps every struct layout in C, compiled against the real headers, so an upstream layout change breaks the build instead of corrupting memory at run time.
+- New `LlamaLinked` engine behind the same `Engine` trait as the command-line backend.
+- Verified on the host with Qwen2.5-0.5B Q4_K_M: it generated "Hello! It's a pleasure to meet you!" in 4.8 s through the linked path.
+- The arm64 static libraries for Android are built and recorded; linking them into the APK is the next step.
+
 ## 0.2.1 - shell decision settled
 - Ran the iced spike to completion. iced lays Arabic and Hebrew out right to left correctly and renders Malayalam and Devanagari properly with the Noto fonts, but Arabic letters are not joined and several Hebrew letters stay as boxes.
 - Decision: egui stays. RTL languages are marked unavailable until a shaping pipeline exists, and iced is dropped as the replacement rather than left open.
