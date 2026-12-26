@@ -30,9 +30,20 @@ else
   say "socket opened outside zenvi-core::net" "PASS"
 fi
 
-# 4. Dependency + licence inventory is recorded.
-cargo metadata --format-version 1 --no-deps >/dev/null 2>&1 \
-  && say "dependency metadata readable" "PASS" || { say "dependency metadata readable" "FAIL"; fail=1; }
+# 4. Dependency + licence inventory: every crate's licence must be on the list.
+ALLOWED='(MIT|Apache-2.0|BSD-2-Clause|BSD-3-Clause|ISC|Zlib|MPL-2.0|Unicode-3.0|Unicode-DFS|CC0|Unlicense|0BSD|BSL-1.0|GPL-3.0-or-later)'
+if cargo metadata --format-version 1 >/tmp/zenvi-deps.json 2>/dev/null; then
+  total=$(jq '.packages | length' /tmp/zenvi-deps.json)
+  bad=$(jq -r '.packages[] | "\(.name) \(.license // "NONE")"' /tmp/zenvi-deps.json | grep -vE "$ALLOWED" || true)
+  if [ -n "$bad" ]; then
+    say "licences outside the allow-list" "FAIL"; fail=1
+    echo "$bad"
+  else
+    say "licences outside the allow-list ($total crates)" "PASS"
+  fi
+else
+  say "dependency metadata readable" "FAIL"; fail=1
+fi
 
 # 5. Android manifest audit (only when the platform layer exists).
 if [ -f platforms/android/AndroidManifest.xml ]; then

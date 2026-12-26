@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.5 — UI shell runs on Linux
+- `apps/zenvi-app`: egui/eframe shell with five pages (Chat, Memory, Tasks, Ledger, Settings) and a bottom bar. It builds and runs on Linux; the pages are empty placeholders.
+- Audit gained a real licence check: every crate's declared licence must be on the allow-list, and the run fails otherwise. The list now includes BSL-1.0 and Unicode-3.0 after reading them.
+- 39 tests pass. Nothing on Android or Windows yet, and no inference engine.
+
 ## 0.0.4 — plan v4 and the ledger's unknown state
 - PLAN.md rewritten for the GPL-3.0 decision and the global-app answer: licence compatibility per dependency, first-run language/name/country/mode, right-to-left support, per-language Tested or Beta marks, per-country grid data, and no hardcoded tariff or number format.
 - Ledger reworked: a figure is either known or unknown with a reason, money carries the user's currency and locale grouping, and negative savings keep their sign. 16 tests pass, up from 11.
