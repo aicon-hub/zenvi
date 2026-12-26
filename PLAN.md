@@ -241,6 +241,17 @@ Accessibility is a gate, not a wish: screen reader labels on every control, adju
 | S14 | macOS bundle, signing, notarisation | built on a Mac, unverified until run |
 | S15 | Install page, signed installer, APK page | the Linux script run on a supported and an unsupported machine, and a tampered file rejected |
 
+## 16a. Diagnostics before the first build he installs
+
+A build that fails to start tells him nothing useful and tells me nothing at all. Before the next APK goes out:
+
+- A crash log in the app's own folder: panics, uncaught errors and the last fifty lines of engine output, written to a plain text file the app can show and share.
+- A "Diagnostics" page that shows the log, the device model, the Android version, the build number and the model in use, with a copy button.
+- Startup breadcrumbs, so a failure before the first frame still leaves a line saying how far it got.
+- No upload anywhere. The file is local and he chooses whether to send it.
+
+This is a defect of build 0.1.0 that he would have paid for: with no device here, the only report of a startup failure would be a description.
+
 ## 17. Distribution
 
 No `curl | bash`. The page gives two lines:
