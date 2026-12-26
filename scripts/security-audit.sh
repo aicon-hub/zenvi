@@ -31,6 +31,17 @@ else
   say "socket opened outside zenvi-core::net" "PASS"
 fi
 
+# 3b. One version number: the crate and the APK must agree, because the app
+# shows its own version to the person using it.
+cargo_version=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+apk_version=$(grep -o 'android:versionName="[^"]*"' platforms/android/AndroidManifest.xml | cut -d'"' -f2)
+if [ "$cargo_version" = "$apk_version" ]; then
+  say "version in Cargo.toml matches the Android manifest ($cargo_version)" "PASS"
+else
+  say "version in Cargo.toml ($cargo_version) matches the Android manifest ($apk_version)" "FAIL"
+  fail=1
+fi
+
 # 4. Dependency + licence inventory: every crate's licence must be on the list.
 # CDLA-Permissive-2.0 is the licence on the Mozilla CA root certificate data
 # that webpki-roots carries. It covers data, not code, and it is permissive, so

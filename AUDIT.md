@@ -3,13 +3,14 @@
 ## 2026-12-26 - the protocol, and where review stands
 - `AGENTS.md` now carries his instructions for how this repository is run, in his words, with the two later changes to the merge rule and the reading that follows from them.
 - Checks are `scripts/test.sh` and `scripts/security-audit.sh`, both run before any merge, plus `scripts/style-lint.py` on anything written to be read.
-- Independent review is not something this agent can supply. Merges to `dev` happen after the checks; the merge to `main` waits for review from outside, and `STATUS.md` records that.
+- Independent review does not gate a merge. It runs after the fact and its findings are fixed in the next run; the checks are the gate.
 - Releases are stopped until he says otherwise. No new release will be cut.
 
-## 2026-12-26 - bisection result: the shell is sound, the engine was the killer
+## 2026-12-26 - what the bisection does and does not show
 - 0.6.0 and 0.6.1 shipped with no llama.cpp in them at all. He installed 0.6.1 and it opened: the Startup box showed the log running through `android_main entered`, window created, fonts installed, app start, models folder, app starting.
-- That settles the bisection. The activity, the window, the fonts and the interface work on his phone. The engine is what was killing the app, and it was killing it at load, not at use.
-- Consequence for the code: the engine is now behind a switch that is off by default, and it is only touched on the first question when that switch is on. A build can carry llama.cpp and still open, and a failed load becomes a message in the chat instead of a dead process.
+- That shows the activity, the window, the fonts and the interface work on his phone when no engine is linked into the app.
+- It does **not** show that the engine is the cause. A build that carries llama.cpp has it inside `libzenvi_app.so` with a `DT_NEEDED` on `libc++_shared.so`, so Android maps and initialises it at process start whatever any Rust flag says. 0.5.0 already loaded the engine lazily and still died. The switch is not a fix and is not presented as one.
+- The cause is unknown until there is a logcat and a tombstone from a build that carries the engine, or a bisection of the packaging with the C++ runtime and one trivial C++ symbol, then llama.cpp with its static initialisers isolated.
 
 ## 2026-12-26 - bisection build 0.6.0
 - The packaged library needs only `liblog`, `libdl`, `libandroid`, `libm` and `libc`; there is no C++ runtime and no llama.cpp in this APK at all. Checked with `readelf -d` on the packaged library.

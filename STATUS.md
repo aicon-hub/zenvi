@@ -9,7 +9,7 @@ Updated 2026-12-26.
 - Linux desktop: same core, same UI, runs and answers here.
 
 ## Failed
-- Android 0.3.0 to 0.5.0 closed at launch. The cause was the engine loading at start, proved by shipping a build without it. The engine now sits behind a switch that is off by default.
+- Android 0.4.0 and 0.5.0 closed at launch on his phone. 0.6.0 and 0.6.1, built without the engine, open. That shows the shell works without the engine; it does not show the engine is the cause, because the engine is mapped at process start whether or not the app asks for it. **Cause unknown.**
 
 ## Unverified
 - The engine on his phone. It has never loaded there.
