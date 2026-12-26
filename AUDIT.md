@@ -1,7 +1,7 @@
 # Audit log
 
 ## 2026-12-26 - the protocol, and where review stands
-- `AGENTS.md` now carries his instructions for how this repository is run, in his words, with the two later changes to the merge rule and the reading that follows from them.
+- `ORCHESTRATOR.md` now carries his instructions for how this repository is run, in his words, with the two later changes to the merge rule and the reading that follows from them.
 - Checks are `scripts/test.sh` and `scripts/security-audit.sh`, both run before any merge, plus `scripts/style-lint.py` on anything written to be read.
 - Independent review does not gate a merge. It runs after the fact and its findings are fixed in the next run; the checks are the gate.
 - Releases are stopped until he says otherwise. No new release will be cut.
