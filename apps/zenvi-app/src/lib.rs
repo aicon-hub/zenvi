@@ -14,6 +14,50 @@ fn default_log_dir() -> Option<PathBuf> {
     Some(base.join("zenvi"))
 }
 
+/// Where models are looked for when ZENVI_MODEL is not set. On Android this is
+/// the app's own external files directory, which `adb push` can write to and
+/// the app can read without a permission prompt.
+fn default_models_dir() -> Option<PathBuf> {
+    if cfg!(target_os = "android") {
+        return Some(PathBuf::from(
+            "/storage/emulated/0/Android/data/dev.zenvi.app/files/models",
+        ));
+    }
+    let base = std::env::var_os("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")))?;
+    Some(base.join("zenvi/models"))
+}
+
+/// The largest .gguf in the models directory. Picking the largest is a rough
+/// rule: a bigger file is the better model on the same machine.
+fn find_model(dir: &PathBuf) -> Option<PathBuf> {
+    let mut best: Option<(u64, PathBuf)> = None;
+    let entries = std::fs::read_dir(dir).ok()?;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.extension().and_then(|e| e.to_str()) != Some("gguf") {
+            continue;
+        }
+        let size = entry.metadata().map(|m| m.len()).unwrap_or(0);
+        if best.as_ref().map(|(b, _)| size > *b).unwrap_or(true) {
+            best = Some((size, path));
+        }
+    }
+    best.map(|(_, p)| p)
+}
+
+/// Which inference path this build uses.
+#[derive(Clone, PartialEq)]
+enum Backend {
+    /// llama.cpp linked into the app. The only option on Android.
+    Linked,
+    /// A llama.cpp binary run as a child process, used on desktop for tests.
+    Cli(PathBuf),
+    /// Neither is available, so the app says so instead of failing silently.
+    Unset,
+}
+
 /// Loads the fonts the interface needs. egui ships Latin only, so the scripts
 /// the app supports are added here and checked by the script test screen.
 fn install_fonts(ctx: &egui::Context) {
@@ -81,6 +125,7 @@ struct App {
     last_speed: Option<f64>,
     error: Option<String>,
     engine_path: Option<PathBuf>,
+    models_dir: Option<PathBuf>,
     model_path: Option<PathBuf>,
     /// Test hook: a prompt sent on the first frame, so a screenshot can show a
     /// real answer without anyone typing.
@@ -97,12 +142,18 @@ impl App {
     }
 
     fn with_log_dir(dir: Option<PathBuf>) -> Self {
-        let diag = dir.and_then(|d| Diagnostics::new(&d).ok());
+        Self::with_paths(dir, default_models_dir())
+    }
+
+    fn with_paths(log_dir: Option<PathBuf>, models_dir: Option<PathBuf>) -> Self {
+        let diag = log_dir.and_then(|d| Diagnostics::new(&d).ok());
         if let Some(d) = &diag {
             d.log("app starting");
         }
         let engine_path = std::env::var_os("ZENVI_ENGINE").map(PathBuf::from);
-        let model_path = std::env::var_os("ZENVI_MODEL").map(PathBuf::from);
+        let model_path = std::env::var_os("ZENVI_MODEL")
+            .map(PathBuf::from)
+            .or_else(|| models_dir.as_ref().and_then(find_model));
         let mut messages = Vec::new();
         messages.push(Msg {
             from_user: false,
@@ -117,6 +168,7 @@ impl App {
             last_speed: None,
             error: None,
             engine_path,
+            models_dir,
             model_path,
             demo_ask: std::env::var("ZENVI_DEMO_ASK").ok(),
             script_test: std::env::var("ZENVI_SCRIPT_TEST").is_ok(),
@@ -125,10 +177,37 @@ impl App {
         }
     }
 
+    fn backend(&self) -> Backend {
+        if cfg!(target_os = "android") && zenvi_infer::LINKED_AVAILABLE {
+            return Backend::Linked;
+        }
+        if let Some(path) = &self.engine_path {
+            if path.exists() {
+                return Backend::Cli(path.clone());
+            }
+        }
+        if zenvi_infer::LINKED_AVAILABLE {
+            return Backend::Linked;
+        }
+        Backend::Unset
+    }
+
     fn ready(&self) -> bool {
-        match (&self.engine_path, &self.model_path) {
-            (Some(e), Some(m)) => e.exists() && m.exists(),
-            _ => false,
+        self.backend() != Backend::Unset
+            && self.model_path.as_ref().map(|m| m.exists()).unwrap_or(false)
+    }
+
+    /// What to tell the person when the app cannot answer yet.
+    fn not_ready_reason(&self) -> String {
+        if self.backend() == Backend::Unset {
+            return "This build has no inference engine in it. Set ZENVI_ENGINE to a llama.cpp binary.".to_string();
+        }
+        match &self.models_dir {
+            Some(dir) => format!(
+                "No model found. Put a .gguf file in {} and reopen the app.",
+                dir.display()
+            ),
+            None => "No model found. Set ZENVI_MODEL to a .gguf file.".to_string(),
         }
     }
 
@@ -173,13 +252,14 @@ impl App {
         if prompt_text.is_empty() || self.busy {
             return;
         }
-        let (engine_path, model_path) = match (&self.engine_path, &self.model_path) {
-            (Some(e), Some(m)) => (e.clone(), m.clone()),
+        let model_path = match (&self.model_path, self.ready()) {
+            (Some(m), true) => m.clone(),
             _ => {
-                self.error = Some("No local model set. Set ZENVI_ENGINE and ZENVI_MODEL.".to_string());
+                self.error = Some(self.not_ready_reason());
                 return;
             }
         };
+        let backend = self.backend();
 
         self.messages.push(Msg { from_user: true, text: prompt_text.clone() });
         self.messages.push(Msg { from_user: false, text: String::new() });
@@ -201,8 +281,24 @@ impl App {
         self.rx = Some(rx);
         let ctx = ctx.clone();
         thread::spawn(move || {
-            let mut engine = LlamaCli::new(engine_path, model_path);
-            let request = GenerateRequest { prompt, max_tokens: 256, temperature: 0.7, threads: 0 };
+            let threads = thread::available_parallelism().map(|n| n.get()).unwrap_or(1).min(4) as u16;
+            let request = GenerateRequest { prompt, max_tokens: 256, temperature: 0.7, threads };
+            let mut engine: Box<dyn Engine> = match backend {
+                Backend::Cli(path) => Box::new(LlamaCli::new(path, model_path)),
+                Backend::Linked => match zenvi_infer::load_linked(&model_path, 4096, threads as i32) {
+                    Ok(e) => e,
+                    Err(e) => {
+                        let _ = tx.send(Ev::Failed(e.to_string()));
+                        ctx.request_repaint();
+                        return;
+                    }
+                },
+                Backend::Unset => {
+                    let _ = tx.send(Ev::Failed("no inference engine in this build".to_string()));
+                    ctx.request_repaint();
+                    return;
+                }
+            };
             let result = engine.generate(&request, &mut |chunk| {
                 let _ = tx.send(Ev::Chunk(chunk.to_string()));
                 ctx.request_repaint();
@@ -354,9 +450,22 @@ impl eframe::App for App {
                 });
             }
             Tab::Settings => {
-                ui.label(format!("Engine: {:?}", self.engine_path));
-                ui.label(format!("Model: {:?}", self.model_path));
-                ui.label("Set ZENVI_ENGINE and ZENVI_MODEL to point at a llama.cpp binary and a GGUF file.");
+                let backend = match self.backend() {
+                    Backend::Linked => "llama.cpp, linked into the app".to_string(),
+                    Backend::Cli(p) => format!("llama.cpp binary at {}", p.display()),
+                    Backend::Unset => "none in this build".to_string(),
+                };
+                ui.label(format!("Engine: {backend}"));
+                ui.label(match &self.model_path {
+                    Some(m) => format!("Model: {}", m.display()),
+                    None => "Model: none".to_string(),
+                });
+                if let Some(dir) = &self.models_dir {
+                    ui.label(format!("Models folder: {}", dir.display()));
+                }
+                if !self.ready() {
+                    ui.colored_label(egui::Color32::from_rgb(200, 140, 60), self.not_ready_reason());
+                }
             }
         });
     }
@@ -367,6 +476,10 @@ impl eframe::App for App {
 #[no_mangle]
 fn android_main(app: winit::platform::android::activity::AndroidApp) {
     let data_dir = app.internal_data_path();
+    let models_dir = app
+        .external_data_path()
+        .or_else(|| app.internal_data_path())
+        .map(|d| d.join("models"));
     let options = eframe::NativeOptions {
         android_app: Some(app),
         ..Default::default()
@@ -376,7 +489,7 @@ fn android_main(app: winit::platform::android::activity::AndroidApp) {
         options,
         Box::new(|cc| {
             install_fonts(&cc.egui_ctx);
-            Ok(Box::new(App::with_log_dir(data_dir)))
+            Ok(Box::new(App::with_paths(data_dir, models_dir)))
         }),
     );
 }

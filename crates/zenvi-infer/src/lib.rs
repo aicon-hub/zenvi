@@ -7,6 +7,32 @@
 #[cfg(zenvi_llama)]
 pub mod linked;
 
+/// Whether this build linked llama.cpp in. A build without it still compiles
+/// and its command-line backend still works; the app shows the difference.
+pub const LINKED_AVAILABLE: bool = cfg!(zenvi_llama);
+
+/// Loads the linked engine. On a build without it this returns the reason
+/// instead of panicking, so the app can print it.
+#[cfg(zenvi_llama)]
+pub fn load_linked(
+    path: &Path,
+    n_ctx: u32,
+    threads: i32,
+) -> Result<Box<dyn Engine>, EngineError> {
+    Ok(Box::new(linked::LlamaLinked::load(path, n_ctx, threads)?))
+}
+
+#[cfg(not(zenvi_llama))]
+pub fn load_linked(
+    _path: &Path,
+    _n_ctx: u32,
+    _threads: i32,
+) -> Result<Box<dyn Engine>, EngineError> {
+    Err(EngineError::StartFailed(
+        "this build has no linked llama.cpp engine".to_string(),
+    ))
+}
+
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
