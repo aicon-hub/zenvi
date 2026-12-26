@@ -1,5 +1,11 @@
 # Audit log
 
+## 2026-12-26 - the protocol, and where review stands
+- `AGENTS.md` now carries his instructions for how this repository is run, in his words, with the two later changes to the merge rule and the reading that follows from them.
+- Checks are `scripts/test.sh` and `scripts/security-audit.sh`, both run before any merge, plus `scripts/style-lint.py` on anything written to be read.
+- Independent review is not something this agent can supply. Merges to `dev` happen after the checks; the merge to `main` waits for review from outside, and `STATUS.md` records that.
+- Releases are stopped until he says otherwise. No new release will be cut.
+
 ## 2026-12-26 - bisection result: the shell is sound, the engine was the killer
 - 0.6.0 and 0.6.1 shipped with no llama.cpp in them at all. He installed 0.6.1 and it opened: the Startup box showed the log running through `android_main entered`, window created, fonts installed, app start, models folder, app starting.
 - That settles the bisection. The activity, the window, the fonts and the interface work on his phone. The engine is what was killing the app, and it was killing it at load, not at use.

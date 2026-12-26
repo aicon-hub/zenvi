@@ -8,6 +8,12 @@ use zenvi_core::diagnostics::Diagnostics;
 use zenvi_core::models::{self, human_bytes};
 use zenvi_infer::{Engine, GenerateRequest, LlamaCli};
 
+/// Zenvi's own palette: one warm accent on near-black, and greys that stay
+/// readable in a dark room.
+const ACCENT: egui::Color32 = egui::Color32::from_rgb(242, 178, 62);
+const MUTED: egui::Color32 = egui::Color32::from_rgb(152, 160, 172);
+const OK_GREEN: egui::Color32 = egui::Color32::from_rgb(74, 222, 128);
+
 /// Where the log lives, so a panic can be written down before the process dies.
 static LOG_PATH: OnceLock<PathBuf> = OnceLock::new();
 
@@ -109,6 +115,23 @@ fn find_model(dir: &PathBuf) -> Option<PathBuf> {
     best.map(|(_, p)| p)
 }
 
+/// Memory the device can give to a model, read from the kernel rather than
+/// guessed. On Android this is the phone's real figure; on a desktop it is the
+/// machine's. None means the file could not be read, and then nothing claims a
+/// model fits or does not.
+fn spare_memory_mb() -> Option<u32> {
+    let text = std::fs::read_to_string("/proc/meminfo").ok()?;
+    for line in text.lines() {
+        if let Some(rest) = line.strip_prefix("MemTotal:") {
+            let kb: u64 = rest.trim().trim_end_matches(" kB").trim().parse().ok()?;
+            // A device keeps about 40 percent for itself; the rest is what a
+            // model can use without the system killing the app.
+            return Some(((kb / 1024) as f64 * 0.6) as u32);
+        }
+    }
+    None
+}
+
 /// Why the app cannot answer, in the words the chat shows.
 fn self_explain(backend: &Backend) -> String {
     match backend {
@@ -177,6 +200,7 @@ pub fn run_desktop() -> eframe::Result<()> {
 
 #[derive(PartialEq, Eq, Clone, Copy)]
 enum Tab {
+    Home,
     Chat,
     Memory,
     Tasks,
@@ -230,6 +254,9 @@ struct App {
     /// llama.cpp still opens and chats about why it cannot answer, because the
     /// library is only touched on the first question and only when this is on.
     engine_enabled: bool,
+    /// Answers produced on this device since the app started. The home screen
+    /// counts these rather than claiming a number it cannot back up.
+    local_answers: u32,
     model_path: Option<PathBuf>,
     /// Test hook: a prompt sent on the first frame, so a screenshot can show a
     /// real answer without anyone typing.
@@ -278,7 +305,7 @@ impl App {
             text: "Zenvi. Everything here runs on this machine.".to_string(),
         });
         Self {
-            tab: Tab::Chat,
+            tab: Tab::Home,
             messages,
             input: String::new(),
             rx: None,
@@ -290,7 +317,8 @@ impl App {
             dl_rx: None,
             dl: DlState::default(),
             show_startup: true,
-            engine_enabled: false,
+            engine_enabled: std::env::var_os("ZENVI_ENGINE_ON").is_some(),
+            local_answers: 0,
             model_path,
             demo_ask: std::env::var("ZENVI_DEMO_ASK").ok(),
             script_test: std::env::var("ZENVI_SCRIPT_TEST").is_ok(),
@@ -424,6 +452,7 @@ impl App {
                         if let Some(d) = &self.diag {
                             d.log(&format!("answer finished at {speed:.1} tokens/s"));
                         }
+                        self.local_answers += 1;
                         self.last_speed = Some(speed);
                         finished = true;
                     }
@@ -537,20 +566,28 @@ impl eframe::App for App {
         });
 
         egui::TopBottomPanel::bottom("nav").show(ctx, |ui| {
+            ui.add_space(6.0);
             ui.horizontal(|ui| {
+                let width = ui.available_width() / 5.0;
                 for (tab, label) in [
+                    (Tab::Home, "Home"),
                     (Tab::Chat, "Chat"),
                     (Tab::Memory, "Memory"),
                     (Tab::Tasks, "Tasks"),
-                    (Tab::Ledger, "Ledger"),
-                    (Tab::Diagnostics, "Diagnostics"),
-                    (Tab::Settings, "Settings"),
+                    (Tab::Settings, "You"),
                 ] {
-                    if ui.selectable_label(self.tab == tab, label).clicked() {
+                    let active = self.tab == tab;
+                    let text = if active {
+                        egui::RichText::new(label).color(ACCENT)
+                    } else {
+                        egui::RichText::new(label).color(MUTED)
+                    };
+                    if ui.add_sized([width, 34.0], egui::Button::new(text).frame(false)).clicked() {
                         self.tab = tab;
                     }
                 }
             });
+            ui.add_space(8.0);
         });
 
         if self.tab == Tab::Chat {
@@ -597,6 +634,65 @@ impl eframe::App for App {
         }
 
         egui::CentralPanel::default().show(ctx, |ui| match self.tab {
+            Tab::Home => {
+                ui.add_space(10.0);
+                ui.horizontal(|ui| {
+                    ui.label(egui::RichText::new("zenvi").size(15.0).color(egui::Color32::from_rgb(236, 238, 241)));
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        let state = if self.ready() { "Local" } else { "No model" };
+                        let colour = if self.ready() { OK_GREEN } else { MUTED };
+                        ui.label(egui::RichText::new(format!("● {state}")).color(colour).size(12.5));
+                    });
+                });
+                ui.add_space(22.0);
+                ui.label(egui::RichText::new("Hello").size(31.0).strong());
+                ui.add_space(6.0);
+                ui.label(
+                    egui::RichText::new("Everything here runs on this phone. Nothing leaves it unless you send it.")
+                        .color(MUTED)
+                        .size(14.5),
+                );
+                ui.add_space(18.0);
+                let response = ui.add(
+                    egui::TextEdit::singleline(&mut self.input)
+                        .hint_text("Ask anything, or hold to talk")
+                        .desired_width(f32::INFINITY)
+                        .margin(egui::Margin::symmetric(14, 14)),
+                );
+                let entered = response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                if entered {
+                    self.send(ctx);
+                }
+                ui.add_space(18.0);
+                for (label, prompt) in [
+                    ("Plan my day", "Help me plan my day."),
+                    ("Summarise a PDF", "Summarise a PDF for me."),
+                    ("Where did my money go this week?", "Where did my money go this week?"),
+                ] {
+                    let card = egui::Button::new(egui::RichText::new(label).size(14.5))
+                        .fill(egui::Color32::from_rgb(18, 20, 24))
+                        .min_size(egui::vec2(ui.available_width(), 46.0));
+                    if ui.add(card).clicked() {
+                        self.input = prompt.to_string();
+                        self.send(ctx);
+                    }
+                    ui.add_space(8.0);
+                }
+                ui.with_layout(egui::Layout::bottom_up(egui::Align::LEFT), |ui| {
+                    ui.add_space(6.0);
+                    let line = if self.local_answers == 0 {
+                        "No account · no telemetry · nothing leaves this phone unless you send it".to_string()
+                    } else if self.local_answers == 1 {
+                        "No account · no telemetry · 1 answer so far, all of it on this phone".to_string()
+                    } else {
+                        format!(
+                            "No account · no telemetry · {} answers so far, all of them on this phone",
+                            self.local_answers
+                        )
+                    };
+                    ui.label(egui::RichText::new(line).color(MUTED).size(12.0));
+                });
+            }
             Tab::Chat => {
                 if self.show_startup {
                     let lines = match &self.diag {
@@ -735,6 +831,16 @@ impl eframe::App for App {
                                     human_bytes(self.dl.done),
                                     human_bytes(self.dl.total)
                                 )));
+                            }
+                        } else if let Some(spare) = spare_memory_mb() {
+                            if entry.ram_needed_mb > spare {
+                                ui.label(
+                                    egui::RichText::new("does not fit this device")
+                                        .color(MUTED)
+                                        .size(12.0),
+                                );
+                            } else if ui.button("Download").clicked() {
+                                self.start_download(ui.ctx(), entry);
                             }
                         } else if ui.button("Download").clicked() {
                             self.start_download(ui.ctx(), entry);
