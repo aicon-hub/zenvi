@@ -148,3 +148,14 @@ int32_t zenvi_context_size(void *handle) {
     if (h == NULL) return 0;
     return (int32_t) llama_n_ctx(h->ctx);
 }
+
+/* Bionic has no pthread_atfork, and the NDK link fails without it. llama.cpp
+   uses it to reset thread state in a forked child, and this app never forks,
+   so registering nothing is honest and harmless. The definition is weak so a
+   platform that does have the function keeps its own. */
+__attribute__((weak)) int pthread_atfork(void (*prepare)(void), void (*parent)(void), void (*child)(void)) {
+    (void)prepare;
+    (void)parent;
+    (void)child;
+    return 0;
+}

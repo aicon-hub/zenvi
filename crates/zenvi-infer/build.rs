@@ -24,13 +24,35 @@ fn main() {
     println!("cargo:rustc-link-lib=static=ggml");
     println!("cargo:rustc-link-lib=static=ggml-base");
     println!("cargo:rustc-link-lib=static=ggml-cpu");
-    println!("cargo:rustc-link-lib=dylib=stdc++");
     println!("cargo:rustc-link-lib=dylib=m");
 
     let target = std::env::var("TARGET").unwrap_or_default();
     if target.contains("android") {
-        println!("cargo:rustc-link-lib=log");
+        // llama.cpp is C++, so the app needs a C++ runtime. The shared one is
+        // the NDK's supported route; build-android.sh copies libc++_shared.so
+        // into the APK beside the app library.
+        // The static C++ runtime lives in the NDK sysroot, and rustc passes
+        // -l straight to the linker, so the directory has to be named here.
+        let ndk = std::env::var("ANDROID_NDK_HOME")
+            .or_else(|_| std::env::var("NDK_HOME"))
+            .or_else(|_| std::env::var("ANDROID_NDK_ROOT"));
+        match ndk {
+            Ok(ndk) => {
+                let host = if cfg!(target_os = "macos") { "darwin-x86_64" } else { "linux-x86_64" };
+                println!(
+                    "cargo:rustc-link-search=native={ndk}/toolchains/llvm/prebuilt/{host}/sysroot/usr/lib/{target}"
+                );
+                println!("cargo:rustc-link-lib=dylib=c++_shared");
+            }
+            Err(_) => {
+                // No NDK path to point at: fall back to the shared runtime,
+                // which the toolchain finds on its own and the APK must ship.
+                println!("cargo:rustc-link-lib=dylib=c++_shared");
+            }
+        }
+        println!("cargo:rustc-link-lib=dylib=log");
     } else {
+        println!("cargo:rustc-link-lib=dylib=stdc++");
         // The host build of ggml uses OpenMP.
         println!("cargo:rustc-link-lib=dylib=gomp");
     }

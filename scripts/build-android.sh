@@ -39,6 +39,10 @@ echo "adding the native library"
 # Android only looks in lib/<abi>/, so the file is staged under that path.
 rm -rf "$OUT/stage" && mkdir -p "$OUT/stage/lib/$ABI"
 cp "$OUT/libs/$ABI/libzenvi_app.so" "$OUT/stage/lib/$ABI/"
+# llama.cpp is C++, so the NDK's shared C++ runtime travels with the app.
+CXX_SO="$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/$ABI/libc++_shared.so"
+[ -f "$CXX_SO" ] || { echo "libc++_shared.so not found under $NDK_HOME" >&2; exit 1; }
+cp "$CXX_SO" "$OUT/stage/lib/$ABI/"
 ( cd "$OUT" && rm -f unsigned.apk && cp base.apk unsigned.apk )
 ( cd "$OUT/stage" && zip -q -r ../unsigned.apk lib )
 
