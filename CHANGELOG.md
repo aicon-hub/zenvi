@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.11 - Malayalam voice, first round trip
+- Offline text to speech works: piper with a Malayalam voice produced 6.44 s of audio for one sentence, on CPU, in about a second. The output peaks at 0 dB, so it needs normalising.
+- Offline speech to text works: sherpa-onnx with whisper-tiny transcribed that audio back to the right sentence, but romanised and with errors ("zenvi" heard as "seni"). whisper-tiny is not good enough for Malayalam.
+- No Malayalam voice in the piper voices repository can be shipped yet: one has no licence statement for its training data, the other's data is CC BY-SA 4.0.
+- Not tested: real microphone, phone speaker, or a person listening.
+
 ## 0.0.10 - iced spike
 - Added `spikes/iced-script`, a throwaway app that renders English, Malayalam, Arabic, Hebrew and Devanagari so the result can be looked at.
 - Result: iced lays Arabic and Hebrew out right to left in the correct order, which egui cannot do. Glyph fallback for the bundled Noto fonts did not work on the first attempt; a second attempt with explicit family names never finished building, so it is unresolved and not claimed.

@@ -108,7 +108,7 @@ Also in this stage: importing his own GGUF file, and connecting his own model se
 - Speech to text: sherpa-onnx, Apache-2.0.
 - Speech out: piper1-gpl (GPL-3.0, compatible with Zenvi's licence) or sherpa-onnx's own TTS. rhasspy/piper is dropped: it is MIT but no longer where the engine is developed, and the plan should not point at a stale repository.
 - Each voice is a catalogue entry with its own licence, language, size and source URL. A voice without a recorded licence cannot be selected.
-- Malayalam is tested in S2, not later: one recorded sentence in and out, on Linux and on his phone, with the result written into `AUDIT.md` as passed or failed.
+- Malayalam was tested in S2, on Linux. First result, recorded in `AUDIT.md`: the offline round trip works (piper out, sherpa-onnx back in), the tiny ASR model is not good enough (romanised output, "zenvi" heard as "seni"), and neither available Malayalam voice has a clean licence. Voice is not called working until a better ASR model, a licensed voice, and a listen by a person exist. The phone test is still outstanding.
 - Barge-in: speaking stops playback and starts a new turn.
 - The phone's own recogniser stays an opt-in, labelled fallback because on most phones that service is Google's.
 

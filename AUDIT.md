@@ -11,6 +11,28 @@
 - Allowed dependency licences: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, Zlib, MPL-2.0, Unicode-DFS, CC0. Anything else fails the audit.
 - Evidence for each candidate component is recorded in PLAN.md §2.
 
+## 2026-12-26 - Malayalam voice, first round trip (S2)
+Run on this Linux container, CPU only, no phone.
+
+**Text to speech.** piper-tts with the `ml_IN-arjun-medium` voice (22,050 Hz, one speaker), synthesised "നമസ്കാരം, ഇത് സെൻവി സംസാരിക്കുന്നു. ഇന്ന് കാലാവസ്ഥ നല്ലതാണ്." to a WAV.
+
+- Output: 6.44 s, mono, 22.05 kHz, 284,204 bytes. Mean volume -14.1 dB, peak 0.0 dB, RMS 6501 of 32767.
+- The peak sitting at 0 dB means the output is likely clipping, so normalisation is needed before it ships.
+- Synthesis took about one second for six seconds of audio on one vCPU.
+
+**Speech to text.** sherpa-onnx 2.0.4 with `sherpa-onnx-whisper-tiny` (int8), `language=ml`, on the audio above.
+
+- Transcript: "namaskaram ida seni samsari kinu inda kaliavasta nalladana".
+- That is the right sentence in romanised form, with real errors: "zenvi" came out as "seni" and "ithu" as "ida", and the output is Latin script rather than Malayalam script.
+- Conclusion: the offline pipeline works end to end, and whisper-tiny is not good enough for Malayalam. A larger model or a Malayalam-specific ASR model is needed before voice is called working.
+
+**Licences, checked per voice.**
+- `ml_IN-arjun-medium`: the voices repository is MIT, but this voice's model card gives its training data as a Kaggle Malayalam speech corpus with "License: See URL", which is not a licence statement. Not shippable as it stands.
+- `ml_IN-google-medium`: dataset is OpenSLR 63 under CC BY-SA 4.0, which carries attribution and share-alike conditions.
+- So no Malayalam voice in that repository can be shipped without a licence decision. That is written in the plan rather than worked around.
+
+**Not tested:** real microphone input, a phone speaker, and any listen-through by a person. I cannot judge pronunciation by ear, so quality beyond "intelligible to a tiny model" is unverified.
+
 ## 2026-12-26 - iced spike, first run
 - `spikes/iced-script` builds and runs under Xvfb with the tiny-skia renderer.
 - Default fonts: Malayalam, Arabic, Hebrew and Devanagari render as empty boxes, same as egui.
@@ -52,6 +74,28 @@
 - The Linux UI shell builds and runs; it is an empty shell with a bottom bar and five blank pages. Screenshot taken under Xvfb.
 
 ## 2026-12-26 - S0 audit run
+
+## 2026-12-26 - Malayalam voice, first round trip (S2)
+Run on this Linux container, CPU only, no phone.
+
+**Text to speech.** piper-tts with the `ml_IN-arjun-medium` voice (22,050 Hz, one speaker), synthesised "നമസ്കാരം, ഇത് സെൻവി സംസാരിക്കുന്നു. ഇന്ന് കാലാവസ്ഥ നല്ലതാണ്." to a WAV.
+
+- Output: 6.44 s, mono, 22.05 kHz, 284,204 bytes. Mean volume -14.1 dB, peak 0.0 dB, RMS 6501 of 32767.
+- The peak sitting at 0 dB means the output is likely clipping, so normalisation is needed before it ships.
+- Synthesis took about one second for six seconds of audio on one vCPU.
+
+**Speech to text.** sherpa-onnx 2.0.4 with `sherpa-onnx-whisper-tiny` (int8), `language=ml`, on the audio above.
+
+- Transcript: "namaskaram ida seni samsari kinu inda kaliavasta nalladana".
+- That is the right sentence in romanised form, with real errors: "zenvi" came out as "seni" and "ithu" as "ida", and the output is Latin script rather than Malayalam script.
+- Conclusion: the offline pipeline works end to end, and whisper-tiny is not good enough for Malayalam. A larger model or a Malayalam-specific ASR model is needed before voice is called working.
+
+**Licences, checked per voice.**
+- `ml_IN-arjun-medium`: the voices repository is MIT, but this voice's model card gives its training data as a Kaggle Malayalam speech corpus with "License: See URL", which is not a licence statement. Not shippable as it stands.
+- `ml_IN-google-medium`: dataset is OpenSLR 63 under CC BY-SA 4.0, which carries attribution and share-alike conditions.
+- So no Malayalam voice in that repository can be shipped without a licence decision. That is written in the plan rather than worked around.
+
+**Not tested:** real microphone input, a phone speaker, and any listen-through by a person. I cannot judge pronunciation by ear, so quality beyond "intelligible to a tiny model" is unverified.
 
 ## 2026-12-26 - iced spike, first run
 - `spikes/iced-script` builds and runs under Xvfb with the tiny-skia renderer.
