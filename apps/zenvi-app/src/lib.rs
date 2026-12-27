@@ -267,6 +267,21 @@ fn apply_text_size(ctx: &egui::Context, size: TextSize) {
     });
 }
 
+/// The size to draw a label at so it fits `width`, given how wide it measured at
+/// the nominal size.
+///
+/// Measured rather than estimated: Malayalam glyphs are wider than Latin ones,
+/// and a character-count estimate said a word fitted when it did not. The floor
+/// exists so a label never becomes unreadable; a word that still overflows at
+/// the floor is a layout problem to fix, not something to hide by shrinking.
+fn fit_text_size(measured_width: f32, width: f32, nominal: f32) -> f32 {
+    const FLOOR: f32 = 9.0;
+    if measured_width <= width - 4.0 || measured_width <= 0.0 {
+        return nominal;
+    }
+    (nominal * (width - 4.0) / measured_width).max(FLOOR)
+}
+
 /// WCAG relative luminance. The contrast setting is checked with arithmetic
 /// rather than by eye, so a claim about it can be tested.
 fn luminance(c: egui::Color32) -> f32 {
@@ -616,6 +631,16 @@ impl App {
         engine::Backend::Unset
     }
 
+    /// The language the interface speaks, falling back to English while the
+    /// first run has not answered yet.
+    fn language(&self) -> &str {
+        if self.onboarding.language.is_empty() {
+            "en"
+        } else {
+            &self.onboarding.language
+        }
+    }
+
     /// True until every first-run question has an answer that can be used.
     fn first_run(&self) -> bool {
         !self.onboarding.complete()
@@ -807,9 +832,9 @@ impl App {
                 ui.label(egui::RichText::new("zenvi").size(15.0));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let (label, colour) = if self.ready() {
-                        ("● Local", self.theme.accent())
+                        (&format!("● {}", zenvi_core::strings::Key::StateLocal.text(self.language())), self.theme.accent())
                     } else {
-                        ("● No model", MUTED)
+                        (&format!("● {}", zenvi_core::strings::Key::StateNoModel.text(self.language())), MUTED)
                     };
                     ui.label(egui::RichText::new(label).color(colour).size(12.5));
                 });
@@ -820,19 +845,43 @@ impl App {
         egui::TopBottomPanel::bottom("nav").show(ctx, |ui| {
             ui.add_space(6.0);
             ui.horizontal(|ui| {
-                let width = ui.available_width() / 5.0;
-                for (tab, label) in [
-                    (Tab::Home, "Home"),
-                    (Tab::Chat, "Chat"),
-                    (Tab::Memory, "Memory"),
-                    (Tab::Tasks, "Tasks"),
-                    (Tab::Settings, "You"),
+                // Five slots plus the gaps between them have to fit the panel.
+                // Dividing the width by five and ignoring the gaps pushes the
+                // last label off the screen, which is what clipped the Malayalam
+                // word for "You".
+                let gaps = 4.0 * ui.spacing().item_spacing.x;
+                let width = ((ui.available_width() - gaps) / 5.0).max(1.0);
+                for (tab, key) in [
+                    (Tab::Home, zenvi_core::strings::Key::TabHome),
+                    (Tab::Chat, zenvi_core::strings::Key::TabChat),
+                    (Tab::Memory, zenvi_core::strings::Key::TabMemory),
+                    (Tab::Tasks, zenvi_core::strings::Key::TabTasks),
+                    (Tab::Settings, zenvi_core::strings::Key::TabYou),
                 ] {
                     let active = self.tab == tab;
+                    let label = key.text(self.language());
+                    // Malayalam words are wider than the English ones, and five
+                    // equal slots clip them. Shrink the label until it fits
+                    // rather than cutting a word in half.
+                    // The button's own padding comes out of the slot before the
+                    // text gets any of it.
+                    let nominal = 12.0;
+                    let usable = width - 24.0;
+                    let measured = ui
+                        .fonts(|f| {
+                            f.layout_no_wrap(
+                                label.to_string(),
+                                egui::FontId::proportional(nominal),
+                                egui::Color32::WHITE,
+                            )
+                            .size()
+                            .x
+                        });
+                    let size = fit_text_size(measured, usable, nominal);
                     let text = if active {
-                        egui::RichText::new(label).color(self.theme.accent())
+                        egui::RichText::new(label).size(size).color(self.theme.accent())
                     } else {
-                        egui::RichText::new(label).color(MUTED)
+                        egui::RichText::new(label).size(size).color(MUTED)
                     };
                     if ui.add_sized([width, 34.0], egui::Button::new(text).frame(false)).clicked() {
                         self.tab = tab;
@@ -894,18 +943,23 @@ impl App {
 
         egui::CentralPanel::default().show(ctx, |ui| match self.tab {
             Tab::Home => {
+                use zenvi_core::strings::Key;
+                // Owned, so the borrow of the settings does not outlive the
+                // calls that change the app.
+                let lang = self.language().to_string();
+                let lang = lang.as_str();
                 ui.add_space(22.0);
-                ui.label(egui::RichText::new("Hello").size(31.0).strong());
+                ui.label(egui::RichText::new(Key::HomeGreeting.text(lang)).size(31.0).strong());
                 ui.add_space(6.0);
                 ui.label(
-                    egui::RichText::new("Everything here runs on this phone. Nothing leaves it unless you send it.")
+                    egui::RichText::new(Key::HomePromise.text(lang))
                         .color(MUTED)
                         .size(14.5),
                 );
                 ui.add_space(18.0);
                 let response = ui.add(
                     egui::TextEdit::singleline(&mut self.input)
-                        .hint_text("Ask anything")
+                        .hint_text(Key::HomeAskHint.text(lang))
                         .desired_width(f32::INFINITY)
                         .margin(egui::Margin::symmetric(14, 14)),
                 );
@@ -918,14 +972,14 @@ impl App {
                 // Ledger are named as absent rather than shown as buttons that
                 // do nothing.
                 ui.label(
-                    egui::RichText::new("Not built yet: voice, reading a PDF, and the Green Ledger.")
+                    egui::RichText::new(Key::HomeNotBuilt.text(lang))
                         .color(MUTED)
                         .size(12.5),
                 );
                 ui.with_layout(egui::Layout::bottom_up(egui::Align::LEFT), |ui| {
                     ui.add_space(6.0);
                     let line = if self.local_answers == 0 {
-                        "No account · no telemetry · nothing leaves this phone unless you send it".to_string()
+                        Key::HomeFooter.text(lang).to_string()
                     } else if self.local_answers == 1 {
                         "No account · no telemetry · 1 answer so far, all of it on this phone".to_string()
                     } else {
@@ -1468,6 +1522,19 @@ mod settings_tests {
         // And the title of a step comes back in the chosen language.
         done.language = "ml".to_string();
         assert_eq!(zenvi_core::strings::title_for(Step::Name).text(&done.language), "സെൻവി നിങ്ങളെ എന്ത് വിളിക്കണം?");
+    }
+
+    #[test]
+    fn a_long_label_is_shrunk_rather_than_clipped() {
+        // Five equal slots on a 420 wide screen are 84 points each.
+        assert_eq!(fit_text_size(30.0, 84.0, 13.0), 13.0, "a label that fits keeps its size");
+        let shrunk = fit_text_size(100.0, 84.0, 13.0);
+        assert!(shrunk < 13.0, "a label that does not fit is shrunk");
+        assert!((shrunk - 10.4).abs() < 0.2, "shrunk in proportion, got {shrunk}");
+        // Wide enough to need less than the floor: the floor wins.
+        assert_eq!(fit_text_size(200.0, 84.0, 13.0), 9.0);
+        assert_eq!(fit_text_size(1000.0, 84.0, 13.0), 9.0, "and never below the floor");
+        assert_eq!(fit_text_size(0.0, 84.0, 13.0), 13.0, "an unmeasured label keeps its size");
     }
 
     #[test]

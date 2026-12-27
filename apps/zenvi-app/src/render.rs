@@ -39,14 +39,14 @@ pub fn render_all(out_dir: &Path, width: usize, height: usize) -> std::io::Resul
         ("diagnostics", crate::Tab::Diagnostics),
         ("settings", crate::Tab::Settings),
     ] {
-        let image = render_screen(tab, width, height, false);
+        let image = render_screen(tab, width, height, false, "en");
         let colours = distinct_colours(&image, width, height);
         std::fs::write(out_dir.join(format!("{name}.png")), encode_png(&image, width, height))?;
         shots.push(Shot { name: name.to_string(), width, height, colours });
     }
     // The same screen with the accessibility settings on, so their effect is a
     // file rather than a description.
-    let image = render_screen(crate::Tab::Settings, width, height, true);
+    let image = render_screen(crate::Tab::Settings, width, height, true, "en");
     let colours = distinct_colours(&image, width, height);
     std::fs::write(out_dir.join("settings-high-contrast.png"), encode_png(&image, width, height))?;
     shots.push(Shot {
@@ -55,12 +55,24 @@ pub fn render_all(out_dir: &Path, width: usize, height: usize) -> std::io::Resul
         height,
         colours,
     });
+    // The home screen in Malayalam, so the interface in the language he reads is
+    // a file rather than a claim.
+    let image = render_screen(crate::Tab::Home, width, height, false, "ml");
+    let colours = distinct_colours(&image, width, height);
+    std::fs::write(out_dir.join("home-malayalam.png"), encode_png(&image, width, height))?;
+    shots.push(Shot { name: "home-malayalam".to_string(), width, height, colours });
     Ok(shots)
 }
 
 /// Builds the app exactly as a first run does, points it at a screen, and
 /// draws it once into a buffer.
-pub fn render_screen(tab: crate::Tab, width: usize, height: usize, accessible: bool) -> Vec<u8> {
+pub fn render_screen(
+    tab: crate::Tab,
+    width: usize,
+    height: usize,
+    accessible: bool,
+    language: &str,
+) -> Vec<u8> {
     let ctx = egui::Context::default();
     // A real folder, so the screens that show files (Diagnostics) show the
     // layout a phone shows rather than "no log file could be opened".
@@ -71,6 +83,9 @@ pub fn render_screen(tab: crate::Tab, width: usize, height: usize, accessible: b
     let _ = std::fs::create_dir_all(&data);
     let mut app = crate::App::with_paths(Some(data), None);
     app.tab = tab;
+    if !language.is_empty() {
+        app.onboarding.language = language.to_string();
+    }
     if accessible {
         app.text_size = crate::TextSize::Extra;
         app.high_contrast = true;
@@ -322,7 +337,7 @@ mod tests {
         // and that is exactly the failure a renderer can hide.
         let dir = out("all");
         let shots = render_all(&dir, 420, 780).unwrap();
-        assert_eq!(shots.len(), 8);
+        assert_eq!(shots.len(), 9);
         for shot in &shots {
             let bytes = std::fs::read(dir.join(format!("{}.png", shot.name))).unwrap();
             assert!(bytes.starts_with(&[0x89, b'P', b'N', b'G']), "{} is not a png", shot.name);
@@ -333,8 +348,8 @@ mod tests {
 
     #[test]
     fn the_accessible_render_differs_from_the_plain_one() {
-        let plain = render_screen(crate::Tab::Settings, 420, 780, false);
-        let accessible = render_screen(crate::Tab::Settings, 420, 780, true);
+        let plain = render_screen(crate::Tab::Settings, 420, 780, false, "en");
+        let accessible = render_screen(crate::Tab::Settings, 420, 780, true, "en");
         assert_eq!(plain.len(), accessible.len());
         let differing = plain.iter().zip(&accessible).filter(|(a, b)| a != b).count();
         assert!(differing > plain.len() / 20, "the accessibility settings barely changed the image");

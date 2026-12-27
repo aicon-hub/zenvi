@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-27, 20:03. Every line below was checked against the tree and the releases on this date; the seven contradictions an independent review found in the previous version are corrected, and where a claim rests on inference it now says so.
+Updated 2026-12-27, 21:04. Every line below was checked against the tree and the releases on this date; the seven contradictions an independent review found in the previous version are corrected, and where a claim rests on inference it now says so.
 
 ## Done
 - The engine switch is saved to `settings.txt` and read back at startup, so it is a real setting rather than a session flag.
@@ -124,13 +124,13 @@ The workflow file is kept at `/workspace/zenvi-pending/checks.yml`, ready to dro
 
 ## Cycles until the first installable APK
 
-**18 cycles. Range 18 to 23.** Counted on 27 December, and corrected twice the same day: the first version said 25 with a range of 18 to 32, which was wrong arithmetic, and the second said 25 while its own table summed to 22 without the engine, which was the same fault in a smaller place. The table is the source now, and the sum below is derived from it rather than remembered.
+**17 cycles. Range 17 to 22.** Counted on 27 December, and corrected twice the same day: the first version said 25 with a range of 18 to 32, which was wrong arithmetic, and the second said 25 while its own table summed to 22 without the engine, which was the same fault in a smaller place. The table is the source now, and the sum below is derived from it rather than remembered.
 
-The arithmetic, so it can be checked rather than taken on trust: 4 + 0 + 3 + 3 + 3 + 2 = 15 without the engine, and 15 + 3 = 18 at the bottom of the engine range, 15 + 8 = 23 at the top. The boundary is gone from the sum because it is finished, the first run's logic and strings because they landed in 0.9.15 and 0.9.16, and the model-flow item because its four cycles landed in 0.9.17, 0.9.18, 0.9.19 and 0.9.20.
+The arithmetic, so it can be checked rather than taken on trust: 4 + 0 + 3 + 2 + 3 + 2 = 14 without the engine, and 14 + 3 = 17 at the bottom of the engine range, 14 + 8 = 22 at the top. The boundary is gone from the sum because it is finished, the first run's logic and strings because they landed in 0.9.15 and 0.9.16, and the model-flow item because its four cycles landed in 0.9.17, 0.9.18, 0.9.19 and 0.9.20.
 
 A cycle is one run of the hourly routine: one small complete change, with the build, the tests and the security audit passing, merged. It is not a fixed number of hours, and a cycle that turns out to be a diagnosis rather than a change still counts.
 
-What the 18 is made of:
+What the 17 is made of:
 
 | Work | Cycles | Note |
 | --- | --- | --- |
@@ -138,7 +138,7 @@ What the 18 is made of:
 | Onboarding: the five screens | 4 | The logic is done in 0.9.15 and the words in 0.9.16, both as plain Rust with tests. What is left is the screens themselves, which wait on the interface answer. |
 | Choosing and downloading a model on the phone | 0 | Done in four cycles: the row decision (0.9.17), clearing a killed download's leftovers (0.9.18), the advice a failure carries (0.9.19), and the first-run choice wired into the app (0.9.20). |
 | Chat streaming, verified on the phone | 3 | Streaming and the speed readout exist. Unverified on a device. |
-| The rest of the interface's strings, and a layout that survives both languages | 3 | The first run's fifteen keys exist in English and Malayalam with a test that no key is missing. The rest of the interface has none yet. |
+| The rest of the interface's strings, and a layout that survives both languages | 2 | The first run's fifteen keys and the home screen's twelve exist in English and Malayalam, with a test that no key is missing either. The navigation and the home screen read them; Settings, Chat, Memory and Diagnostics still have their English literals. One of the three cycles is spent, and the Malayalam render found and fixed two layout faults. |
 | The Android keyboard and insets | 3 | The manifest sets `windowSoftInputMode="adjustResize"`, so the window resizes rather than the keyboard covering the chat box. The test app now measures the input method's own inset, which is the fact this item rests on. Unverified on his phone. |
 | Packaging, signing, reinstall over an older build, first-run polish | 2 | One of the three cycles is spent in 0.9.21: the package and signing key are pinned and checked on every build, and five tests cover an old settings file opening in a new build. What remains is the first-run polish, which is a screen, and a reinstall tried on a device. |
 

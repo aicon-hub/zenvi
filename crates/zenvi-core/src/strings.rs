@@ -29,6 +29,18 @@ pub enum Key {
     ModelUnknown,
     DoneTitle,
     BetaNote,
+    TabHome,
+    TabChat,
+    TabMemory,
+    TabTasks,
+    TabYou,
+    StateNoModel,
+    StateLocal,
+    HomeGreeting,
+    HomePromise,
+    HomeAskHint,
+    HomeNotBuilt,
+    HomeFooter,
 }
 
 /// Every key, so a test can walk them all.
@@ -48,6 +60,18 @@ pub const ALL: &[Key] = &[
     Key::ModelUnknown,
     Key::DoneTitle,
     Key::BetaNote,
+    Key::TabHome,
+    Key::TabChat,
+    Key::TabMemory,
+    Key::TabTasks,
+    Key::TabYou,
+    Key::StateNoModel,
+    Key::StateLocal,
+    Key::HomeGreeting,
+    Key::HomePromise,
+    Key::HomeAskHint,
+    Key::HomeNotBuilt,
+    Key::HomeFooter,
 ];
 
 impl Key {
@@ -69,6 +93,18 @@ impl Key {
             Key::ModelUnknown => "first_run.model.unknown",
             Key::DoneTitle => "first_run.done.title",
             Key::BetaNote => "first_run.beta.note",
+            Key::TabHome => "nav.home",
+            Key::TabChat => "nav.chat",
+            Key::TabMemory => "nav.memory",
+            Key::TabTasks => "nav.tasks",
+            Key::TabYou => "nav.you",
+            Key::StateNoModel => "state.no_model",
+            Key::StateLocal => "state.local",
+            Key::HomeGreeting => "home.greeting",
+            Key::HomePromise => "home.promise",
+            Key::HomeAskHint => "home.ask_hint",
+            Key::HomeNotBuilt => "home.not_built",
+            Key::HomeFooter => "home.footer",
         }
     }
 
@@ -89,6 +125,18 @@ impl Key {
             Key::ModelUnknown => "This device did not report its memory, so this is not checked",
             Key::DoneTitle => "Ready",
             Key::BetaNote => "This language is in beta: some text may still be in English.",
+            Key::TabHome => "Home",
+            Key::TabChat => "Chat",
+            Key::TabMemory => "Memory",
+            Key::TabTasks => "Tasks",
+            Key::TabYou => "You",
+            Key::StateNoModel => "No model",
+            Key::StateLocal => "Local",
+            Key::HomeGreeting => "Hello",
+            Key::HomePromise => "Everything here runs on this phone. Nothing leaves it unless you send it.",
+            Key::HomeAskHint => "Ask anything",
+            Key::HomeNotBuilt => "Not built yet: voice, reading a PDF, and the Green Ledger.",
+            Key::HomeFooter => "No account. No telemetry. Nothing leaves this phone unless you send it.",
         }
     }
 
@@ -110,6 +158,18 @@ impl Key {
             Key::ModelUnknown => "ഈ ഉപകരണം മെമ്മറി അറിയിച്ചിട്ടില്ല, അതിനാൽ ഇത് പരിശോധിച്ചിട്ടില്ല",
             Key::DoneTitle => "തയ്യാർ",
             Key::BetaNote => "ഈ ഭാഷ ബീറ്റയിലാണ്: ചില വാക്കുകൾ ഇംഗ്ലീഷിൽ ആയിരിക്കാം.",
+            Key::TabHome => "പ്രധാനം",
+            Key::TabChat => "സംഭാഷണം",
+            Key::TabMemory => "ഓർമ്മ",
+            Key::TabTasks => "ജോലികൾ",
+            Key::TabYou => "നിങ്ങൾ",
+            Key::StateNoModel => "മോഡൽ ഇല്ല",
+            Key::StateLocal => "ഈ ഉപകരണത്തിൽ",
+            Key::HomeGreeting => "നമസ്കാരം",
+            Key::HomePromise => "ഇവിടെ എല്ലാം ഈ ഫോണിൽ ഓടുന്നു. നിങ്ങൾ അയക്കാതെ ഒന്നും പുറത്തേക്ക് പോകുന്നില്ല.",
+            Key::HomeAskHint => "എന്തും ചോദിക്കാം",
+            Key::HomeNotBuilt => "ഇനിയും ഉണ്ടാക്കിയിട്ടില്ല: ശബ്ദം, പി.ഡി.എഫ് വായന, ഗ്രീൻ ലെഡ്ജർ.",
+            Key::HomeFooter => "അക്കൗണ്ട് ഇല്ല. ടെലിമെട്രി ഇല്ല. നിങ്ങൾ അയക്കാതെ ഒന്നും ഈ ഫോണിൽ നിന്ന് പുറത്തേക്ക് പോകുന്നില്ല.",
         })
     }
 

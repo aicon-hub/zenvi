@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.22 - the interface speaks the first run's language
+- Twelve more strings moved into the catalogue: the five tab labels, the state chip, the greeting, the promise line, the ask hint, the not-built line and the footer. They read the first run's language and fall back to English until it is answered.
+- `renders/home-malayalam.png` is the home screen in Malayalam, drawn from the same widget tree the app draws, so the claim that the interface works in his language is a file rather than a sentence.
+- That render found two layout faults, both fixed: the navigation divided the width by five and ignored the gaps between the five slots, which pushed the last label off the screen, and a label wider than its slot was drawn overflowing rather than shrunk. The labels are now measured and shrunk to fit, with a floor so they stay readable, and the slots subtract the gaps first.
+- The width used to be estimated from the character count, which said a Malayalam word fitted when it did not. It is measured now, and the test covers the measured case.
+
 ## 0.9.21 - the upgrade and reinstall path is checked, not assumed
 - `scripts/apk-identity.sh` reads the package name and the signing certificate out of a built APK and compares them with `platforms/android/identity.txt`. The Android build now runs it after signing, so a build that could not install over the previous one fails at the build rather than at the phone.
 - Verified both ways here: it passes on the 0.9.2 APK, and it fails on the interface test APK, which is the same key under a different package, which is exactly the change it is meant to catch.

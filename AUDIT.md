@@ -1,5 +1,10 @@
 # Audit log
 
+## 2026-12-27 - the interface in Malayalam
+- The navigation and the home screen take their words from the catalogue by key, in the language the first run chose, falling back to English until it is answered. A key without Malayalam fails the gate, so a new label cannot land in English only.
+- Rendering the home screen in Malayalam found two layout faults that English hid: five equal slots that ignored the gaps between them, which pushed the last label off the screen, and a label wider than its slot drawn overflowing. Both are fixed, and the width is measured rather than estimated from a character count.
+- Limits: Settings, Chat, Memory and Diagnostics still carry English literals, so "the interface speaks Malayalam" is true of the navigation and the home screen and not yet of the rest.
+
 ## 2026-12-27 - the upgrade and reinstall path
 - The package name and signing certificate are pinned in `platforms/android/identity.txt` and checked against every built APK by `scripts/apk-identity.sh`, which the Android build runs after signing. Android installs an upgrade in place only when both match, so a change here would force an uninstall and take the person's settings, model and history with it.
 - The check was tested in both directions: it passes on the 0.9.2 APK and fails on the interface test APK, which shares the key under a different package name.
