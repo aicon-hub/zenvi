@@ -56,8 +56,15 @@ fn main() {
         return;
     }
     println!("cargo:rustc-cfg=zenvi_llama");
-    let include = std::env::var("ZENVI_LLAMA_INCLUDE_DIR")
-        .unwrap_or_else(|_| dir.replace("/build-host", "").replace("/build-android", "") + "/include");
+    // The build directory sits directly under the source tree, so the source
+    // root is its parent whatever the directory is called.
+    let include = std::env::var("ZENVI_LLAMA_INCLUDE_DIR").unwrap_or_else(|_| {
+        let source = std::path::Path::new(&dir)
+            .parent()
+            .map(|p| p.display().to_string())
+            .unwrap_or_else(|| dir.clone());
+        format!("{source}/include")
+    });
 
     println!("cargo:rustc-link-search=native={dir}/src");
     println!("cargo:rustc-link-search=native={dir}/ggml/src");

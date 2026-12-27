@@ -42,8 +42,9 @@ The packaged arm64 library contains 2225 baseline NEON multiply-add instructions
 Turning on dot-product or i8mm for the whole library would crash on any phone without those instructions, so the safe fix is a build with several CPU variants that picks one at load time. That is the next engine task, and it is checkable from the artifact the same way.
 
 ## Measured, not estimated
-- Linked engine, Qwen2.5-0.5B Q4_K_M, this container (1 CPU, 2 GiB): one thread, first words in 1261 ms and 3.0 pieces per second; four threads, first words in 1172 ms and 3.7 pieces per second. With one CPU there is little for the extra threads to do, so this says nothing about a phone with eight cores.
-- The command-line engine measured 57 tokens per second on the same machine, which is 15 times faster, and the reason is in the build, not the engine: our host llama.cpp was configured with `GGML_NATIVE=OFF` and every SIMD path off, while the command-line build uses the CPU's own instructions. A native rebuild is the honest way to compare, and until it is done these linked numbers are a generic build's numbers.
+- Linked engine, Qwen2.5-0.5B Q4_K_M, this container (1 CPU, 2 GiB), built with the CPU's own instructions: one thread, first words in 104 ms and 39.0 pieces per second; four threads, 100 ms and 30.4 pieces per second. Four threads are slower because there is one CPU here, so this says nothing about a phone with eight cores.
+- The same build without native instructions measured 3.0 pieces per second. The 13 times difference was the build, not the engine, and that is why the earlier numbers looked bad.
+- The command-line engine measured 57 tokens per second with four threads on this machine, so the linked path is now in the same range as the tool it replaces.
 
 ## Where each platform stands
 | Platform | Built | Run | What is missing |
