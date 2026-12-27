@@ -53,6 +53,27 @@ cp "$OUT/libs/$ABI/libzenvi_app.so" "$OUT/stage/lib/$ABI/"
 if [ -n "${ZENVI_LLAMA_SHARED_DIR:-}" ]; then
     echo "packaging llama.cpp and its CPU backends from $ZENVI_LLAMA_SHARED_DIR"
     cp "$ZENVI_LLAMA_SHARED_DIR"/*.so "$OUT/stage/lib/$ABI/"
+    # Symbols are of no use on a phone and they are most of the size: the engine
+    # library alone is 55.9 MB unstripped and 5.5 MB stripped.
+    STRIP="$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
+    if [ -x "$STRIP" ]; then
+        for so in "$OUT/stage/lib/$ABI"/*.so; do
+            "$STRIP" --strip-unneeded "$so" || "$STRIP" "$so"
+        done
+        echo "stripped the packaged libraries"
+        # A shipped library with a symbol table means the strip did not happen,
+        # and that is how a 27 MB APK turns into a 112 MB one.
+        READELF="$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+        for so in "$OUT/stage/lib/$ABI"/*.so; do
+            if "$READELF" -S "$so" | grep -q '\.symtab'; then
+                echo "$(basename "$so") still has a symbol table; it was not stripped" >&2
+                exit 1
+            fi
+        done
+        echo "no shipped library carries a symbol table"
+    else
+        echo "llvm-strip not found; the APK will be much larger than it needs to be" >&2
+    fi
 fi
 if [ -n "${ZENVI_LLAMA_BUILD_DIR:-}" ] || [ -n "${ZENVI_PROBE_CXX:-}" ] || [ -n "${ZENVI_LLAMA_SHARED_DIR:-}" ]; then
 case "$ABI" in

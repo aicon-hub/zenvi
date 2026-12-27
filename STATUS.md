@@ -91,10 +91,10 @@ The workflow file is kept at `/workspace/zenvi-pending/checks.yml`, ready to dro
 ## The shared build, with a backend per CPU
 - 0.8.9 links llama.cpp as shared libraries and ships seven CPU backends beside the app. Verified in the artifact: 12 native libraries, `libzenvi_app.so` needs `libllama.so` and `libggml-base.so`, signature verifies, 16 KB alignment passes.
 - Which backend a phone uses is ggml's choice at load, by CPU detection: armv8.0 baseline, armv8.2 with dot-product from roughly 2018 onward, armv8.6 and armv9 where the newer instructions exist. That cannot be read off the APK.
-- Defect: the APK is 112 MB. Several variants look like duplicates, and native libraries cannot be compressed when they are mapped out of the APK. Trimming is next.
+- Size: 24,618,673 bytes (24.6 MB) after stripping, down from 112 MB. The build fails if a shipped library still has a symbol table. All seven backends are kept; stripping removed names, not code, and the instruction counts per backend are unchanged.
 
 ## Next
-- Cut the 112 MB APK down: ship only the CPU backends that are actually different, and check whether ggml needs every one.
+- Deliver a build through Telegram: 24.6 MB fits, but nothing goes out until he asks or a diagnosis is pending.
 - Read the startup marker from his phone when an engine build runs there. Decision recorded: the marker file replaces the earlier demand for logcat and a tombstone, because he installs by hand and will not run a terminal.
 - Then the next PLAN.md stage: the appearance settings in the renders, which are designed and not built.
 

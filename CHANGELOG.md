@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0 - the APK drops from 112 MB to 24.6 MB
+- Stripping is now a build step. The shipped libraries carried their symbol tables, which is most of their size: libllama.so was 55.9 MB unstripped and is 5.5 MB stripped.
+- The build fails if any shipped library still has a symbol table, so the 112 MB APK cannot come back quietly.
+- All seven CPU backends stay. The APK is 24,618,673 bytes, signed, 16 KB aligned, with 12 native libraries.
+- Checked after stripping: the backends still differ, armv8.0 with no dot-product, armv8.2 with 1147, armv8.6 adding int8-matrix instructions. Stripping removes names, not code.
+
 ## 0.8.9 - the app links llama.cpp as a shared library, with a backend per CPU
 - The app no longer carries a static copy of the engine. It links `libllama.so`, `libggml.so` and `libggml-base.so`, and the APK ships those plus one CPU backend per ARM generation, so ggml loads the one that matches the phone's CPU instead of running the baseline everywhere.
 - Built and checked: the APK contains 12 native libraries, `libzenvi_app.so` names `libllama.so` and `libggml-base.so` as needed, the signature verifies and the 16 KB alignment check passes.

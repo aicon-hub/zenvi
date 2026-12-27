@@ -4,7 +4,8 @@
 - `ZENVI_LLAMA_SHARED_DIR` makes the crate link `libllama.so`, `libggml.so` and `libggml-base.so` instead of the static archives, and `build-android.sh` copies every `.so` from that directory into the APK.
 - Verified on the built APK: `apksigner verify` passes, `zipalign -c -P 16 4` passes, `unzip -l` shows 12 native libraries, and `readelf -d` on `libzenvi_app.so` lists `libllama.so` and `libggml-base.so` among the needed libraries, so the app really does load the shared engine rather than a static copy.
 - Per-library instruction counts were taken with `llvm-objdump -d`: the armv8.0 backend has no dot-product instructions, armv8.2 has 1147, armv8.6 adds 260 int8-matrix, armv9.0 has 1324 and 434. The set is genuinely varied.
-- Defect recorded rather than hidden: the APK is 112 MB because seven backends ship uncompressed. Native libraries cannot be deflated when they are mapped out of the APK, so the fix is fewer or smaller backends, not compression.
+- The 112 MB APK was symbols, not code: `llvm-strip --strip-unneeded` takes libllama.so from 55.9 MB to 5.5 MB. The build now strips every shipped library and fails if `llvm-readelf -S` still finds a `.symtab` in any of them.
+- Result: 24,618,673 bytes, `apksigner verify` passes, `zipalign -c -P 16 4` passes, 12 native libraries, and the per-backend instruction counts are unchanged by stripping.
 - Unverified: whether Android actually loads the chosen backend on a phone. That needs a device.
 
 ## 2026-12-27 - arm64 CPU variants, and CI refused

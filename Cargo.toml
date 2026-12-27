@@ -4,7 +4,7 @@ members = ["crates/zenvi-core", "crates/zenvi-infer", "apps/zenvi-app"]
 exclude = ["spikes/iced-script"]
 
 [workspace.package]
-version = "0.8.9"
+version = "0.9.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 rust-version = "1.80"
