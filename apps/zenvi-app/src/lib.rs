@@ -1221,9 +1221,6 @@ impl App {
                 if let Some(dir) = &self.models_dir {
                     ui.label(format!("Models folder: {}", dir.display()));
                 }
-                if !self.ready() {
-                    ui.colored_label(egui::Color32::from_rgb(200, 140, 60), self.not_ready_reason());
-                }
                 ui.separator();
                 ui.label("Appearance");
                 ui.horizontal(|ui| {
@@ -1293,8 +1290,20 @@ impl App {
                         entry.ram_needed_mb,
                         entry.licence
                     );
-                    ui.horizontal(|ui| {
-                        ui.label(name);
+                    ui.horizontal_top(|ui| {
+                        // The name wraps inside a column of its own. As one
+                        // unwrapped label it was cut off mid-word at phone
+                        // width, which the renders showed and the tests could
+                        // not.
+                        let action_width = 170.0;
+                        let text_width = (ui.available_width() - action_width).max(120.0);
+                        ui.allocate_ui_with_layout(
+                            egui::vec2(text_width, 0.0),
+                            egui::Layout::top_down(egui::Align::LEFT),
+                            |ui| {
+                                ui.add(egui::Label::new(name).wrap());
+                            },
+                        );
                         let on_disk = self
                             .models_dir
                             .as_ref()

@@ -1,5 +1,10 @@
 # Audit log
 
+## 2026-12-27 - what his phone has actually shown
+- 09:49, from the `v0.8.0-diagnosis` prerelease, his words: "A is not opening but b is opening". A carries llama.cpp, B does not. Recorded here because a claim about what has run on a device is the one claim this project must never get wrong, and this is the only one there is.
+- What it establishes: the app shell opens on his phone with the engine absent, and the process dies before the app's first marker when the engine is present. What it does not establish: the cause. It was never diagnosed, and no engine build has run there since.
+- 0.9.2, which loads the engine at first use rather than linking it, is published and unreported. Until he says otherwise, the engine has never loaded on his phone.
+
 ## 2026-12-27 - interface test APK
 - Package `app.zenvi.views`, signed with the same key as Zenvi, `minSdk` 26, `targetSdk` 35, 16 KB aligned, one native library for arm64.
 - Checked in the built APK, not inferred: the JNI entry point `Java_app_zenvi_views_MainActivity_roundTrip` is in the dynamic symbol table (GLOBAL), the native library needs only `libm`, `libdl` and `libc`, and the manifest declares no permissions at all, so the app cannot reach the network or the filesystem.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.8 - Settings rows that fit, and the record corrected
+- Model rows in Settings wrap instead of being cut off mid-word at phone width. The row was one unwrapped label; the name now has a column of its own and the action sits beside it. Found by looking at the render, not by a test.
+- Removed the line under the engine switch that told him to use the engine switch. It sat directly below the control it described.
+- The record now says what his phone actually showed. STATUS and AUDIT carry his own words from 27 December 09:49, "A is not opening but b is opening", with the time, and what that does and does not establish.
+- One number for the remaining work, and it lives in STATUS.md. PLAN.md points at it rather than keeping a second copy that can drift.
+
 ## 0.9.7 - an interface test he can install
 - New test app in `spikes/android-views/`: a chat box and nothing else, plain Android views with no AndroidX and nothing from Google beyond the OS, with our Rust core behind JNI. Its own package, `app.zenvi.views`, so it installs beside Zenvi and touches nothing Zenvi has saved. No model, no account, no network, and no permissions at all.
 - The screen answers the three questions by itself: whether the window resized when the keyboard opened, whether what he typed came back identical from the core with the character counts shown, and whether Malayalam and Arabic are shaped and ordered by the platform. The Malayalam and Arabic lines shown are what the core returned, not text stored in the app.

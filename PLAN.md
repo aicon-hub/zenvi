@@ -2,7 +2,7 @@
 
 Zenvi is a private, local-first AI assistant for Android, Linux, Windows and macOS, written as a shared Rust core with one Rust UI.
 
-Version 5 answers his review of v4. Section 0 is the standing rule of 27 December: apart from the model files, Zenvi is built by us, and §0a to §0c carry the dependency list, the order and the costs. Each review item is a correction to something in v4, so the corrections come first and the rest of the document has been changed to match. Status: core and a working Linux chat against a local model. No Android build, no voice, no design pass yet.
+Version 5 answers his review of v4. Section 0 is the standing rule of 27 December: apart from the model files, Zenvi is built by us, and §0a to §0c carry the dependency list, the order and the costs. Each review item is a correction to something in v4, so the corrections come first and the rest of the document has been changed to match. Status: core, a working Linux chat against a local model, an Android app that installs and opens, an offscreen render of every screen, and an interface test on his phone. No voice, no onboarding, no design pass, and the model engine has not yet loaded on his phone.
 
 ## 0. The standing rule: apart from the AI models, Zenvi is built by us
 
@@ -59,7 +59,7 @@ His sequence, 27 December, which replaces the replacement-first order in the fir
 
 | Step | What it delivers | State today | Estimate |
 | --- | --- | --- | --- |
-| 1 | A working APK: chat, onboarding and a local model, on llama.cpp | The app builds, installs and opens. Chat, models and settings exist. No onboarding, and no engine build has yet run on his phone. | 25 cycles, range 18 to 32. Broken down in `STATUS.md`. |
+| 1 | A working APK: chat, onboarding and a local model, on llama.cpp | The app builds, installs and opens. Chat, models and settings exist. No onboarding, and no engine build has yet run on his phone. | Counted in `STATUS.md`, which owns the number and the breakdown. |
 | 2 | Voice, using existing components | Not started | 15 to 25 |
 | 3 | The four things that make Zenvi different: router, teach once, the Green Ledger, device mesh | Not started | 40 to 70 |
 | 4 | The browser agent | Not started | 15 to 30 |

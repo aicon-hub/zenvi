@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-27, 06:45.
+Updated 2026-12-27, 12:45.
 
 ## Done
 - The engine switch is saved to `settings.txt` and read back at startup, so it is a real setting rather than a session flag.
@@ -12,6 +12,7 @@ Updated 2026-12-27, 06:45.
 - Linux desktop: same core, same UI, runs and answers here.
 
 ## Failed
+- **His own result, 27 December 09:49, from the `v0.8.0-diagnosis` prerelease: "A is not opening but b is opening".** A is the build with llama.cpp inside it, B is the same app with the engine left out. So the engine build does not open on his phone and the build without it does. This is the most useful fact in the project: the shell works, the engine does not, and the failure happens before the app writes its first marker, which is why A left nothing behind to read. Everything since then has been built around that sentence.
 - Android 0.4.0 and 0.5.0 closed at launch on his phone. 0.6.0 and 0.6.1, built without the engine, open. That shows the shell works without the engine; it does not show the engine is the cause, because the engine is mapped at process start whether or not the app asks for it. **Cause unknown.**
 
 ## Reading the startup marker
@@ -111,6 +112,7 @@ The workflow file is kept at `/workspace/zenvi-pending/checks.yml`, ready to dro
 - A chat box and nothing else. Plain Android views, no AndroidX, no Google services, our Rust core behind JNI. Own package, so it installs beside Zenvi.
 - It decides the interface question: if the keyboard resizes the window and text round trips identically for Malayalam and Arabic, plain views are the interface and the UI piece in PLAN.md §0b is settled. If it fails, the failure is on the screen rather than in a description.
 - Not run on any phone. Built, signed, and checked from here only as far as a library and an APK can be.
+- 0.9.2, the build that loads the engine at first use, is on the same prerelease page and has not been reported on either. The engine has still never loaded on his phone.
 
 ## Cycles until the first installable APK
 
