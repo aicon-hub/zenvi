@@ -1,5 +1,10 @@
 # Audit log
 
+## 2026-12-27 - a memory claim that could not be checked, and a renderer that misdrew a name
+- The model row said "does not fit this device" without saying what it compared. The budget was 60 percent of total memory, computed and discarded, so neither he nor a reader could check the verdict. It now states both figures, and the budget is total memory less a reserve of a fifth held between 512 MB and 2048 MB.
+- Tested: a 6 GB phone allows a 2100 MB model and refuses a 6500 MB one, and the answer does not change with free memory. The old code would have refused the 2100 MB model on a 3.4 GB machine while claiming the device could not hold it.
+- The offscreen renderer dropped thin strokes at small sizes, which drew "Qwen2.5" as "Owen2.5". Identified by rendering the same screen at twice the size, where the glyph was correct, which ruled out the string and the font. The renderer now supersamples. This was never the app's drawing path: the phone draws through the GPU.
+
 ## 2026-12-27 - what his phone has actually shown
 - 09:49, from the `v0.8.0-diagnosis` prerelease, his words: "A is not opening but b is opening". A carries llama.cpp, B does not. Recorded here because a claim about what has run on a device is the one claim this project must never get wrong, and this is the only one there is.
 - What it establishes: the app shell opens on his phone with the engine absent, and the process dies before the app's first marker when the engine is present. What it does not establish: the cause. It was never diagnosed, and no engine build has run there since.

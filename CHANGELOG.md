@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.9 - a memory figure that can be checked, and renders that show every glyph
+- The "does not fit this device" line now says what it compared: "does not fit: needs 6500 MB, allows 6000 MB". Before, it was a verdict with no figures, and the budget behind it was a flat 60 percent of total memory that nothing printed.
+- The budget is total memory less a reserve of a fifth, held between 512 MB and 2048 MB, instead of a flat percentage. A test pins the two cases that matter: on a 6 GB phone a 2100 MB model fits and a 6500 MB model does not, and free memory does not change the answer.
+- The offscreen renderer now draws at twice the size and averages down. At one pixel per point a thin stroke such as the tail of a Q fell between samples, so "Qwen2.5" was drawn as "Owen2.5" in the committed images. That was the renderer, never the app: the phone draws through the GPU with the same font atlas. Fixed anyway, because an image that misdraws a name is bad evidence.
+- The renders take a memory budget from `ZENVI_MEMORY_MB`, and `scripts/renders.sh` sets 6000 MB so the committed images show what a 6 GB phone shows rather than what the machine drawing them has.
+
 ## 0.9.8 - Settings rows that fit, and the record corrected
 - Model rows in Settings wrap instead of being cut off mid-word at phone width. The row was one unwrapped label; the name now has a column of its own and the action sits beside it. Found by looking at the render, not by a test.
 - Removed the line under the engine switch that told him to use the engine switch. It sat directly below the control it described.

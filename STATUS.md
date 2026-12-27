@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-27, 12:45.
+Updated 2026-12-27, 12:50.
 
 ## Done
 - The engine switch is saved to `settings.txt` and read back at startup, so it is a real setting rather than a session flag.
@@ -106,6 +106,10 @@ The workflow file is kept at `/workspace/zenvi-pending/checks.yml`, ready to dro
 - Fixed: the settings file used to be rewritten from one value at a time, so changing the engine switch dropped the saved theme. One writer now keeps every other line.
 
 - Themes exist: Amber, Jade, Iris, Rose, saved beside the engine switch and applied to the navigation and the state chip. The rest of the appearance screen in the renders (accent slider, reduce motion, large text, high contrast, language chips) is not built.
+
+## The memory line, corrected
+- "Does not fit this device" was a verdict with no figures behind it, and the budget was a flat 60 percent of total memory that nothing showed. On this machine that drew an image telling him a 1.1 GB model would not fit.
+- It now prints both numbers ("does not fit: needs 6500 MB, allows 6000 MB"), the budget is total memory less a reserve, and a test pins a 6 GB phone to allow 2100 MB and refuse 6500 MB. The renders use a 6000 MB budget so the committed images show what his phone shows.
 
 ## Interface test, out and waiting on his phone
 - `v0.9.7-interface-test`, one APK: https://github.com/aicon-hub/zenvi/releases/download/v0.9.7-interface-test/Zenvi-views-test-0.1.0.apk

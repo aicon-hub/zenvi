@@ -108,7 +108,11 @@ pub fn render_screen(tab: crate::Tab, width: usize, height: usize, accessible: b
         }
     }
     let primitives = ctx.tessellate(output.shapes, 1.0);
-    let mut canvas = vec![0u8; width * height * 4];
+    // Drawn at twice the size and averaged down. At one pixel per point a thin
+    // stroke such as the tail of a Q falls between samples and disappears,
+    // which is how "Qwen" came out as "Owen" in the first images.
+    const SS: usize = 2;
+    let mut canvas = vec![0u8; width * SS * height * SS * 4];
     // egui's default background, so the image matches a window rather than a
     // transparent hole.
     let fill = if accessible { [0, 0, 0, 255] } else { [27, 27, 27, 255] };
@@ -118,10 +122,10 @@ pub fn render_screen(tab: crate::Tab, width: usize, height: usize, accessible: b
     for clipped in &primitives {
         let clip = clipped.clip_rect;
         if let egui::epaint::Primitive::Mesh(mesh) = &clipped.primitive {
-            draw_mesh(&mut canvas, width, height, mesh, atlas.as_ref(), clip);
+            draw_mesh(&mut canvas, width * SS, height * SS, mesh, atlas.as_ref(), clip, SS);
         }
     }
-    canvas
+    downsample(&canvas, width * SS, height * SS, SS)
 }
 
 /// Draws one triangle mesh: barycentric fill, interpolated colour, sampled
@@ -133,11 +137,13 @@ fn draw_mesh(
     mesh: &egui::epaint::Mesh,
     atlas: Option<&egui::ColorImage>,
     clip: egui::Rect,
+    scale: usize,
 ) {
-    let x0 = clip.min.x.floor().max(0.0) as usize;
-    let y0 = clip.min.y.floor().max(0.0) as usize;
-    let x1 = (clip.max.x.ceil() as usize).min(width);
-    let y1 = (clip.max.y.ceil() as usize).min(height);
+    let s = scale as f32;
+    let x0 = (clip.min.x * s).floor().max(0.0) as usize;
+    let y0 = (clip.min.y * s).floor().max(0.0) as usize;
+    let x1 = ((clip.max.x * s).ceil() as usize).min(width);
+    let y1 = ((clip.max.y * s).ceil() as usize).min(height);
 
     for tri in mesh.indices.chunks_exact(3) {
         let (a, b, c) = (
@@ -149,14 +155,14 @@ fn draw_mesh(
         if area.abs() < 1e-6 {
             continue;
         }
-        let minx = a.pos.x.min(b.pos.x).min(c.pos.x).floor().max(0.0) as usize;
-        let maxx = (a.pos.x.max(b.pos.x).max(c.pos.x).ceil() as usize).min(width);
-        let miny = a.pos.y.min(b.pos.y).min(c.pos.y).floor().max(0.0) as usize;
-        let maxy = (a.pos.y.max(b.pos.y).max(c.pos.y).ceil() as usize).min(height);
+        let minx = (a.pos.x.min(b.pos.x).min(c.pos.x) * s).floor().max(0.0) as usize;
+        let maxx = ((a.pos.x.max(b.pos.x).max(c.pos.x) * s).ceil() as usize).min(width);
+        let miny = (a.pos.y.min(b.pos.y).min(c.pos.y) * s).floor().max(0.0) as usize;
+        let maxy = ((a.pos.y.max(b.pos.y).max(c.pos.y) * s).ceil() as usize).min(height);
         for y in miny.max(y0)..maxy.min(y1) {
             for x in minx.max(x0)..maxx.min(x1) {
-                let px = x as f32 + 0.5;
-                let py = y as f32 + 0.5;
+                let px = (x as f32 + 0.5) / s;
+                let py = (y as f32 + 0.5) / s;
                 let w0 = ((b.pos.x - px) * (c.pos.y - py) - (c.pos.x - px) * (b.pos.y - py)) / area;
                 let w1 = ((c.pos.x - px) * (a.pos.y - py) - (a.pos.x - px) * (c.pos.y - py)) / area;
                 let w2 = 1.0 - w0 - w1;
@@ -205,6 +211,31 @@ fn draw_mesh(
             }
         }
     }
+}
+
+/// Averages each block of `scale` by `scale` pixels into one.
+fn downsample(image: &[u8], width: usize, height: usize, scale: usize) -> Vec<u8> {
+    let (w, h) = (width / scale, height / scale);
+    let mut out = vec![0u8; w * h * 4];
+    for y in 0..h {
+        for x in 0..w {
+            let mut sum = [0u32; 4];
+            for dy in 0..scale {
+                for dx in 0..scale {
+                    let i = ((y * scale + dy) * width + (x * scale + dx)) * 4;
+                    for c in 0..4 {
+                        sum[c] += image[i + c] as u32;
+                    }
+                }
+            }
+            let n = (scale * scale) as u32;
+            let o = (y * w + x) * 4;
+            for c in 0..4 {
+                out[o + c] = (sum[c] / n) as u8;
+            }
+        }
+    }
+    out
 }
 
 /// How many different colours the image uses. One means nothing was drawn.

@@ -393,16 +393,32 @@ fn write_engine_setting(path: &std::path::Path, on: bool) -> std::io::Result<()>
 /// machine's. None means the file could not be read, and then nothing claims a
 /// model fits or does not.
 fn spare_memory_mb() -> Option<u32> {
-    let text = std::fs::read_to_string("/proc/meminfo").ok()?;
-    for line in text.lines() {
-        if let Some(rest) = line.strip_prefix("MemTotal:") {
-            let kb: u64 = rest.trim().trim_end_matches(" kB").trim().parse().ok()?;
-            // A device keeps about 40 percent for itself; the rest is what a
-            // model can use without the system killing the app.
-            return Some(((kb / 1024) as f64 * 0.6) as u32);
-        }
+    // An explicit figure wins, which is how the offscreen renders show what a
+    // 6 GB phone would show instead of what the machine drawing them has.
+    if let Some(mb) = std::env::var("ZENVI_MEMORY_MB").ok().and_then(|v| v.parse::<u32>().ok()) {
+        return Some(mb);
     }
-    None
+    let text = std::fs::read_to_string("/proc/meminfo").ok()?;
+    memory_budget_mb(&text)
+}
+
+/// The memory a model may use, from the machine's own total.
+///
+/// This is total memory less a reserve, not the memory free right now: free
+/// memory on a phone with a browser open says nothing about whether a model
+/// fits, and using it told him a 1.1 GB model would not fit on a 6 GB phone.
+/// The reserve is a judgement, so the number it produces is shown in the
+/// interface next to the model's need, and the two can be compared.
+fn memory_budget_mb(meminfo: &str) -> Option<u32> {
+    let total_mb = meminfo.lines().find_map(|line| {
+        line.strip_prefix("MemTotal:")
+            .and_then(|rest| rest.trim().trim_end_matches("kB").trim().parse::<u64>().ok())
+            .map(|kb| kb / 1024)
+    })?;
+    // The system and the app itself keep this much; below 1 GB the reserve
+    // would leave nothing at all, so it is capped.
+    let reserve_mb = (total_mb / 5).clamp(512, 2048);
+    Some(total_mb.saturating_sub(reserve_mb) as u32)
 }
 
 /// Why the app cannot answer, in the words the chat shows.
@@ -1325,11 +1341,17 @@ impl App {
                             }
                         } else if let Some(spare) = spare_memory_mb() {
                             if entry.ram_needed_mb > spare {
-                                ui.label(
-                                    egui::RichText::new("does not fit this device")
-                                        .color(MUTED)
-                                        .size(12.0),
-                                );
+                                // Wrapped, because an unwrapped label in a row
+                                // is cut off at the right edge, which is the
+                                // defect this line replaced.
+                                ui.add(egui::Label::new(
+                                    egui::RichText::new(format!(
+                                        "does not fit: needs {} MB, allows {} MB",
+                                        entry.ram_needed_mb, spare
+                                    ))
+                                    .color(MUTED)
+                                    .size(12.0),
+                                ).wrap());
                             } else if ui.button("Download").clicked() {
                                 self.start_download(ui.ctx(), entry);
                             }
@@ -1573,6 +1595,26 @@ mod settings_tests {
         write_theme_setting(&path, Theme::Iris).unwrap();
         update_setting(&path, "contrast", "high").unwrap();
         assert_eq!(read_theme_setting(&path), Some(Theme::Iris));
+    }
+
+    #[test]
+    fn the_memory_budget_comes_from_total_memory_less_a_reserve() {
+        // A 6 GB phone. The 1.1 GB model needs 2100 MB and must fit; the 4.7 GB
+        // model needs 6500 MB and must not. The old code took a flat 60 percent
+        // of total memory and never said what figure it had used, so a 3.4 GB
+        // machine drew a picture telling him a 2100 MB model did not fit.
+        let phone = "MemTotal:        6000000 kB\nMemAvailable:     900000 kB\n";
+        let budget = memory_budget_mb(phone).unwrap();
+        assert!(budget > 2100, "a 6 GB phone must allow a 2100 MB model, got {budget}");
+        assert!(budget < 6500, "a 6 GB phone must not allow a 6500 MB model, got {budget}");
+        // Free memory is ignored: the same total gives the same budget
+        // whatever is available right now.
+        let busy = "MemTotal:        6000000 kB\nMemAvailable:     100000 kB\n";
+        assert_eq!(memory_budget_mb(busy), Some(budget));
+        // A small machine keeps a floor rather than a proportional reserve.
+        let small = "MemTotal:         900000 kB\n";
+        assert!(memory_budget_mb(small).unwrap() >= 300);
+        assert_eq!(memory_budget_mb("nothing here"), None);
     }
 
     #[test]

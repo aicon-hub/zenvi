@@ -5,4 +5,6 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.cargo/bin:$PATH"
-cargo run -q -p zenvi-app --bin zenvi-render -- renders 420 780
+# 6000 MB, so the memory lines in the images show what a 6 GB phone shows
+# rather than what this machine has.
+ZENVI_MEMORY_MB=6000 cargo run -q -p zenvi-app --bin zenvi-render -- renders 420 780
