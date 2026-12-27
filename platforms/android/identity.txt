@@ -1,0 +1,9 @@
+# The two things that must never change, or an upgrade stops being an upgrade.
+#
+# Android installs a build over an older one only when the package name and the
+# signing key match. If either changes, the person has to uninstall first, which
+# takes their settings, their chosen model and their history with it. This file
+# is what scripts/apk-identity.sh checks every APK against.
+package=app.zenvi
+# SHA-256 of the signing certificate, as apksigner prints it.
+signer=da492cdd7bc3f360ebdf79f0e1838e7182dc6e31a6f7cf918deba66b8905d8b0

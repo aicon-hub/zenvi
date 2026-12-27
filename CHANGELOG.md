@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.21 - the upgrade and reinstall path is checked, not assumed
+- `scripts/apk-identity.sh` reads the package name and the signing certificate out of a built APK and compares them with `platforms/android/identity.txt`. The Android build now runs it after signing, so a build that could not install over the previous one fails at the build rather than at the phone.
+- Verified both ways here: it passes on the 0.9.2 APK, and it fails on the interface test APK, which is the same key under a different package, which is exactly the change it is meant to catch.
+- Five tests cover the settings half of an upgrade with synthetic files: a 0.9.0 file with one line still opens, a value written by a newer build is kept rather than thrown away, Windows line endings and a missing final newline read correctly, a repeated key converges to one line, and a file truncated mid-write costs only the line that was cut.
+- No bug was found by those five. They lock a contract that already held, which is worth having before a build lands on a phone and finds out otherwise.
+
 ## 0.9.20 - the first run is wired into the app
 - The app loads the first-run answers at startup and treats an unfinished first run as unfinished: with no model chosen, asking a question now answers "Finish setting up: <the question it is on>", in the person's own language.
 - The question's title comes from the strings catalogue by step, so a screen asks for it rather than keeping its own copy of the order. A test checks every step has a title and no two share one.

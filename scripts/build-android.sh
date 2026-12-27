@@ -107,6 +107,12 @@ fi
     --out "$OUT/Zenvi-$VERSION.apk" "$OUT/aligned.apk"
 "$BT/apksigner" verify --print-certs "$OUT/Zenvi-$VERSION.apk" | head -3
 
+# An upgrade installs over an older build only when the package name and the
+# signing key are unchanged. A silent change here costs the person their
+# settings and their downloaded model, so it fails the build instead.
+echo "checking that this build installs over the last one"
+./scripts/apk-identity.sh "$OUT/Zenvi-$VERSION.apk"
+
 # aapt2's --version-name does not override a manifest that declares one, so the
 # manifest is the source of truth and this checks the artifact against the crate.
 echo "CPU instructions in the packaged library"

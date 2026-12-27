@@ -191,6 +191,69 @@ mod tests {
         assert_eq!(o.step(), zenvi_core::onboarding::Step::Language);
     }
 
+    /// An upgrade is a new build opening a settings file written by an older
+    /// one. These tests use synthetic files rather than a device, because the
+    /// contract is about what the reader does with an old file, not about the
+    /// phone.
+    #[test]
+    fn a_file_from_before_the_first_run_existed_still_opens() {
+        // The 0.9.0 file: one line, the engine switch, nothing else.
+        let path = temp("upgrade-090");
+        std::fs::write(&path, "engine_enabled=1\n").unwrap();
+        assert_eq!(read_engine_setting(&path), Some(true), "the old switch survives");
+        assert_eq!(read_theme_setting(&path), None, "the theme did not exist, so it is the default");
+        assert_eq!(read_setting(&path, "text"), None);
+        let o = load_onboarding(&path);
+        assert_eq!(o.language, "", "the first run is unanswered, not broken");
+        assert_eq!(o.step(), zenvi_core::onboarding::Step::Language);
+    }
+
+    #[test]
+    fn a_setting_written_by_a_newer_build_is_kept_not_thrown_away() {
+        // Downgrading, or two builds sharing a folder, must not destroy a value
+        // the older build does not understand.
+        let path = temp("forward");
+        std::fs::write(&path, "engine_enabled=0\nfuture_setting=keep-me\n").unwrap();
+        write_theme_setting(&path, Theme::Iris).unwrap();
+        assert_eq!(read_setting(&path, "future_setting").as_deref(), Some("keep-me"));
+        assert_eq!(read_theme_setting(&path), Some(Theme::Iris));
+    }
+
+    #[test]
+    fn a_file_with_windows_line_endings_and_no_final_newline_reads_correctly() {
+        let path = temp("crlf");
+        std::fs::write(&path, "engine_enabled=1\r\ntheme=jade\r\ntext=large").unwrap();
+        assert_eq!(read_engine_setting(&path), Some(true));
+        assert_eq!(read_theme_setting(&path), Some(Theme::Jade));
+        assert_eq!(read_setting(&path, "text").as_deref(), Some("large"));
+    }
+
+    #[test]
+    fn a_repeated_key_from_an_older_build_converges_to_one_line() {
+        let path = temp("dupes");
+        std::fs::write(&path, "text=large\ntext=small\ntheme=rose\n").unwrap();
+        // The first one wins when reading, which is what the older build wrote.
+        assert_eq!(read_setting(&path, "text").as_deref(), Some("large"));
+        update_setting(&path, "text", "extra").unwrap();
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert_eq!(text.matches("text=").count(), 1, "one line after a write");
+        assert_eq!(read_setting(&path, "text").as_deref(), Some("extra"));
+        assert_eq!(read_theme_setting(&path), Some(Theme::Rose), "the other key is untouched");
+    }
+
+    #[test]
+    fn a_truncated_file_costs_only_the_line_that_was_cut() {
+        // A file cut off mid-write: a partial key at the end, and a good one
+        // before it.
+        let path = temp("truncated");
+        std::fs::write(&path, "engine_enabled=1\ntheme=ja").unwrap();
+        assert_eq!(read_engine_setting(&path), Some(true));
+        assert_eq!(read_theme_setting(&path), None, "a half-written value is not a value");
+        write_theme_setting(&path, Theme::Jade).unwrap();
+        assert_eq!(read_theme_setting(&path), Some(Theme::Jade));
+        assert_eq!(read_engine_setting(&path), Some(true), "the good line survived the repair");
+    }
+
     #[test]
     fn a_setting_is_replaced_rather_than_repeated() {
         let path = temp("replace");

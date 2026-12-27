@@ -1,5 +1,11 @@
 # Audit log
 
+## 2026-12-27 - the upgrade and reinstall path
+- The package name and signing certificate are pinned in `platforms/android/identity.txt` and checked against every built APK by `scripts/apk-identity.sh`, which the Android build runs after signing. Android installs an upgrade in place only when both match, so a change here would force an uninstall and take the person's settings, model and history with it.
+- The check was tested in both directions: it passes on the 0.9.2 APK and fails on the interface test APK, which shares the key under a different package name.
+- The settings half of an upgrade is covered by five tests with synthetic files: one line from an older build still opens, a value from a newer build survives a write, Windows line endings and a missing final newline read correctly, a duplicated key converges to one line, and a truncated file costs only the cut line.
+- Limits: nothing here proves an install over an older build on a phone, which needs the phone. It proves the two properties Android checks.
+
 ## 2026-12-27 - the first run, wired in
 - The app reads the first-run answers at startup and reports an unfinished first run as unfinished, in the person's language, instead of failing later with "no model found".
 - A chosen model is used only when the file exists on disk; a missing file falls back to looking in the models folder rather than pointing the engine at nothing.
