@@ -122,7 +122,7 @@ What the 25 is made of:
 | Choosing and downloading a model on the phone | 4 | The catalogue, the checksums and the request log exist. This is the flow around them, including "does not fit this device". |
 | Chat streaming, verified on the phone | 3 | Streaming and the speed readout exist. Unverified on a device. |
 | English and Malayalam strings, and a layout that survives both | 4 | The core has i18n. The interface has none of its own strings yet. |
-| The Android keyboard and insets | 3 | The riskiest interface item. If the current interface cannot hold the keyboard open over the chat box, this is where a decision is forced. |
+| The Android keyboard and insets | 3 | Checked after writing the first version of this table: the manifest already sets `windowSoftInputMode="adjustResize"`, so the window resizes rather than the keyboard covering the chat box, and `egui-winit` forwards the input method's preedit and commit events. What is left is whether it behaves on his phone, not whether the pieces exist. |
 | Packaging, signing, reinstall over an older build, first-run polish | 3 | The build and signing work. This is the check that an upgrade keeps his settings and data. |
 
 This number comes down as cycles complete. It is corrected in the same cycle that changes it, not left to drift.
