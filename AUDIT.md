@@ -1,5 +1,13 @@
 # Audit log
 
+## 2026-12-27 - the seed, and three files that described a different repository
+- The sampler chain was built at load with `llama_sampler_init_dist(42)`, so every answer to the same question was identical for ever. It is now built per call from the temperature in the request and a seed the app takes from the clock at load. Evidence: the real-model test produced a different sentence on the next run.
+- STATUS.md "What a user can do today" described a home screen with a line saying the engine is off; the screen shows a "No model" chip and a not-built line. It also opened by saying the app opens on a phone, while the build sent at 01:14 carries the engine and no engine build has opened there. Rewritten to describe the screens that exist.
+- STATUS.md "Next" still asked for work that had shipped (the artifact version check, the home surface, bottom navigation) and still demanded logcat and a tombstone before an engine build went to his phone, when one went at 01:14 without either. Replaced with what is actually next, and the marker-file approach is recorded as the decision that replaces the logcat rule.
+- CHANGELOG had two `## 0.8.1` sections and then a run of numbers out of order. Renumbered chronologically and sorted newest first; one version number now names one change.
+- The renders sent on 26 December were never answered. STATUS.md now says so and calls them a proposal, because nothing in the repository should read as approved design.
+- `scripts/cpu-features.sh` counted `fmla` and `mla` without checking for a vector register, so scalar float multiply-adds were included. It now matches `fmla|mla` followed by a `v` register: the arm64 count moved from 2225 to 2128. The dot-product and int8-matrix counts use distinct mnemonics and were unaffected, so the finding that the arm64 build is baseline stands.
+
 ## 2026-12-27 - CPU instructions in the artifact
 - `scripts/cpu-features.sh` disassembles every native library in an APK with the NDK's `llvm-objdump` and counts dot-product, int8-matrix and NEON multiply-add instructions. Informational, never failing: an empty count is a fact about the build.
 - On the 0.8.0 engine APK: `libzenvi_app.so` has 2225 NEON multiply-adds and no dot-product or int8-matrix instructions; `libc++_shared.so` has none of any, as expected for a runtime library.

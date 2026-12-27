@@ -16,6 +16,8 @@ extern "C" {
         handle: *mut c_void,
         prompt: *const c_char,
         max_tokens: i32,
+        temperature: f32,
+        seed: u32,
         emit: extern "C" fn(*const c_char, c_int, *mut c_void) -> c_int,
         user: *mut c_void,
         err: *mut c_char,
@@ -26,6 +28,9 @@ extern "C" {
 
 pub struct LlamaLinked {
     handle: *mut c_void,
+    /// Seeds the sampler for each answer. Taken from the clock at load, so two
+    /// runs of the app do not produce the same reply to the same question.
+    seed: u32,
 }
 
 // The handle is used behind a mutex; llama.cpp contexts are not shareable.
@@ -68,7 +73,11 @@ impl LlamaLinked {
             let message = unsafe { CStr::from_ptr(err.as_ptr()) }.to_string_lossy().to_string();
             return Err(EngineError::StartFailed(message));
         }
-        Ok(Self { handle })
+        let seed = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.subsec_nanos() ^ d.as_secs() as u32)
+            .unwrap_or(1);
+        Ok(Self { handle, seed })
     }
 
     pub fn context_size(&self) -> i32 {
@@ -107,6 +116,8 @@ impl Engine for LlamaLinked {
                 self.handle,
                 c_prompt.as_ptr(),
                 request.max_tokens as i32,
+                request.temperature,
+                self.seed,
                 emit_trampoline,
                 &mut ctx as *mut EmitCtx as *mut c_void,
                 err.as_mut_ptr(),

@@ -21,6 +21,7 @@ for so in "$tmp"/lib/*/*.so; do
     arch=$(basename "$(dirname "$so")")
     dotprod=$("$OBJDUMP" -d "$so" 2>/dev/null | grep -cE '\bsdot\b|\budot\b' || true)
     i8mm=$("$OBJDUMP" -d "$so" 2>/dev/null | grep -cE '\bsmmla\b|\bummla\b' || true)
-    neon=$("$OBJDUMP" -d "$so" 2>/dev/null | grep -cE '\bfmla\b|\bmla\b' || true)
+    # Vector registers only: "fmla v0.4s, ..." is NEON, "fmla x0, ..." is scalar.
+    neon=$("$OBJDUMP" -d "$so" 2>/dev/null | grep -cE '\b(fmla|mla)\s+v[0-9]' || true)
     echo "$arch/$name: dot-product $dotprod, int8 matrix $i8mm, neon multiply-add $neon"
 done

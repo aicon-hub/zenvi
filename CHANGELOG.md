@@ -1,37 +1,42 @@
 # Changelog
 
-## 0.8.5 - what instructions are actually in the phone build
+## 0.8.7 - the seed belongs to the app, so answers stop repeating
+- The sampler chain was built once at load with a fixed seed of 42, so the same question produced the same answer for ever. That was put there so a test could be repeatable, but it was the shipping path too.
+- The chain is now built per answer from the temperature in the request and a seed the app takes from the clock at load. The real-model test produced a different sentence on the next run, which is the evidence.
+
+
+## 0.8.6 - what instructions are actually in the phone build
 - `scripts/cpu-features.sh` reports the CPU instructions a packaged library contains, and the Android build now prints it every time. It is how the host build's missing SIMD was confirmed, and it answers the same question for arm64 from the APK rather than from hope.
 - Result for the current arm64 build: 2225 baseline NEON multiply-add instructions, zero dot-product, zero int8 matrix. The library is correct and generic.
 - Enabling those instructions for the whole library would crash on older phones, so the fix is several CPU variants chosen at load. That is next, and this script is how it will be proven.
 
-## 0.8.4 - why the linked engine measured slow, and a sampler that ignored its temperature
+## 0.8.5 - why the linked engine measured slow, and a sampler that ignored its temperature
 - Found the reason the linked engine looked 15 times slower than the command-line one: the host llama.cpp build was configured with `GGML_NATIVE=OFF` and every SIMD path disabled, so it ran without the CPU's own instructions. The engine was fine; the build was generic.
 - The sampler chain added a temperature sampler and then a greedy one, so the temperature had no effect at all. It is now temperature then a distribution with a fixed seed, so the setting does something and a test still gets the same answer twice.
 - The real-model test takes its thread count from `ZENVI_TEST_THREADS`, so the same test measures one thread and the four a phone would use.
 - Rebuilt llama.cpp for the host with the CPU's own instructions and measured again: 39.0 pieces per second at one thread, 30.4 at four on a one-CPU machine, first words in about 100 ms. The generic build managed 3.0, so the 13 times gap was the build all along.
 - Fixed the include path for a build directory whose name is not `build-host` or `build-android`, which is what the native rebuild needed.
 
-## 0.8.3 - the wait for the first words is measured, not guessed
+## 0.8.4 - the wait for the first words is measured, not guessed
 - The linked engine now records when its first piece arrived, so the chat can show "first words in 1405 ms" beside the speed instead of leaving the wait unexplained. The command-line engine still reports nothing there, and nothing is shown when it does not know.
 - Measured here, Qwen2.5-0.5B Q4_K_M on this container with one thread: first words in 1405 ms, 16 pieces in 4522 ms, 3.5 pieces per second. The command-line engine with four threads measured 57 tokens per second on the same machine, so the linked path is far slower at one thread and that is the next thing to look at.
 - STATUS.md now has a plain-words section on what a user can do today, with no version numbers in it.
 
-## 0.8.2 - where each platform actually stands
+## 0.8.3 - where each platform actually stands
 - A table in STATUS.md and a short version in the README, one row per platform: what is built, what has run, and what is missing.
 - Tried Windows and macOS here: both `cargo check` runs stop in `ring`'s build script, which needs a C compiler for the target. That is a missing toolchain on this machine, not a fault in the code, and the honest answer is that neither platform has been built.
+
+## 0.8.2 - permissions the app never uses, and a path that named the wrong package
+- `RECORD_AUDIO`, `POST_NOTIFICATIONS` and `SCHEDULE_EXACT_ALARM` are gone from the manifest. There is no code behind any of them. `INTERNET` stays, because model downloads need it.
+- The hardcoded `/storage/emulated/0/Android/data/dev.zenvi.app/files/models` path is gone. It named a package that is not this one, and Android gives the app its real directory through the activity anyway.
+- `style-lint.py` now fails on a file it was asked to check but could not find, and the lint list covers `STATUS.md` and `ORCHESTRATOR.md`.
+- The public 0.6.0 release note is corrected: it said the engine killed the app, and the cause is unknown.
 
 ## 0.8.1 - the C++ probe, for splitting the crash
 - A build that links the C++ runtime and does nothing else with it: `ZENVI_PROBE_CXX=1` compiles `shim/zenvi_probe.cpp`, which uses `std::string` so the app library depends on `libc++_shared.so` exactly as an engine build does, and calls it at startup between two startup markers.
 - If this build dies with the marker at "cxx probe begin", the C++ runtime or the linker is the fault and llama.cpp is innocent. If it opens, the fault is inside llama.cpp or its initialisers.
 - Fixed while building it: the APK packaging only copied `libc++_shared.so` when an engine build directory was set, so a probe build would have shipped without the runtime it depends on and crashed for a reason of our own making.
 - Version 0.8.1, versionCode 11.
-
-## 0.8.1 - permissions the app never uses, and a path that named the wrong package
-- `RECORD_AUDIO`, `POST_NOTIFICATIONS` and `SCHEDULE_EXACT_ALARM` are gone from the manifest. There is no code behind any of them. `INTERNET` stays, because model downloads need it.
-- The hardcoded `/storage/emulated/0/Android/data/dev.zenvi.app/files/models` path is gone. It named a package that is not this one, and Android gives the app its real directory through the activity anyway.
-- `style-lint.py` now fails on a file it was asked to check but could not find, and the lint list covers `STATUS.md` and `ORCHESTRATOR.md`.
-- The public 0.6.0 release note is corrected: it said the engine killed the app, and the cause is unknown.
 
 ## 0.8.0 - a build that names the step that killed it
 - Every startup step now writes a line to `startup.txt` in the app data directory before the step runs, flushed and synced, so a process that dies leaves the name of the step it died in.

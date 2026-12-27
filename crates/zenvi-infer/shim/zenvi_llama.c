@@ -51,13 +51,9 @@ void *zenvi_load(const char *path, uint32_t n_ctx, int32_t n_threads, char *err,
         return NULL;
     }
 
-    struct llama_sampler_chain_params sparams = llama_sampler_chain_default_params();
-    struct llama_sampler *chain = llama_sampler_chain_init(sparams);
-    /* Temperature then a distribution. A greedy sampler after a temperature
-       makes the temperature do nothing, which is what this used to do. The seed
-       is fixed so the same prompt gives the same answer in a test. */
-    llama_sampler_chain_add(chain, llama_sampler_init_temp(0.7f));
-    llama_sampler_chain_add(chain, llama_sampler_init_dist(42));
+    /* The sampler chain is built per call from the temperature and seed the
+       caller supplies, so the seed belongs to the app rather than to the
+       library. A fixed seed here made every answer identical. */
 
     zenvi_handle *h = (zenvi_handle *) malloc(sizeof(zenvi_handle));
     if (h == NULL) {
@@ -69,7 +65,7 @@ void *zenvi_load(const char *path, uint32_t n_ctx, int32_t n_threads, char *err,
     h->model = model;
     h->ctx = ctx;
     h->vocab = llama_model_get_vocab(model);
-    h->sampler = chain;
+    h->sampler = NULL; /* sampling chains are built per call */
     return h;
 }
 
@@ -90,6 +86,8 @@ int32_t zenvi_generate(
     void *handle,
     const char *prompt,
     int32_t max_tokens,
+    float temperature,
+    uint32_t seed,
     int (*emit)(const char *piece, int len, void *user),
     void *user,
     char *err,
@@ -122,11 +120,17 @@ int32_t zenvi_generate(
         return -1;
     }
 
+    /* Built here, per call: temperature and seed come from the app. */
+    struct llama_sampler_chain_params sparams = llama_sampler_chain_default_params();
+    struct llama_sampler *chain = llama_sampler_chain_init(sparams);
+    llama_sampler_chain_add(chain, llama_sampler_init_temp(temperature));
+    llama_sampler_chain_add(chain, llama_sampler_init_dist(seed));
+
     char piece[256];
     int32_t produced = 0;
     for (int32_t i = 0; i < max_tokens; i++) {
-        llama_token token = llama_sampler_sample(h->sampler, h->ctx, -1);
-        llama_sampler_accept(h->sampler, token);
+        llama_token token = llama_sampler_sample(chain, h->ctx, -1);
+        llama_sampler_accept(chain, token);
 
         int32_t written = llama_token_to_piece(h->vocab, token, piece, (int32_t) sizeof(piece), 0, false);
         if (written > 0) {
@@ -142,6 +146,7 @@ int32_t zenvi_generate(
             break;
         }
     }
+    llama_sampler_free(chain);
     free(tokens);
     return produced;
 }

@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-27.
+Updated 2026-12-27, 06:45.
 
 ## Done
 - The engine switch is saved to `settings.txt` and read back at startup, so it is a real setting rather than a session flag.
@@ -23,15 +23,15 @@ Updated 2026-12-27.
 - 0.8.1 is the C++ probe: it links the C++ runtime and nothing else, and marks "cxx probe begin" and "cxx probe done" around the call. It splits a library-load failure into the runtime and the engine.
 
 ## What a user can do today
-Plain words, no version numbers.
+Plain words, no version numbers. This describes the screens that exist, not the ones in the renders.
 
-- Install the app on an Android phone and it opens. It shows a home screen with one box to type in, five tabs, and a line saying the model engine is off.
-- Download a model from Settings. It verifies the file against a pinned checksum and keeps it only if it matches.
-- Turn the engine switch on, and ask a question. On a desktop that works and answers. **On a phone it has never worked**: every build that carried the engine closed itself at startup, and the cause is not yet known.
-- Read Diagnostics: what the last startup did, whether the previous run finished, and every network request the app has made.
-- What is not there at all: voice, reading a PDF, the Green Ledger screen, memory, tasks, any cloud model.
+- Open the app on an Android phone and it shows a home screen: the word "zenvi" with a state chip reading "No model", a greeting, one box to type in, a line saying voice, PDF reading and the Green Ledger are not built, and five tabs.
+- Go to You, then Diagnostics, to read what the last startup did, whether the previous run finished, and every network request the app has made.
+- Go to You to download a model: it verifies the file against a pinned checksum and keeps it only if it matches.
+- Turn the engine switch on in You and ask a question. On a desktop that works and answers. **On a phone it has never worked:** every build that carried the engine closed itself at startup. The most recent engine build sent to his phone was the 0.8.0 file at 01:14, and it has not been reported on.
+- Not there at all: voice, reading a PDF, the Green Ledger screen, memory, tasks, any cloud model, and the appearance settings in the renders.
 
-If he installed the current build he would get a working shell with no answers, an honest switch that says the engine is off, and a Diagnostics screen that explains itself.
+The renders sent at 18:15 on 26 December were never answered, so nothing in this file or the repository should be read as approved design. They are a proposal.
 
 ## Known fact: the engine itself is sound
 The linked engine loads llama.cpp, opens a model and generates text on this machine (x86_64 Linux). That is tested, not assumed: the ignored test loads Qwen2.5-0.5B Q4_K_M through the same C shim the app uses and gets text back. So the engine code and its initialisers are not broken. Whatever kills the Android builds is about how that library is packaged or initialised on a phone, not about llama.cpp being wrong.
@@ -69,11 +69,9 @@ Turning on dot-product or i8mm for the whole library would crash on any phone wi
 - **Pull requests cannot be opened with this token either** (`Resource not accessible by personal access token`), so merges are done with git.
 
 ## Next
-- Read the startup marker from his phone after 0.8.0 runs there: the last line names the step that killed the process.
-- The version check must read the built APK, not the manifest, because build-android.sh passes its own version to aapt2.
-- Home surface and bottom navigation in the app, matching the renders he approved in principle.
-- Engine diagnosis with a real logcat or tombstone before any engine-carrying build goes to his phone.
-- Windows and macOS builds, with an honest per-platform line.
+- CPU variants for arm64 with runtime dispatch, so the phone build is not stuck on the ARMv8 baseline; `scripts/cpu-features.sh` is how that gets proven from the APK.
+- Read the startup marker from his phone when an engine build runs there. Decision recorded: the marker file replaces the earlier demand for logcat and a tombstone, because he installs by hand and will not run a terminal.
+- Then the next PLAN.md stage: the appearance settings in the renders, which are designed and not built.
 
 ## Notes on the process
 - The GitHub token available here can push branches but cannot open pull requests (`Resource not accessible by personal access token`). Merges to `main` are therefore done with git, and the change is described in the commit and in this file. A token with pull-request scope would restore the PR step.
