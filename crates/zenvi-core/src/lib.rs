@@ -8,6 +8,7 @@ pub mod items;
 pub mod ledger;
 pub mod log;
 pub mod models;
+pub mod library;
 pub mod onboarding;
 pub mod strings;
 pub mod net;

@@ -1,5 +1,11 @@
 # Audit log
 
+## 2026-12-27 - one rule for what a model row offers
+- The decision "use it, download it, or leave it" is in `zenvi-core/src/library.rs`. The Settings list calls it, so the screens and the tests cannot disagree about whether a model fits, and a second interface would ask the same function.
+- A blocked row carries both figures it compared, and the interface prints them. A verdict without figures cannot be checked, which is the fault that was fixed once already in the memory line.
+- A model already on disk can be used regardless of the memory figure: it is here, and refusing it would be a claim the device contradicts.
+- Licences print in their written form rather than the debug form of the enum, and a model with its own terms shows those terms rather than the word Custom.
+
 ## 2026-12-27 - the first run's words
 - Strings are keys with translations, not literals in a screen, so a missing translation is a failing test rather than a line someone notices in English later.
 - Every key must have English and Malayalam and neither may be empty. A language with no entry falls back to English, and a test asserts a key name is never shown.

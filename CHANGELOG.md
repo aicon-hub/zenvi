@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.17 - one rule for what a model row offers
+- `crates/zenvi-core/src/library.rs` decides what each model row offers a given device: use it because it is already here, download it because it fits or because the device's memory is unknown, or leave it alone because it does not fit. The interface draws that answer; it no longer works it out.
+- A blocked row says what it compared, with both figures, so the verdict can be checked. A row that is on disk can be used whatever the memory says, because it is already here.
+- Licences now print as `Apache-2.0` and `MIT` rather than the debug form of the enum, and a model whose weights carry their own terms shows those terms.
+- Five tests cover the four cases and the licence on every row. The Settings list uses the same function, so the screens and the tests cannot disagree.
+- Cycle count to the first installable APK: 22, range 22 to 27.
+
 ## 0.9.16 - the first run's words, in English and Malayalam
 - `crates/zenvi-core/src/strings.rs` holds the first run's fifteen strings as keys rather than literals, in English and Malayalam, with a fallback to English for the other eleven languages in the catalogue.
 - A test walks every key and fails if one has no English, no Malayalam, or empty text. A key added without its Malayalam cannot land.

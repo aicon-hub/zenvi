@@ -1121,15 +1121,25 @@ impl App {
                 }
                 ui.separator();
                 ui.label("Models");
+                let models_dir = self.models_dir.clone();
+                let on_disk = |e: &models::ModelEntry| {
+                    models_dir
+                        .as_ref()
+                        .map(|d| d.join(e.local_name()).exists())
+                        .unwrap_or(false)
+                };
                 for entry in models::CATALOGUE {
+                    // One rule for what a row offers, in the core, so the list
+                    // and any other interface cannot disagree about a fit.
+                    let row = zenvi_core::library::row_for(entry, on_disk(entry), spare_memory_mb());
                     let name = format!(
-                        "{} {}B {} - {} - needs {} MB of memory - {:?}",
-                        entry.family,
-                        entry.params_b,
-                        entry.quant,
-                        human_bytes(entry.total_bytes()),
-                        entry.ram_needed_mb,
-                        entry.licence
+                        "{} {}B {} - {} - needs {} MB of memory - {}",
+                        row.family,
+                        row.params_b,
+                        row.quant,
+                        human_bytes(row.bytes),
+                        row.needed_mb,
+                        row.licence
                     );
                     ui.horizontal_top(|ui| {
                         // The name wraps inside a column of its own. As one
@@ -1145,44 +1155,34 @@ impl App {
                                 ui.add(egui::Label::new(name).wrap());
                             },
                         );
-                        let on_disk = self
-                            .models_dir
-                            .as_ref()
-                            .map(|d| d.join(entry.local_name()).exists())
-                            .unwrap_or(false);
-                        if on_disk {
-                            if ui.button("Use").clicked() {
-                                self.model_path = self.models_dir.as_ref().map(|d| d.join(entry.local_name()));
-                                self.error = None;
+                        match row.action {
+                            zenvi_core::library::Action::Use => {
+                                if ui.button("Use").clicked() {
+                                    self.model_path = self.models_dir.as_ref().map(|d| d.join(entry.local_name()));
+                                    self.error = None;
+                                }
                             }
-                        } else if self.downloads.running() {
-                            if self.downloads.id() == Some(entry.id) {
-                                let (done, total) = self.downloads.progress();
-                                let frac = if total == 0 { 0.0 } else { done as f32 / total as f32 };
-                                ui.add(egui::ProgressBar::new(frac).desired_width(160.0).text(format!(
-                                    "{} of {}",
-                                    human_bytes(done),
-                                    human_bytes(total)
-                                )));
-                            }
-                        } else if let Some(spare) = spare_memory_mb() {
-                            if entry.ram_needed_mb > spare {
-                                // Wrapped, because an unwrapped label in a row
-                                // is cut off at the right edge, which is the
-                                // defect this line replaced.
+                            zenvi_core::library::Action::Blocked => {
+                                let why = row.blocked_because().unwrap_or_default();
                                 ui.add(egui::Label::new(
-                                    egui::RichText::new(format!(
-                                        "does not fit: needs {} MB, allows {} MB",
-                                        entry.ram_needed_mb, spare
-                                    ))
-                                    .color(MUTED)
-                                    .size(12.0),
+                                    egui::RichText::new(format!("does not fit: {why}")).color(MUTED).size(12.0),
                                 ).wrap());
-                            } else if ui.button("Download").clicked() {
-                                self.start_download(entry);
                             }
-                        } else if ui.button("Download").clicked() {
-                            self.start_download(entry);
+                            zenvi_core::library::Action::Download => {
+                                if self.downloads.running() {
+                                    if self.downloads.id() == Some(entry.id) {
+                                        let (done, total) = self.downloads.progress();
+                                        let frac = if total == 0 { 0.0 } else { done as f32 / total as f32 };
+                                        ui.add(egui::ProgressBar::new(frac).desired_width(160.0).text(format!(
+                                            "{} of {}",
+                                            human_bytes(done),
+                                            human_bytes(total)
+                                        )));
+                                    }
+                                } else if ui.button("Download").clicked() {
+                                    self.start_download(entry);
+                                }
+                            }
                         }
                     });
                 }
