@@ -82,6 +82,9 @@ fi
 
 # aapt2's --version-name does not override a manifest that declares one, so the
 # manifest is the source of truth and this checks the artifact against the crate.
+echo "CPU instructions in the packaged library"
+./scripts/cpu-features.sh "$OUT/Zenvi-$VERSION.apk" || true
+
 echo "checking the version inside the built APK"
 # The dump goes to a file first: piping it straight into grep makes aapt2 die of
 # SIGPIPE when grep stops reading, which looks like a build failure for no reason.

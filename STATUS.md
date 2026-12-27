@@ -36,6 +36,11 @@ If he installed the current build he would get a working shell with no answers, 
 ## Known fact: the engine itself is sound
 The linked engine loads llama.cpp, opens a model and generates text on this machine (x86_64 Linux). That is tested, not assumed: the ignored test loads Qwen2.5-0.5B Q4_K_M through the same C shim the app uses and gets text back. So the engine code and its initialisers are not broken. Whatever kills the Android builds is about how that library is packaged or initialised on a phone, not about llama.cpp being wrong.
 
+## The Android build is generic too
+The packaged arm64 library contains 2225 baseline NEON multiply-add instructions and **zero** dot-product or int8 matrix instructions, measured with `scripts/cpu-features.sh` on the APK itself. So the phone build is the same class of problem the host build had: correct, but built for the oldest ARMv8 baseline rather than for the CPU in the phone.
+
+Turning on dot-product or i8mm for the whole library would crash on any phone without those instructions, so the safe fix is a build with several CPU variants that picks one at load time. That is the next engine task, and it is checkable from the artifact the same way.
+
 ## Measured, not estimated
 - Linked engine, Qwen2.5-0.5B Q4_K_M, this container (1 CPU, 2 GiB): one thread, first words in 1261 ms and 3.0 pieces per second; four threads, first words in 1172 ms and 3.7 pieces per second. With one CPU there is little for the extra threads to do, so this says nothing about a phone with eight cores.
 - The command-line engine measured 57 tokens per second on the same machine, which is 15 times faster, and the reason is in the build, not the engine: our host llama.cpp was configured with `GGML_NATIVE=OFF` and every SIMD path off, while the command-line build uses the CPU's own instructions. A native rebuild is the honest way to compare, and until it is done these linked numbers are a generic build's numbers.

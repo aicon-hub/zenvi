@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.5 - what instructions are actually in the phone build
+- `scripts/cpu-features.sh` reports the CPU instructions a packaged library contains, and the Android build now prints it every time. It is how the host build's missing SIMD was confirmed, and it answers the same question for arm64 from the APK rather than from hope.
+- Result for the current arm64 build: 2225 baseline NEON multiply-add instructions, zero dot-product, zero int8 matrix. The library is correct and generic.
+- Enabling those instructions for the whole library would crash on older phones, so the fix is several CPU variants chosen at load. That is next, and this script is how it will be proven.
+
 ## 0.8.4 - why the linked engine measured slow, and a sampler that ignored its temperature
 - Found the reason the linked engine looked 15 times slower than the command-line one: the host llama.cpp build was configured with `GGML_NATIVE=OFF` and every SIMD path disabled, so it ran without the CPU's own instructions. The engine was fine; the build was generic.
 - The sampler chain added a temperature sampler and then a greedy one, so the temperature had no effect at all. It is now temperature then a distribution with a fixed seed, so the setting does something and a test still gets the same answer twice.

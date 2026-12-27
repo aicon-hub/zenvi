@@ -1,5 +1,11 @@
 # Audit log
 
+## 2026-12-27 - CPU instructions in the artifact
+- `scripts/cpu-features.sh` disassembles every native library in an APK with the NDK's `llvm-objdump` and counts dot-product, int8-matrix and NEON multiply-add instructions. Informational, never failing: an empty count is a fact about the build.
+- On the 0.8.0 engine APK: `libzenvi_app.so` has 2225 NEON multiply-adds and no dot-product or int8-matrix instructions; `libc++_shared.so` has none of any, as expected for a runtime library.
+- On the host builds, the same check shows the generic build with no vector float instructions at all and the native build with 2777, which is the same finding that the speed measurement produced, reached from the binary instead of the clock.
+- Decision recorded: dot-product and i8mm are not switched on globally, because a phone without them would crash. Runtime dispatch over several CPU variants is the safe route and is the next engine task.
+
 ## 2026-12-27 - the slow linked engine, explained
 - The gap between 3 pieces per second through the shim and 57 tokens per second through the command-line build is a build configuration, not the engine: `build-host/CMakeCache.txt` shows `GGML_NATIVE=OFF` with `GGML_AVX`, `GGML_AVX2` and `GGML_AVX512` all off. Recorded in STATUS.md so the numbers are not read as the engine's speed.
 - The sampler chain had a temperature sampler followed by a greedy one, which makes the temperature meaningless. Replaced with temperature then a distribution with a fixed seed; the real-model test still produces text and still terminates.
