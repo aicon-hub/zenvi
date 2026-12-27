@@ -1,5 +1,11 @@
 # Audit log
 
+## 2026-12-27 - what a failed download tells the person
+- A failure now carries a recovery: retry, free space, or stop. The rule is in the core next to the error itself, so every interface gets the same advice and none has to parse a message.
+- A checksum mismatch or a file that is too long is never presented as retryable. Retrying cannot turn a different file into the right one, and offering it would teach the person to click through the one warning that matters.
+- A full disk is recognised from the operating system's own message and is not offered as a retry, because it would fail identically.
+- Five cases tested: short file, wrong checksum, too long, no space, dropped connection.
+
 ## 2026-12-27 - leftovers from a killed download
 - A download writes to a `.part` file and is renamed only after its size and checksum match, so a finished model file is always one that was verified. That was already true.
 - What was missing: a process killed mid-download leaves the `.part` file, because the failure paths that remove it never run. Starting the same model again now clears its own parts first, and only its own: a finished file and another model's partial file are left alone.

@@ -138,7 +138,9 @@ impl Downloads {
                     },
                 );
                 if let Err(e) = result {
-                    let _ = tx.send(Event::Failed(e.to_string()));
+                    // The failure carries what to do about it, so the screen does
+                    // not have to interpret an error message.
+                    let _ = tx.send(Event::Failed(format!("{e} {}", e.advice())));
                     return;
                 }
             }

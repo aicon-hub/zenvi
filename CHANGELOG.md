@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.19 - a failed download says what to do about it
+- Every download failure now carries a recovery: try again, free some space, or stop because the file that arrived is not the one this build expects. A dropped connection and a short file are retryable; a file that is too long or whose checksum is wrong is not, because retrying cannot turn it into the right file.
+- The advice travels with the failure from the core to the screen, so the interface does not have to read an error message and guess.
+- Tested for all five cases: a short file, a wrong checksum, a file that is too long, a full disk and a dropped connection. The full-disk case is recognised from the operating system's own message rather than from a generic "could not write".
+
 ## 0.9.18 - a killed download no longer leaves a file behind
 - A download that is killed rather than failing, by the process going away, leaves its `.part` file on disk. Nothing got to run on the way out, so nothing removed it. Starting the same model again now clears its own half-finished parts first, and leaves a finished file and another model's download alone.
 - The bytes cleared are written to the diagnostics log, so a disk filling up is a line someone can read rather than a mystery.

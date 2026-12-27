@@ -40,6 +40,59 @@ impl std::fmt::Display for DownloadError {
 
 impl std::error::Error for DownloadError {}
 
+/// What a person can do about a failed download.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Recovery {
+    /// Trying again may work: the connection dropped, or the file was short.
+    Retry,
+    /// The device is out of space, so trying again will fail the same way.
+    FreeSpace,
+    /// The source sent something other than the pinned file. Trying again is
+    /// pointless until the catalogue or the source changes, and the app must
+    /// not quietly accept a different file.
+    Stop,
+}
+
+impl DownloadError {
+    /// Whether trying the same download again could plausibly succeed.
+    pub fn can_retry(&self) -> bool {
+        self.recovery() == Recovery::Retry
+    }
+
+    pub fn recovery(&self) -> Recovery {
+        match self {
+            DownloadError::Io(message) => {
+                // The operating system says why it could not write. A full disk
+                // is the one case where retrying is guaranteed to fail again.
+                let lower = message.to_ascii_lowercase();
+                if lower.contains("no space") || lower.contains("enospc") {
+                    Recovery::FreeSpace
+                } else {
+                    Recovery::Retry
+                }
+            }
+            // A short file is usually a dropped connection, so retrying is
+            // reasonable. A file that is too long, or whose checksum is wrong,
+            // is not the file that was asked for.
+            DownloadError::SizeMismatch { .. } => Recovery::Retry,
+            DownloadError::TooLarge { .. } => Recovery::Stop,
+            DownloadError::ChecksumMismatch { .. } => Recovery::Stop,
+        }
+    }
+
+    /// What to tell the person, in words that say what to do rather than only
+    /// what went wrong.
+    pub fn advice(&self) -> &'static str {
+        match self.recovery() {
+            Recovery::Retry => "Try again.",
+            Recovery::FreeSpace => "There is no room for this file. Free some space and try again.",
+            Recovery::Stop => {
+                "The file that arrived is not the one this build expects, so it was thrown away. Trying again will not help until the download is fixed."
+            }
+        }
+    }
+}
+
 /// Where the bytes go while they are still unverified.
 pub fn part_path(dest: &Path) -> PathBuf {
     let mut name = dest.as_os_str().to_owned();
@@ -124,6 +177,28 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir
+    }
+
+    #[test]
+    fn a_failure_says_whether_trying_again_can_help() {
+        let short = DownloadError::SizeMismatch { expected: 100, got: 40 };
+        assert!(short.can_retry(), "a short file is usually a dropped connection");
+        assert_eq!(short.advice(), "Try again.");
+
+        let wrong = DownloadError::ChecksumMismatch { expected: "aa".into(), got: "bb".into() };
+        assert!(!wrong.can_retry(), "a different file will not become the right one by retrying");
+        assert!(wrong.advice().contains("thrown away"));
+
+        let long = DownloadError::TooLarge { expected: 10, got: 11 };
+        assert!(!long.can_retry());
+
+        let full = DownloadError::Io("No space left on device (os error 28)".into());
+        assert_eq!(full.recovery(), Recovery::FreeSpace);
+        assert!(!full.can_retry(), "retrying with no space fails the same way");
+        assert!(full.advice().contains("Free some space"));
+
+        let dropped = DownloadError::Io("connection reset by peer".into());
+        assert_eq!(dropped.recovery(), Recovery::Retry);
     }
 
     #[test]
