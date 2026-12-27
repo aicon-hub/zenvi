@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.12 - the interface test measures the keyboard instead of inferring it
+- `spikes/android-views/` version 0.1.1. The keyboard line is always on screen and reads the input method's own inset, `WindowInsets.Type.ime` on Android 11 and up and the system window inset below it, instead of inferring from a height change. It shows the inset, the height and the last change, so "keyboard up, height unchanged" and "keyboard up, height changed" are different sentences.
+- A "Show the keyboard" button opens the keyboard without needing a tap in the box first, so the measurement does not depend on where he taps.
+- Typed text is white on a dark field. In 0.1.0 it took the theme's near-black colour and was almost invisible on the dark background.
+- Two new lines under the samples: what actually arrived in the box, as a count, a script name and the first sixteen code points, and the same text mirrored in a plain label so the two widgets can be compared on one screen.
+- Published as a second asset on the same prerelease. Not run on a phone.
+
 ## 0.9.11 - the settings file moves out of the interface
 - `apps/zenvi-app/src/settings.rs` now owns reading and writing the settings file: the engine switch, the theme, the text size and the contrast setting. Plain Rust, no drawing, with its own tests, so a different interface can use the same settings without copying them.
 - First of the three cycles for the boundary between the app's logic and the interface. The remaining two are the model and download state, and the engine lifecycle.

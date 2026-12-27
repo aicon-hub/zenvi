@@ -16,8 +16,8 @@ AJ="$SDK/platforms/android-35/android.jar"
 JAVAC="${JAVA_HOME:-/tmp/jdk17}/bin/javac"
 ABI=arm64-v8a
 OUT=build
-VERSION=0.1.0
-VERSION_CODE=1
+VERSION=0.1.1
+VERSION_CODE=2
 KEYSTORE="${ZENVI_KEYSTORE:-/workspace/zenvi-secrets/zenvi.jks}"
 KEYPASS="${ZENVI_KEYPASS_FILE:-/workspace/zenvi-secrets/zenvi.pass}"
 

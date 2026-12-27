@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-27, 12:56.
+Updated 2026-12-27, 13:29.
 
 ## Done
 - The engine switch is saved to `settings.txt` and read back at startup, so it is a real setting rather than a session flag.
@@ -115,7 +115,9 @@ The workflow file is kept at `/workspace/zenvi-pending/checks.yml`, ready to dro
 - `v0.9.7-interface-test`, one APK: https://github.com/aicon-hub/zenvi/releases/download/v0.9.7-interface-test/Zenvi-views-test-0.1.0.apk
 - A chat box and nothing else. Plain Android views, no AndroidX, no Google services, our Rust core behind JNI. Own package, so it installs beside Zenvi.
 - It decides the interface question: if the keyboard resizes the window and text round trips identically for Malayalam and Arabic, plain views are the interface and the UI piece in PLAN.md §0b is settled. If it fails, the failure is on the screen rather than in a description.
-- Not run on any phone. Built, signed, and checked from here only as far as a library and an APK can be.
+- 0.1.1 adds the measurement the choice hangs on: the input method's own inset rather than an inferred height change, a button that opens the keyboard, a readable text colour, and a readout of what actually arrived in the box.
+- His report so far: Malayalam and Arabic display correctly, and both startup self tests come back identical with 23 and 22 code points. The keyboard line has not been answered yet, and nothing in the sequence moves until it is.
+- Not run on any phone by me. Built, signed, and checked from here only as far as a library and an APK can be.
 - 0.9.2, the build that loads the engine at first use, is on the same prerelease page and has not been reported on either. The engine has still never loaded on his phone.
 
 ## Cycles until the first installable APK

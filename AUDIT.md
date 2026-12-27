@@ -1,5 +1,10 @@
 # Audit log
 
+## 2026-12-27 - what the interface test app has shown so far
+- His phone, 0.1.0: the Malayalam and Arabic sample lines render shaped and in the right order, and both startup self tests report identical with the same number of code points in and out (23 and 22). That is the JNI text bridge verified on the device it matters on, not on a host.
+- Not shown: whether the window resizes for the keyboard. 0.1.0 only wrote that line after a change of more than 100 pixels, and the line was empty in both screenshots, which is ambiguous between "the keyboard never opened" and "the window did not resize". 0.1.1 reads the input method's own inset instead, so the ambiguity is removed rather than argued about.
+- 0.1.0 drew typed text in the theme's near-black on a dark background. Fixed in 0.1.1. A test screen whose text cannot be read is worse than no test screen.
+
 ## 2026-12-27 - settings outside the interface
 - The settings file is read and written by `settings.rs`, which has no drawing code in it. The interface calls it and nothing else does.
 - Its tests moved with it: a missing file means the default rather than an error, writing one value keeps the others, a value is replaced rather than repeated, and the engine switch reads back. They are in the same module as the code, so they cannot drift from it.
