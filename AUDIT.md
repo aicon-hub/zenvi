@@ -1,5 +1,11 @@
 # Audit log
 
+## 2026-12-27 - offscreen renderer
+- The renderer draws the app's own widget tree: `eframe::App::update` was reduced to a single call to `App::draw`, and the renderer calls that same method. There is no second interface to drift.
+- It runs in the test suite: eight screens must produce a PNG with more than one colour, and the accessibility render must differ from the plain one in at least a twentieth of its bytes. A blank render fails rather than passing quietly.
+- The `png` crate is already in the dependency tree through eframe, so the encoder adds no new code to build and keeps each image in the tens of kilobytes instead of 1.3 MB.
+- The renderer touches no network, no permissions and nothing outside a temporary folder and the output directory.
+
 ## 2026-12-27 - high contrast
 - The switch replaces egui's visuals with a high-contrast set and puts back the originals, held once per process, when it is turned off. Nothing else in the app changes colour, so there is one place to look.
 - The claim "higher contrast" is arithmetic, not opinion: WCAG relative luminance is computed in the app and a test asserts the body text reaches at least 7 to 1 against the panel with the setting on, and beats the default. A second test asserts the setting leaves the theme line alone.

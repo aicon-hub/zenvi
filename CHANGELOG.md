@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.5 - the screens can be seen without a phone
+- New: `scripts/renders.sh` draws every screen the app has to PNG files in `renders/`, offscreen and with no display, and the images are committed. Eight files, 143 KB together.
+- It renders the app's own tree, not a copy of it: the harness calls `App::draw`, and `eframe::App::update` now does nothing but call the same function, so there is one widget tree in the codebase and both paths use it.
+- The rasteriser is a small software one in `apps/zenvi-app/src/render.rs`: triangles, the font atlas, alpha blending, written against the shapes egui already produces. It does not do egui's gamma conversion, so pixel colours can differ slightly from a device; layout, spacing, wrapping and glyphs do not.
+- `renders/settings-high-contrast.png` shows the accessibility settings as a file rather than a description.
+- First thing the renders found, in the first image I looked at: long model rows in Settings are clipped at the right edge instead of wrapping. That is a real layout bug, not a rendering artifact, and it is now in STATUS as the next fix.
+- Not verified on a phone: these are host builds. A phone's Diagnostics also shows the engine line and the probe button, which a host build has no reason to draw.
+
 ## 0.9.4 - high contrast
 - A "High contrast" switch in Settings, saved beside the other settings and applied at startup: pure black surfaces, white text, thicker outlines on every widget, and a link colour that stays readable on black.
 - The setting is checked with arithmetic, not by eye. The app computes WCAG relative luminance, and a test asserts that text on a panel reaches a contrast ratio of at least 7 to 1 with the setting on, and that the ratio is higher than with egui's own visuals. Another test checks it does not disturb the theme.

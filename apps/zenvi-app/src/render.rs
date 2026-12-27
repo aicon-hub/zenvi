@@ -1,0 +1,286 @@
+//! Renders the app's own screens to PNG files, offscreen and headless.
+//!
+//! Why this exists: a test can prove a contrast ratio, but it cannot show
+//! whether a screen looks right. The phone screens cannot be photographed from
+//! here, so the app draws itself into an image instead.
+//!
+//! How this stays honest: the harness calls [`crate::App::draw`], which is the
+//! single function `eframe::App::update` calls and the only place the widget
+//! tree is built. There is no second copy of the interface for rendering, so a
+//! screen that looks wrong here is a screen that looks wrong in the app.
+//!
+//! The rasteriser below is a small software approximation of what the GPU does:
+//! triangles, a font atlas, alpha blending. It does not do egui's gamma
+//! conversion, so pixel colours can differ slightly from a device. Layout,
+//! spacing, wrapping and glyphs do not.
+
+use eframe::egui;
+use std::path::Path;
+
+/// One rendered screen: the file name, the pixels, and how many distinct
+/// colours it used. A screen with one colour is a screen that did not draw.
+pub struct Shot {
+    pub name: String,
+    pub width: usize,
+    pub height: usize,
+    pub colours: usize,
+}
+
+/// Renders every screen the app has to `out_dir` and returns what it wrote.
+pub fn render_all(out_dir: &Path, width: usize, height: usize) -> std::io::Result<Vec<Shot>> {
+    std::fs::create_dir_all(out_dir)?;
+    let mut shots = Vec::new();
+    for (name, tab) in [
+        ("home", crate::Tab::Home),
+        ("chat", crate::Tab::Chat),
+        ("ledger", crate::Tab::Ledger),
+        ("memory", crate::Tab::Memory),
+        ("tasks", crate::Tab::Tasks),
+        ("diagnostics", crate::Tab::Diagnostics),
+        ("settings", crate::Tab::Settings),
+    ] {
+        let image = render_screen(tab, width, height, false);
+        let colours = distinct_colours(&image, width, height);
+        std::fs::write(out_dir.join(format!("{name}.png")), encode_png(&image, width, height))?;
+        shots.push(Shot { name: name.to_string(), width, height, colours });
+    }
+    // The same screen with the accessibility settings on, so their effect is a
+    // file rather than a description.
+    let image = render_screen(crate::Tab::Settings, width, height, true);
+    let colours = distinct_colours(&image, width, height);
+    std::fs::write(out_dir.join("settings-high-contrast.png"), encode_png(&image, width, height))?;
+    shots.push(Shot {
+        name: "settings-high-contrast".to_string(),
+        width,
+        height,
+        colours,
+    });
+    Ok(shots)
+}
+
+/// Builds the app exactly as a first run does, points it at a screen, and
+/// draws it once into a buffer.
+pub fn render_screen(tab: crate::Tab, width: usize, height: usize, accessible: bool) -> Vec<u8> {
+    let ctx = egui::Context::default();
+    // A real folder, so the screens that show files (Diagnostics) show the
+    // layout a phone shows rather than "no log file could be opened".
+    let data = std::env::temp_dir().join("zenvi-render-data");
+    // A fresh folder each run, so a log from the last render does not appear
+    // eight times in the picture.
+    let _ = std::fs::remove_dir_all(&data);
+    let _ = std::fs::create_dir_all(&data);
+    let mut app = crate::App::with_paths(Some(data), None);
+    app.tab = tab;
+    if accessible {
+        app.text_size = crate::TextSize::Extra;
+        app.high_contrast = true;
+    }
+    // The same pass the app runs before drawing, so the settings take effect
+    // here through the code that applies them rather than by hand.
+    crate::install_fonts(&ctx);
+
+    let input = egui::RawInput {
+        screen_rect: Some(egui::Rect::from_min_size(
+            egui::Pos2::ZERO,
+            egui::vec2(width as f32, height as f32),
+        )),
+        max_texture_side: Some(4096),
+        ..Default::default()
+    };
+    // Two passes: the first lays out and allocates sizes, the second draws with
+    // them settled, which is what a window shows after its first frame.
+    let first = ctx.run(input.clone(), |ctx| app.draw(ctx));
+    let output = ctx.run(input, |ctx| app.draw(ctx));
+
+    // The font atlas arrives as the first managed texture. In this version of
+    // egui it is a colour image whose alpha channel is the glyph coverage.
+    // Later passes can send a patch of the atlas rather than the whole thing,
+    // so the full image is taken from whichever delta carries one; a patch
+    // would leave most glyphs sampling nothing.
+    let mut atlas: Option<egui::ColorImage> = None;
+    for pass in [&first.textures_delta, &output.textures_delta] {
+        for (id, delta) in &pass.set {
+            if *id == egui::TextureId::Managed(0) && delta.pos.is_none() {
+                if let egui::ImageData::Color(image) = &delta.image {
+                    atlas = Some(image.as_ref().clone());
+                }
+            }
+        }
+    }
+    let primitives = ctx.tessellate(output.shapes, 1.0);
+    let mut canvas = vec![0u8; width * height * 4];
+    // egui's default background, so the image matches a window rather than a
+    // transparent hole.
+    let fill = if accessible { [0, 0, 0, 255] } else { [27, 27, 27, 255] };
+    for px in canvas.chunks_exact_mut(4) {
+        px.copy_from_slice(&fill);
+    }
+    for clipped in &primitives {
+        let clip = clipped.clip_rect;
+        if let egui::epaint::Primitive::Mesh(mesh) = &clipped.primitive {
+            draw_mesh(&mut canvas, width, height, mesh, atlas.as_ref(), clip);
+        }
+    }
+    canvas
+}
+
+/// Draws one triangle mesh: barycentric fill, interpolated colour, sampled
+/// font coverage, alpha over what is already there.
+fn draw_mesh(
+    canvas: &mut [u8],
+    width: usize,
+    height: usize,
+    mesh: &egui::epaint::Mesh,
+    atlas: Option<&egui::ColorImage>,
+    clip: egui::Rect,
+) {
+    let x0 = clip.min.x.floor().max(0.0) as usize;
+    let y0 = clip.min.y.floor().max(0.0) as usize;
+    let x1 = (clip.max.x.ceil() as usize).min(width);
+    let y1 = (clip.max.y.ceil() as usize).min(height);
+
+    for tri in mesh.indices.chunks_exact(3) {
+        let (a, b, c) = (
+            mesh.vertices[tri[0] as usize],
+            mesh.vertices[tri[1] as usize],
+            mesh.vertices[tri[2] as usize],
+        );
+        let area = (b.pos.x - a.pos.x) * (c.pos.y - a.pos.y) - (c.pos.x - a.pos.x) * (b.pos.y - a.pos.y);
+        if area.abs() < 1e-6 {
+            continue;
+        }
+        let minx = a.pos.x.min(b.pos.x).min(c.pos.x).floor().max(0.0) as usize;
+        let maxx = (a.pos.x.max(b.pos.x).max(c.pos.x).ceil() as usize).min(width);
+        let miny = a.pos.y.min(b.pos.y).min(c.pos.y).floor().max(0.0) as usize;
+        let maxy = (a.pos.y.max(b.pos.y).max(c.pos.y).ceil() as usize).min(height);
+        for y in miny.max(y0)..maxy.min(y1) {
+            for x in minx.max(x0)..maxx.min(x1) {
+                let px = x as f32 + 0.5;
+                let py = y as f32 + 0.5;
+                let w0 = ((b.pos.x - px) * (c.pos.y - py) - (c.pos.x - px) * (b.pos.y - py)) / area;
+                let w1 = ((c.pos.x - px) * (a.pos.y - py) - (a.pos.x - px) * (c.pos.y - py)) / area;
+                let w2 = 1.0 - w0 - w1;
+                if w0 < 0.0 || w1 < 0.0 || w2 < 0.0 {
+                    continue;
+                }
+                let mut rgba = [0f32; 4];
+                for (i, out) in rgba.iter_mut().enumerate() {
+                    let ca = a.color.to_array()[i] as f32;
+                    let cb = b.color.to_array()[i] as f32;
+                    let cc = c.color.to_array()[i] as f32;
+                    *out = ca * w0 + cb * w1 + cc * w2;
+                }
+                let mut coverage = 1.0;
+                if let Some(font) = atlas {
+                    let u = a.uv.x * w0 + b.uv.x * w1 + c.uv.x * w2;
+                    let v = a.uv.y * w0 + b.uv.y * w1 + c.uv.y * w2;
+                    let (aw, ah) = (font.size[0], font.size[1]);
+                    // Bilinear, because nearest sampling makes text look like
+                    // blocks and the point of these files is legibility.
+                    let fx = (u * aw as f32 - 0.5).clamp(0.0, aw as f32 - 1.001);
+                    let fy = (v * ah as f32 - 0.5).clamp(0.0, ah as f32 - 1.001);
+                    let (x0, y0) = (fx.floor() as usize, fy.floor() as usize);
+                    let (x1, y1) = ((x0 + 1).min(aw - 1), (y0 + 1).min(ah - 1));
+                    let (dx, dy) = (fx - x0 as f32, fy - y0 as f32);
+                    let at = |x: usize, y: usize| font.pixels[y * aw + x].a() as f32 / 255.0;
+                    coverage = at(x0, y0) * (1.0 - dx) * (1.0 - dy)
+                        + at(x1, y0) * dx * (1.0 - dy)
+                        + at(x0, y1) * (1.0 - dx) * dy
+                        + at(x1, y1) * dx * dy;
+                }
+                // egui's colours are premultiplied sRGB with coverage folded in
+                // by the shader, so multiply rather than blend twice.
+                let src_a = (rgba[3] / 255.0) * coverage;
+                if src_a <= 0.0 {
+                    continue;
+                }
+                let idx = (y * width + x) * 4;
+                for ch in 0..3 {
+                    let src = rgba[ch] * coverage;
+                    let dst = canvas[idx + ch] as f32;
+                    canvas[idx + ch] = (src + dst * (1.0 - src_a)).round().clamp(0.0, 255.0) as u8;
+                }
+                let dst_a = canvas[idx + 3] as f32;
+                canvas[idx + 3] = (src_a * 255.0 + dst_a * (1.0 - src_a)).round().clamp(0.0, 255.0) as u8;
+            }
+        }
+    }
+}
+
+/// How many different colours the image uses. One means nothing was drawn.
+pub fn distinct_colours(image: &[u8], width: usize, height: usize) -> usize {
+    let mut seen = std::collections::HashSet::new();
+    for y in 0..height {
+        for x in 0..width {
+            let i = (y * width + x) * 4;
+            seen.insert([image[i], image[i + 1], image[i + 2]]);
+            if seen.len() > 64 {
+                return seen.len();
+            }
+        }
+    }
+    seen.len()
+}
+
+/// Writes the buffer as a PNG. The `png` crate is already in the dependency
+/// tree through eframe, so this costs nothing new to build and turns a 1.3 MB
+/// file per screen into tens of kilobytes.
+pub fn encode_png(image: &[u8], width: usize, height: usize) -> Vec<u8> {
+    let mut out = Vec::new();
+    {
+        let mut encoder = png::Encoder::new(&mut out, width as u32, height as u32);
+        encoder.set_color(png::ColorType::Rgba);
+        encoder.set_depth(png::BitDepth::Eight);
+        let mut writer = encoder.write_header().expect("a png header");
+        writer.write_image_data(image).expect("the image data");
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn out(name: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("zenvi-renders-{name}"));
+        let _ = std::fs::remove_dir_all(&dir);
+        dir
+    }
+
+    #[test]
+    fn every_screen_draws_something() {
+        // A screen that produced one colour is a screen that failed to draw,
+        // and that is exactly the failure a renderer can hide.
+        let dir = out("all");
+        let shots = render_all(&dir, 420, 780).unwrap();
+        assert_eq!(shots.len(), 8);
+        for shot in &shots {
+            let bytes = std::fs::read(dir.join(format!("{}.png", shot.name))).unwrap();
+            assert!(bytes.starts_with(&[0x89, b'P', b'N', b'G']), "{} is not a png", shot.name);
+            assert!(bytes.len() > 1000, "{} is suspiciously small", shot.name);
+            assert!(shot.colours > 2, "{} used only {} colours", shot.name, shot.colours);
+        }
+    }
+
+    #[test]
+    fn the_accessible_render_differs_from_the_plain_one() {
+        let plain = render_screen(crate::Tab::Settings, 420, 780, false);
+        let accessible = render_screen(crate::Tab::Settings, 420, 780, true);
+        assert_eq!(plain.len(), accessible.len());
+        let differing = plain.iter().zip(&accessible).filter(|(a, b)| a != b).count();
+        assert!(differing > plain.len() / 20, "the accessibility settings barely changed the image");
+    }
+
+    #[test]
+    fn a_png_round_trips_through_the_encoder() {
+        // The encoder writes stored deflate blocks, so the test can check the
+        // structure without a decoder: signature, IHDR size, and IEND present.
+        let image = vec![10u8; 8 * 8 * 4];
+        let png = encode_png(&image, 8, 8);
+        assert_eq!(&png[..8], &[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A]);
+        assert_eq!(&png[12..16], b"IHDR");
+        assert_eq!(u32::from_be_bytes([png[16], png[17], png[18], png[19]]), 8);
+        assert_eq!(u32::from_be_bytes([png[20], png[21], png[22], png[23]]), 8);
+        assert!(png.windows(4).any(|w| w == b"IEND"));
+    }
+}

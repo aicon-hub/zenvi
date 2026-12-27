@@ -5,6 +5,12 @@ use std::thread;
 
 use eframe::egui;
 use zenvi_core::diagnostics::Diagnostics;
+
+/// Offscreen rendering of the app's own screens. Host builds only: the phone
+/// draws on a screen, and this exists so a claim about how a screen looks can
+/// be checked against a file.
+#[cfg(not(target_os = "android"))]
+pub mod render;
 use zenvi_core::models::{self, human_bytes};
 use zenvi_infer::{Engine, GenerateRequest, LlamaCli};
 
@@ -882,6 +888,15 @@ impl App {
 
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        self.draw(ctx);
+    }
+}
+
+impl App {
+    /// The whole interface, and the only place the widget tree is built.
+    /// `eframe::App::update` does nothing but call this, so the offscreen
+    /// renderer draws exactly what a window draws.
+    pub fn draw(&mut self, ctx: &egui::Context) {
         if self.text_size != self.applied_text_size {
             apply_text_size(ctx, self.text_size);
             self.applied_text_size = self.text_size;

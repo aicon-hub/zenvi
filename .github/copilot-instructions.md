@@ -12,6 +12,7 @@ Run these before calling any change done. All of them have to pass, and a merge 
 ./scripts/test.sh              # cargo test --workspace --all-targets, the installer tests, then the style lint
 ./scripts/security-audit.sh    # secrets, permissions, network surface, licence; every check prints PASS or FAIL
 python3 scripts/style-lint.py PLAN.md STATUS.md   # the wording rules for documents; a hit means reword, not loosen
+./scripts/renders.sh           # redraws renders/; the images are committed
 ```
 
 Android build, after `./scripts/build-llama-android.sh` has produced the engine libraries:
@@ -49,6 +50,7 @@ Diagnosis comes from files the app writes and screens it shows, never from a ter
 - `scripts/`: every gate and build step named above.
 - `install/`: the desktop installer and its tests.
 - `spikes/`: throwaway experiments that produced a decision, kept so the decision can be checked.
+- `renders/`: a PNG of every screen, drawn offscreen by `scripts/renders.sh`. Run it after a change to the interface and commit the images; they are how a claim about how a screen looks is checked without a phone.
 
 There is no `docs/` directory. The documents sit at the root: `README.md`, `PLAN.md`, `STATUS.md`, `AUDIT.md`, `CHANGELOG.md`, `SECURITY.md`, `ORCHESTRATOR.md`.
 

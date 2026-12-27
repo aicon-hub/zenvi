@@ -106,6 +106,10 @@ The workflow file is kept at `/workspace/zenvi-pending/checks.yml`, ready to dro
 
 - Themes exist: Amber, Jade, Iris, Rose, saved beside the engine switch and applied to the navigation and the state chip. The rest of the appearance screen in the renders (accent slider, reduce motion, large text, high contrast, language chips) is not built.
 
+## Renders
+- `renders/` holds a PNG of every screen, drawn by `scripts/renders.sh` from the same widget tree the app draws. `renders/settings-high-contrast.png` is the accessibility settings with everything on.
+- Known defect the renders found and this cycle did not fix: model rows in Settings are clipped at the right edge. They need to wrap.
+
 ## Next
 - Deliver a build through Telegram: 24.6 MB fits, but nothing goes out until he asks or a diagnosis is pending.
 - Read the startup marker from his phone when an engine build runs there. Decision recorded: the marker file replaces the earlier demand for logcat and a tombstone, because he installs by hand and will not run a terminal.
