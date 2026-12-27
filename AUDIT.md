@@ -1,5 +1,12 @@
 # Audit log
 
+## 2026-12-27 - shared llama.cpp and per-CPU backends in the APK
+- `ZENVI_LLAMA_SHARED_DIR` makes the crate link `libllama.so`, `libggml.so` and `libggml-base.so` instead of the static archives, and `build-android.sh` copies every `.so` from that directory into the APK.
+- Verified on the built APK: `apksigner verify` passes, `zipalign -c -P 16 4` passes, `unzip -l` shows 12 native libraries, and `readelf -d` on `libzenvi_app.so` lists `libllama.so` and `libggml-base.so` among the needed libraries, so the app really does load the shared engine rather than a static copy.
+- Per-library instruction counts were taken with `llvm-objdump -d`: the armv8.0 backend has no dot-product instructions, armv8.2 has 1147, armv8.6 adds 260 int8-matrix, armv9.0 has 1324 and 434. The set is genuinely varied.
+- Defect recorded rather than hidden: the APK is 112 MB because seven backends ship uncompressed. Native libraries cannot be deflated when they are mapped out of the APK, so the fix is fewer or smaller backends, not compression.
+- Unverified: whether Android actually loads the chosen backend on a phone. That needs a device.
+
 ## 2026-12-27 - arm64 CPU variants, and CI refused
 - `scripts/build-llama-android.sh` configures llama.cpp with `GGML_BACKEND_DL=ON` and `GGML_CPU_ALL_VARIANTS=ON` and builds. The NDK toolchain file lives at `$NDK/build/cmake/android.toolchain.cmake` in r27c, not under `toolchains/llvm/prebuilt`, which the first attempt got wrong.
 - Each produced library was disassembled with `llvm-objdump -d` and counted for dot-product and int8-matrix mnemonics. The counts rise with the architecture level, so the variants are genuinely different builds rather than seven copies of the baseline.

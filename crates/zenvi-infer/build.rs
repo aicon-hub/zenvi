@@ -4,6 +4,7 @@
 fn main() {
     println!("cargo:rerun-if-env-changed=ZENVI_LLAMA_BUILD_DIR");
     println!("cargo:rerun-if-env-changed=ZENVI_PROBE_CXX");
+    println!("cargo:rerun-if-env-changed=ZENVI_LLAMA_SHARED_DIR");
     println!("cargo:rustc-check-cfg=cfg(zenvi_llama)");
     println!("cargo:rustc-check-cfg=cfg(zenvi_probe)");
 
@@ -38,6 +39,49 @@ fn main() {
     // Without a llama.cpp build directory the crate still compiles and its
     // command-line tests still run; only the linked engine is left out. That
     // keeps the everyday test gate green on a machine with no llama.cpp build.
+    // A shared build: llama.cpp and its CPU backends travel as libraries beside
+    // the app, so ggml can pick the backend that matches the phone's CPU.
+    if let Ok(shared) = std::env::var("ZENVI_LLAMA_SHARED_DIR") {
+        let target = std::env::var("TARGET").unwrap_or_default();
+        if !target.contains("android") && std::env::var("ZENVI_LLAMA_LINK_HOST").is_err() {
+            println!("cargo:warning=host build: shared llama.cpp is left out");
+            return;
+        }
+        println!("cargo:rustc-cfg=zenvi_llama");
+        println!("cargo:rustc-link-search=native={shared}");
+        println!("cargo:rustc-link-lib=dylib=llama");
+        println!("cargo:rustc-link-lib=dylib=ggml");
+        println!("cargo:rustc-link-lib=dylib=ggml-base");
+        let include = std::path::Path::new(&shared)
+            .parent()
+            .and_then(|p| p.parent())
+            .map(|p| format!("{}/include", p.display()))
+            .unwrap_or_else(|| format!("{shared}/../include"));
+        let ggml_include = format!("{include}/../ggml/include");
+        if target.contains("android") {
+            if let Ok(ndk) = std::env::var("ANDROID_NDK_HOME")
+                .or_else(|_| std::env::var("NDK_HOME"))
+                .or_else(|_| std::env::var("ANDROID_NDK_ROOT"))
+            {
+                let host = if cfg!(target_os = "macos") { "darwin-x86_64" } else { "linux-x86_64" };
+                println!(
+                    "cargo:rustc-link-search=native={ndk}/toolchains/llvm/prebuilt/{host}/sysroot/usr/lib/{target}"
+                );
+            }
+            println!("cargo:rustc-link-lib=dylib=c++_shared");
+            println!("cargo:rustc-link-lib=dylib=log");
+        } else {
+            println!("cargo:rustc-link-lib=dylib=stdc++");
+        }
+        cc::Build::new()
+            .file("shim/zenvi_llama.c")
+            .include(&include)
+            .include(&ggml_include)
+            .warnings(false)
+            .compile("zenvi_llama_shim");
+        return;
+    }
+
     let Ok(dir) = std::env::var("ZENVI_LLAMA_BUILD_DIR") else {
         println!(
             "cargo:warning=ZENVI_LLAMA_BUILD_DIR is not set: building without the linked llama.cpp engine"

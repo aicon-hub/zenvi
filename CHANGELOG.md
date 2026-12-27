@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.9 - the app links llama.cpp as a shared library, with a backend per CPU
+- The app no longer carries a static copy of the engine. It links `libllama.so`, `libggml.so` and `libggml-base.so`, and the APK ships those plus one CPU backend per ARM generation, so ggml loads the one that matches the phone's CPU instead of running the baseline everywhere.
+- Built and checked: the APK contains 12 native libraries, `libzenvi_app.so` names `libllama.so` and `libggml-base.so` as needed, the signature verifies and the 16 KB alignment check passes.
+- Which backend a phone picks is decided by ggml's own CPU detection at load: armv8.0 for the oldest, armv8.2 for anything from about 2018 with dot-product, armv8.6 or armv9 where the newer instructions exist. Nothing in the build decides it, and it cannot be told from the APK alone.
+- The APK is 112 MB, which is too big to hand someone as a normal download. The variants overlap (two armv8.2 files, three armv9.2 files) and trimming that is the next task.
+
 ## 0.8.8 - arm64 CPU variants built and measured
 - `scripts/build-llama-android.sh` builds llama.cpp for arm64 with the dynamic backend loader and one library per CPU generation. Built here: armv8.0, two armv8.2, armv8.6, armv9.0, two armv9.2.
 - Measured with the NDK's llvm-objdump: the armv8.0 library has no dot-product or int8-matrix instructions, armv8.2 has 1147 dot-product, armv8.6 adds 260 int8-matrix, armv9.0 has 1324 and 434. The variants really do differ, which is the point of building them.

@@ -48,7 +48,13 @@ rm -rf "$OUT/stage" && mkdir -p "$OUT/stage/lib/$ABI"
 cp "$OUT/libs/$ABI/libzenvi_app.so" "$OUT/stage/lib/$ABI/"
 # llama.cpp is C++, so the NDK's shared C++ runtime travels with the app when
 # the linked engine is part of this build. Without it there is no C++ at all.
-if [ -n "${ZENVI_LLAMA_BUILD_DIR:-}" ] || [ -n "${ZENVI_PROBE_CXX:-}" ]; then
+# The shared llama.cpp build brings its own libraries, including one CPU backend
+# per ARM generation, and they all have to travel with the app.
+if [ -n "${ZENVI_LLAMA_SHARED_DIR:-}" ]; then
+    echo "packaging llama.cpp and its CPU backends from $ZENVI_LLAMA_SHARED_DIR"
+    cp "$ZENVI_LLAMA_SHARED_DIR"/*.so "$OUT/stage/lib/$ABI/"
+fi
+if [ -n "${ZENVI_LLAMA_BUILD_DIR:-}" ] || [ -n "${ZENVI_PROBE_CXX:-}" ] || [ -n "${ZENVI_LLAMA_SHARED_DIR:-}" ]; then
 case "$ABI" in
     arm64-v8a) TRIPLE=aarch64-linux-android ;;
     armeabi-v7a) TRIPLE=arm-linux-androideabi ;;
