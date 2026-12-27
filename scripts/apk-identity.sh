@@ -31,7 +31,15 @@ if [ -z "$pkg" ] || [ -z "$signer" ]; then
 fi
 
 PINNED=platforms/android/identity.txt
-if [ "${2:-}" = "--write" ] || [ ! -f "$PINNED" ]; then
+if [ ! -f "$PINNED" ] && [ "${2:-}" != "--write" ]; then
+    # Fail closed. Writing the pin from whatever APK happens to be handed over
+    # would mean deleting the file re-establishes it from the next build, and a
+    # pin that can be recreated by the thing it is meant to check is not a pin.
+    echo "identity: FAIL, $PINNED is missing." >&2
+    echo "  The pin must exist and be reviewed. Use --write only to change it deliberately." >&2
+    exit 1
+fi
+if [ "${2:-}" = "--write" ]; then
     {
         echo "# The two things that must never change, or an upgrade stops being an upgrade."
         echo "package=$pkg"

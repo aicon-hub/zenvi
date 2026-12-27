@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-27, 21:04. Every line below was checked against the tree and the releases on this date; the seven contradictions an independent review found in the previous version are corrected, and where a claim rests on inference it now says so.
+Updated 2026-12-28, 00:58. Every line below was checked against the tree and the releases on this date; the seven contradictions an independent review found in the previous version are corrected, and where a claim rests on inference it now says so.
 
 ## Done
 - The engine switch is saved to `settings.txt` and read back at startup, so it is a real setting rather than a session flag.
@@ -135,7 +135,7 @@ What the 17 is made of:
 | Work | Cycles | Note |
 | --- | --- | --- |
 | The engine answering on his phone | 3 to 8 | The only item with real uncertainty. 0.9.2 loads the engine at first use and has not been reported on. If it fails, this is a diagnosis, not a change, and the top of the range is where it lands. |
-| Onboarding: the five screens | 4 | The logic is done in 0.9.15 and the words in 0.9.16, both as plain Rust with tests. What is left is the screens themselves, which wait on the interface answer. |
+| Onboarding: the five screens | 4 | The logic is done in 0.9.15 and the words in 0.9.16, both as plain Rust with tests, and 0.9.20 wires the first run in as a gate: an unfinished first run says which question it is on, in the person's language. It is not a screen. A fresh install still opens on Home, which is the state to keep in mind. What is left is the screens, which wait on the interface answer. |
 | Choosing and downloading a model on the phone | 0 | Done in four cycles: the row decision (0.9.17), clearing a killed download's leftovers (0.9.18), the advice a failure carries (0.9.19), and the first-run choice wired into the app (0.9.20). |
 | Chat streaming, verified on the phone | 3 | Streaming and the speed readout exist. Unverified on a device. |
 | The rest of the interface's strings, and a layout that survives both languages | 2 | The first run's fifteen keys and the home screen's twelve exist in English and Malayalam, with a test that no key is missing either. The navigation and the home screen read them; Settings, Chat, Memory and Diagnostics still have their English literals. One of the three cycles is spent, and the Malayalam render found and fixed two layout faults. |

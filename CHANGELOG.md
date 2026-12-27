@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.23 - the install pin fails closed, and the changelog stops quoting the count
+- `scripts/apk-identity.sh` now refuses to run when `platforms/android/identity.txt` is missing. It used to write the pin from whatever APK it was given, which meant deleting the file re-established it from the next build: a pin that can be recreated by the thing it checks is not a pin. Checked both ways here: missing file fails, present file passes on the real APK.
+- The security audit now fails if the pin is missing or does not name both the package and the signer, so a deletion is caught before a build rather than on a phone.
+- The changelog no longer repeats the cycle count in its entries. It points at `STATUS.md`, which owns the number, because an entry that quotes it goes stale the next time the count moves.
+
+The number of cycles left to the first installable APK lives in `STATUS.md` and
+nowhere else. It is not repeated here: an entry that quotes it becomes wrong the
+next time the count moves, and a stale number reads as current.
+
 ## 0.9.22 - the interface speaks the first run's language
 - Twelve more strings moved into the catalogue: the five tab labels, the state chip, the greeting, the promise line, the ask hint, the not-built line and the footer. They read the first run's language and fall back to English until it is answered.
 - `renders/home-malayalam.png` is the home screen in Malayalam, drawn from the same widget tree the app draws, so the claim that the interface works in his language is a file rather than a sentence.
@@ -34,7 +43,6 @@
 - A blocked row says what it compared, with both figures, so the verdict can be checked. A row that is on disk can be used whatever the memory says, because it is already here.
 - Licences now print as `Apache-2.0` and `MIT` rather than the debug form of the enum, and a model whose weights carry their own terms shows those terms.
 - Five tests cover the four cases and the licence on every row. The Settings list uses the same function, so the screens and the tests cannot disagree.
-- Cycle count to the first installable APK: 22, range 22 to 27.
 
 ## 0.9.16 - the first run's words, in English and Malayalam
 - `crates/zenvi-core/src/strings.rs` holds the first run's fifteen strings as keys rather than literals, in English and Malayalam, with a fallback to English for the other eleven languages in the catalogue.
@@ -62,7 +70,6 @@
 - `apps/zenvi-app/src/downloads.rs` now owns model downloads: the worker thread, the messages, the progress state and the checksum-checked download call. The interface asks for a model and polls for events; it keeps only the folder and the error message.
 - The download thread no longer asks the interface to repaint, because it does not know an interface exists. Keeping the frame coming while a download runs is the interface's job now, and it does it.
 - Second of the three boundary cycles. Two tests cover the state machine without a network: a finished download stops running and reports once, and a second start is refused while one runs.
-- Cycle count to the first installable APK: 26, range 26 to 31.
 
 ## 0.9.12 - the interface test measures the keyboard instead of inferring it
 - `spikes/android-views/` version 0.1.1. The keyboard line is always on screen and reads the input method's own inset, `WindowInsets.Type.ime` on Android 11 and up and the system window inset below it, instead of inferring from a height change. It shows the inset, the height and the last change, so "keyboard up, height unchanged" and "keyboard up, height changed" are different sentences.
@@ -74,7 +81,6 @@
 ## 0.9.11 - the settings file moves out of the interface
 - `apps/zenvi-app/src/settings.rs` now owns reading and writing the settings file: the engine switch, the theme, the text size and the contrast setting. Plain Rust, no drawing, with its own tests, so a different interface can use the same settings without copying them.
 - First of the three cycles for the boundary between the app's logic and the interface. The remaining two are the model and download state, and the engine lifecycle.
-- Cycle count to the first installable APK: 27, range 27 to 32.
 
 ## 0.9.10 - a test that the renderer can tell a Q from an O
 - The rasteriser is now a function of its own, used by both the screens and a new test, so what the test checks is what the images are made of.

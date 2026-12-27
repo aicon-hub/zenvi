@@ -1,5 +1,11 @@
 # Audit log
 
+## 2026-12-28 - the install pin fails closed
+- `scripts/apk-identity.sh` refused to run without `platforms/android/identity.txt` from this change. Before it, a missing pin was recreated from whatever APK was passed, so the check could be reset by the build it was supposed to guard.
+- The security audit now fails when the pin is absent or does not name both the package and the signer.
+- Verified both ways against a real APK: missing pin exits non-zero with the reason, present pin passes.
+- The changelog no longer carries the cycle count, so the only place it lives is `STATUS.md`.
+
 ## 2026-12-27 - the interface in Malayalam
 - The navigation and the home screen take their words from the catalogue by key, in the language the first run chose, falling back to English until it is answered. A key without Malayalam fails the gate, so a new label cannot land in English only.
 - Rendering the home screen in Malayalam found two layout faults that English hid: five equal slots that ignored the gaps between them, which pushed the last label off the screen, and a label wider than its slot drawn overflowing. Both are fixed, and the width is measured rather than estimated from a character count.

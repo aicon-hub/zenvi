@@ -74,8 +74,19 @@ if [ -f platforms/android/AndroidManifest.xml ]; then
 fi
 
 echo
-if [ "$fail" -ne 0 ]; then echo "security audit: FAILED"; exit 1; fi
-echo "security audit: PASSED"
+# Every check below runs even when one above failed, so a single run reports
+# everything that is wrong rather than the first thing.
+# The pin that keeps an upgrade installable: the package name and the signing
+# key must be present and named, so a missing file fails here rather than at a
+# build or on a phone.
+IDENTITY=platforms/android/identity.txt
+if [ -f "$IDENTITY" ] \
+   && grep -q '^package=' "$IDENTITY" \
+   && grep -q '^signer=' "$IDENTITY"; then
+    say "install identity is pinned" "PASS"
+else
+    say "install identity is pinned" "FAIL"; fail=1
+fi
 
 # Dependency tree against dependency-allowlist.txt: a crate cannot arrive
 # without a written reason, and the list cannot rot.
@@ -85,4 +96,9 @@ else
     say "dependency list matches the tree" "FAIL"; cat /tmp/zenvi-dependency-audit.txt; fail=1
 fi
 
+if [ "$fail" -eq 0 ]; then
+    echo "security audit: PASSED"
+else
+    echo "security audit: FAILED"
+fi
 exit "$fail"
