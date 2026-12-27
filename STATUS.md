@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-27, 13:53.
+Updated 2026-12-27, 13:57.
 
 ## Done
 - The engine switch is saved to `settings.txt` and read back at startup, so it is a real setting rather than a session flag.
@@ -122,9 +122,9 @@ The workflow file is kept at `/workspace/zenvi-pending/checks.yml`, ready to dro
 
 ## Cycles until the first installable APK
 
-**26 cycles. Range 26 to 31.** Counted on 27 December, after 0.9.6, corrected the same day (the first version said 25 and a range of 18 to 32, which was wrong arithmetic), and reduced by one for each boundary cycle done: settings in 0.9.11, model downloads in 0.9.13.
+**25 cycles. Range 25 to 30.** Counted on 27 December, after 0.9.6, corrected the same day (the first version said 25 and a range of 18 to 32, which was wrong arithmetic), and reduced by one for each boundary cycle done: settings in 0.9.11, model downloads in 0.9.13, the engine in 0.9.14.
 
-The arithmetic, so it can be checked rather than taken on trust: 1 + 5 + 4 + 3 + 4 + 3 + 3 = 23 without the engine, and 23 + 3 = 26 at the bottom of the engine range, 23 + 8 = 31 at the top. A number that only ever falls would not be worth watching; this one goes up when the facts change, and this paragraph stays so the next reader can see it did.
+The arithmetic, so it can be checked rather than taken on trust: 5 + 4 + 3 + 4 + 3 + 3 = 22 without the engine, and 22 + 3 = 25 at the bottom of the engine range, 22 + 8 = 30 at the top. The boundary item is gone from the sum because it is finished. A number that only ever falls would not be worth watching; this one goes up when the facts change, and this paragraph stays so the next reader can see it did.
 
 A cycle is one run of the hourly routine: one small complete change, with the build, the tests and the security audit passing, merged. It is not a fixed number of hours, and a cycle that turns out to be a diagnosis rather than a change still counts.
 
@@ -133,7 +133,7 @@ What the 25 is made of:
 | Work | Cycles | Note |
 | --- | --- | --- |
 | The engine answering on his phone | 3 to 8 | The only item with real uncertainty. 0.9.2 loads the engine at first use and has not been reported on. If it fails, this is a diagnosis, not a change, and the top of the range is where it lands. |
-| A boundary between the app's logic and the interface | 1 | Two of three done: the settings file in `settings.rs`, model downloads in `downloads.rs`, both plain Rust with their tests. The engine lifecycle is the last one. |
+| A boundary between the app's logic and the interface | 0 | Done in three cycles: settings in `settings.rs`, downloads in `downloads.rs`, the engine in `engine.rs`, each plain Rust with its own tests. |
 | Onboarding: language, name, country, currency, mode | 5 | Five screens' worth of state and strings, plus the first-run test that it can be done in one pass. |
 | Choosing and downloading a model on the phone | 4 | The catalogue, the checksums and the request log exist. This is the flow around them, including "does not fit this device". |
 | Chat streaming, verified on the phone | 3 | Streaming and the speed readout exist. Unverified on a device. |

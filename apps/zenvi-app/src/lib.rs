@@ -6,6 +6,8 @@ use std::thread;
 use eframe::egui;
 use zenvi_core::diagnostics::Diagnostics;
 
+use engine::Backend;
+
 /// Offscreen rendering of the app's own screens. Host builds only: the phone
 /// draws on a screen, and this exists so a claim about how a screen looks can
 /// be checked against a file.
@@ -16,6 +18,8 @@ pub mod render;
 mod settings;
 /// Model downloads, also outside the interface.
 mod downloads;
+/// The engine's life, also outside the interface.
+mod engine;
 use settings::{
     read_engine_setting, read_setting, read_theme_setting, update_setting, write_engine_setting,
     write_theme_setting,
@@ -368,27 +372,7 @@ fn memory_budget_mb(meminfo: &str) -> Option<u32> {
     Some(total_mb.saturating_sub(reserve_mb) as u32)
 }
 
-/// Why the app cannot answer, in the words the chat shows.
-fn self_explain(backend: &Backend) -> String {
-    match backend {
-        Backend::Off => "The local engine is off. Turn it on in Settings when you want to try it.".to_string(),
-        Backend::Unset => "This build has no inference engine in it.".to_string(),
-        _ => "The engine could not be started.".to_string(),
-    }
-}
 
-/// Which inference path this build uses.
-#[derive(Clone, PartialEq)]
-enum Backend {
-    /// llama.cpp linked into the app. The only option on Android.
-    Linked,
-    /// A llama.cpp binary run as a child process, used on desktop for tests.
-    Cli(PathBuf),
-    /// Neither is available, so the app says so instead of failing silently.
-    Unset,
-    /// The person has not switched the engine on.
-    Off,
-}
 
 /// Loads the fonts the interface needs. egui ships Latin only, so the scripts
 /// the app supports are added here and checked by the script test screen.
@@ -452,18 +436,12 @@ struct Msg {
 
 /// What the download thread reports back to the screen.
 
-enum Ev {
-    Chunk(String),
-    /// Tokens per second, and how long the first piece took when known.
-    Done(f64, Option<u128>),
-    Failed(String),
-}
 
 struct App {
     tab: Tab,
     messages: Vec<Msg>,
     input: String,
-    rx: Option<Receiver<Ev>>,
+    run: engine::Run,
     busy: bool,
     last_speed: Option<f64>,
     /// How long the first piece of the last answer took, when the engine could
@@ -553,7 +531,7 @@ impl App {
             tab: Tab::Home,
             messages,
             input: String::new(),
-            rx: None,
+            run: engine::Run::new(),
             busy: false,
             last_speed: None,
             last_first_ms: None,
@@ -605,33 +583,33 @@ impl App {
 
     fn backend(&self) -> Backend {
         if !self.engine_enabled {
-            return Backend::Off;
+            return engine::Backend::Off;
         }
         if cfg!(target_os = "android") && zenvi_infer::LINKED_AVAILABLE {
-            return Backend::Linked;
+            return engine::Backend::Linked;
         }
         if let Some(path) = &self.engine_path {
             if path.exists() {
-                return Backend::Cli(path.clone());
+                return engine::Backend::Cli(path.clone());
             }
         }
         if zenvi_infer::LINKED_AVAILABLE {
-            return Backend::Linked;
+            return engine::Backend::Linked;
         }
-        Backend::Unset
+        engine::Backend::Unset
     }
 
     fn ready(&self) -> bool {
-        !matches!(self.backend(), Backend::Unset | Backend::Off)
+        !matches!(self.backend(), engine::Backend::Unset | engine::Backend::Off)
             && self.model_path.as_ref().map(|m| m.exists()).unwrap_or(false)
     }
 
     /// What to tell the person when the app cannot answer yet.
     fn not_ready_reason(&self) -> String {
-        if let Backend::Off = self.backend() {
+        if let engine::Backend::Off = self.backend() {
             return "The local engine is off. Turn it on in Settings when you want to try it.".to_string();
         }
-        if self.backend() == Backend::Unset {
+        if self.backend() == engine::Backend::Unset {
             return "This build has no inference engine in it.".to_string();
         }
         match &self.models_dir {
@@ -675,38 +653,35 @@ impl App {
             }
         }
         let mut finished = false;
-        if let Some(rx) = &self.rx {
-            while let Ok(ev) = rx.try_recv() {
-                match ev {
-                    Ev::Chunk(text) => {
-                        if let Some(last) = self.messages.last_mut() {
-                            last.text.push_str(&text);
-                        }
+        for ev in self.run.poll() {
+            match ev {
+                engine::Event::Chunk(text) => {
+                    if let Some(last) = self.messages.last_mut() {
+                        last.text.push_str(&text);
                     }
-                    Ev::Done(speed, first_ms) => {
-                        if let Some(d) = &self.diag {
-                            d.log(&format!("answer finished at {speed:.1} tokens/s"));
-                        }
-                        self.local_answers += 1;
-                        self.last_speed = Some(speed);
-                        self.last_first_ms = first_ms;
-                        finished = true;
+                }
+                engine::Event::Done { speed, first_ms } => {
+                    if let Some(d) = &self.diag {
+                        d.log(&format!("answer finished at {speed:.1} tokens/s"));
                     }
-                    Ev::Failed(message) => {
-                        if let Some(d) = &self.diag {
-                            d.log(&format!("engine error: {message}"));
-                        }
-                        self.error = Some(message);
-                        if let Some(last) = self.messages.last_mut() {
-                            last.text.push_str("(the engine stopped before answering)");
-                        }
-                        finished = true;
+                    self.local_answers += 1;
+                    self.last_speed = Some(speed);
+                    self.last_first_ms = first_ms;
+                    finished = true;
+                }
+                engine::Event::Failed(message) => {
+                    if let Some(d) = &self.diag {
+                        d.log(&format!("engine error: {message}"));
                     }
+                    self.error = Some(message);
+                    if let Some(last) = self.messages.last_mut() {
+                        last.text.push_str("(the engine stopped before answering)");
+                    }
+                    finished = true;
                 }
             }
         }
         if finished {
-            self.rx = None;
             self.busy = false;
         }
     }
@@ -725,7 +700,7 @@ impl App {
         };
         let backend = self.backend();
 
-        self.messages.push(Msg { from_user: true, text: prompt_text.clone() });
+        self.messages.push(Msg { from_user: true, text: prompt_text });
         self.messages.push(Msg { from_user: false, text: String::new() });
         self.input.clear();
         self.busy = true;
@@ -741,55 +716,12 @@ impl App {
         }
         prompt.push_str("Assistant:");
 
-        let (tx, rx) = channel();
-        self.rx = Some(rx);
-        let ctx = ctx.clone();
-        thread::spawn(move || {
-            let threads = thread::available_parallelism().map(|n| n.get()).unwrap_or(1).min(4) as u16;
-            let request = GenerateRequest { prompt, max_tokens: 256, temperature: 0.7, threads };
-            let mut engine: Box<dyn Engine> = match backend {
-                Backend::Cli(path) => Box::new(LlamaCli::new(path, model_path)),
-                Backend::Linked => {
-                    mark("engine library load begin");
-                    match zenvi_infer::load_linked(&model_path, 4096, threads as i32) {
-                    Ok(e) => {
-                        mark("engine library load done");
-                        e
-                    }
-                    Err(e) => {
-                        mark("engine library load failed");
-                        let _ = tx.send(Ev::Failed(e.to_string()));
-                        ctx.request_repaint();
-                        return;
-                    }
-                    }
-                }
-                Backend::Unset | Backend::Off => {
-                    let _ = tx.send(Ev::Failed(self_explain(&backend)));
-                    ctx.request_repaint();
-                    return;
-                }
-            };
-            let mut first = true;
-            let result = engine.generate(&request, &mut |chunk| {
-                if first {
-                    first = false;
-                    mark("first token");
-                }
-                let _ = tx.send(Ev::Chunk(chunk.to_string()));
-                ctx.request_repaint();
-            });
-            match result {
-                Ok(stats) => {
-                    let first = if stats.first_token_ms > 0 { Some(stats.first_token_ms) } else { None };
-                    let _ = tx.send(Ev::Done(stats.tokens_per_second(), first));
-                }
-                Err(e) => {
-                    let _ = tx.send(Ev::Failed(e.to_string()));
-                }
-            }
-            ctx.request_repaint();
-        });
+        // The interface decides when to repaint; the worker only reports.
+        let _ = ctx;
+        if let Err(e) = self.run.start(engine::Request { backend, model: model_path, prompt }, mark) {
+            self.busy = false;
+            self.error = Some(e);
+        }
     }
 }
 
@@ -1085,16 +1017,16 @@ impl App {
             }
             Tab::Settings => {
                 let backend = match self.backend() {
-                    Backend::Linked => {
+                    engine::Backend::Linked => {
                         if zenvi_infer::DEFERRED {
                             "llama.cpp, loaded when a question is asked".to_string()
                         } else {
                             "llama.cpp, linked into the app".to_string()
                         }
                     }
-                    Backend::Cli(p) => format!("llama.cpp binary at {}", p.display()),
-                    Backend::Unset => "none in this build".to_string(),
-                    Backend::Off => "off".to_string(),
+                    engine::Backend::Cli(p) => format!("llama.cpp binary at {}", p.display()),
+                    engine::Backend::Unset => "none in this build".to_string(),
+                    engine::Backend::Off => "off".to_string(),
                 };
                 let mut on = self.engine_enabled;
                 if ui.checkbox(&mut on, "Use the local engine (experimental)").changed() {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.14 - the engine's life moves out of the interface
+- `apps/zenvi-app/src/engine.rs` now owns which backend runs, loading it, the first-token marker, the answer's speed, and every way it can fail. The interface asks for an answer and polls events.
+- The startup markers are passed into the worker as a function rather than reached through a global, so the module has no opinion about where they are written and a different interface gets the same markers.
+- The worker no longer asks the interface to repaint. That was the last piece of drawing knowledge in the engine path.
+- Third of the three boundary cycles, so the boundary is done: settings, downloads and the engine all sit outside the interface, each with its own tests. Three tests cover the engine's state machine with no model: a finished answer ends the run and reports once, a failure ends it and keeps its reason, and an engine that is off or missing says so in words.
+
 ## 0.9.13 - model downloads move out of the interface
 - `apps/zenvi-app/src/downloads.rs` now owns model downloads: the worker thread, the messages, the progress state and the checksum-checked download call. The interface asks for a model and polls for events; it keeps only the folder and the error message.
 - The download thread no longer asks the interface to repaint, because it does not know an interface exists. Keeping the frame coming while a download runs is the interface's job now, and it does it.

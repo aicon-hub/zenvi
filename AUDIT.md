@@ -1,5 +1,11 @@
 # Audit log
 
+## 2026-12-27 - the engine's life outside the interface
+- `engine.rs` owns the backend choice, loading, the first-token marker, the speed figure and the failures. The interface asks for an answer and polls events, so a different interface gets the same markers, the same speed figure and the same error text without copying any of it.
+- The startup markers are a function argument, not a global lookup, so the one diagnosis path on his phone keeps working whichever interface runs it.
+- Three tests cover the state machine with no model and no device: a finished answer ends the run and reports once, a failure ends it and keeps its reason, and an engine that is off or missing says so in words.
+- The worker no longer repaints the interface, so no drawing knowledge remains in the engine path. That also means a stalled repaint can no longer be mistaken for a stalled engine.
+
 ## 2026-12-27 - model downloads outside the interface
 - `downloads.rs` runs the worker thread and owns the progress state. The interface asks for a model and polls for events, so a different interface runs the same downloads without copying the thread or the checksum logic.
 - The pinned checksum is still enforced by the core's download function, not by the interface and not by this module, so moving the code did not move the check.
