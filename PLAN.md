@@ -24,6 +24,8 @@ Two of the six pieces are already ours and need no rewrite. The storage layer in
 
 His operating rules of 27 December, relayed and quoted as they came: run fully automatically, do not wait for plans or changes to be reviewed, make technical decisions here and record them in this document, build custom parts alongside the existing ones, replace one only when ours passes the same tests and is at least as good in the benchmarks, merge to `main` when the build, the tests and the security audit all pass, and revert anything that breaks.
 
+The sequence in §0b is his, and the hourly routine follows it: ship first, then voice, then the four differentiators, then the browser agent, then our own components in the background.
+
 What that means for the six pieces in §0b: none of them is a rewrite in place. Each starts as a new module beside what is there now, with the tests that piece must pass and a benchmark that already exists, and the swap happens in one commit only when the new module wins. The old component stays until then, which also means the phone keeps working while a replacement is being built.
 
 Five things stay his: public release, making the repository public, spending money, deleting data or history, and new accounts or secrets. They are in `STATUS.md` in his words.
@@ -37,7 +39,7 @@ Direct dependencies, read from the four `Cargo.toml` files and the build scripts
 | `eframe` 0.32 (brings `egui`, `epaint`, `glow`, `winit`) | The window, the widget tree, text layout and the GPU draw calls | `apps/zenvi-app` | Replace. He named egui. This is the UI piece in §0b. |
 | `winit` 0.30 | The Android and desktop window and input loop | `apps/zenvi-app`, Android target | Keep, as the operating system surface (decided 27 December). A window is the OS API. |
 | `glow` 0.16 | Bindings to the system's OpenGL | through `eframe` | Keep, as the operating system surface (decided 27 December). A GL context is the OS API. |
-| `ureq` 2.12 | The HTTP client that fetches model files | `zenvi-core` | Replace (decided 27 December). An HTTP client is not on the exception list. 5 to 10 cycles over the allowed TLS library. |
+| `ureq` 2.12 | The HTTP client that fetches model files | `zenvi-core` | Keep (his ruling, 27 December). A hand-written HTTP client would add security risk for no benefit a user can see. |
 | `rustls` 0.23 and `ring` 0.17 | TLS | through `ureq` | Allowed exception: TLS. |
 | `aes-gcm` 0.10 | Encrypts the local store | `zenvi-core` | Allowed exception: cryptography. |
 | `sha2` 0.10 | Checksums for downloads and the store | `zenvi-core` | Allowed exception: cryptography. |
@@ -49,28 +51,34 @@ Direct dependencies, read from the four `Cargo.toml` files and the build scripts
 | Android NDK r27c, `libc++_shared.so`, SDK build tools 35.0.0, JDK 17 | Compile, package, align and sign the APK | build scripts | Toolchain. |
 | Playwright | Named in §10 as the browser driver | not in the tree | Nothing to replace. The browser work so far drives the cloud browser directly. |
 
-The three open questions in the first draft of this table were settled on 27 December under the operating rules in §0d: `ureq` is replaced, `png` stays a build-time tool, and `winit` and `glow` stay as the operating system surface. Each carries the ruling in the table above. He can override any of them.
+The three open questions in the first draft of this table were settled on 27 December under the operating rules in §0d: `png` stays a build-time tool, `winit` and `glow` stay as the operating system surface, and `ureq` stays because replacing it would add security risk for no visible benefit. Each carries the ruling in the table above.
 
-## 0b. The six pieces: order, cost, and what breaks while each is half done
+## 0b. The sequence, and what each step costs
 
-A cycle here means one small complete change with tests and a benchmark, which at the current cadence is about one working hour and eight to ten a day. Cycles are the honest unit: this is one person's time, not a team's.
+His sequence, 27 December, which replaces the replacement-first order in the first draft of this section. What ships comes first; our own components come last, one at a time, in the background.
 
-| Order | Piece | State today | Work | Cycles | What breaks while it is half done |
-| --- | --- | --- | --- | --- | --- |
-| 1 | Storage layer | Ours, on allowed crypto; the dependency rule is now enforced by `scripts/dependency-audit.sh` against `dependency-allowlist.txt` | Done 27 December | 0 left | Nothing. |
-| 2 | Orchestration | Ours, no framework | Write down what it is so it can be checked, add a test that the tool loop has no outside dependency | 1 to 2 | Nothing. |
-| 3 | Browser agent | Not built; nothing to replace | Our own Chrome DevTools Protocol client over the same cloud browser: session, navigate, DOM snapshot, click, type, screenshot, plus the allow-list and the confirmation before anything irreversible | 15 to 30 | The skill cannot click while it is half built, which is the state where a browser agent is most dangerous, so it stays disabled in the app until the allow-list and the confirmation exist. |
-| 4 | Inference engine | llama.cpp, loaded at first use | GGUF parsing 2 to 3; tokeniser 4 to 6; Q8_0, Q4_K and Q6_K weights 12 to 20; the forward pass with grouped-query attention, RoPE, RMSNorm, SwiGLU and the KV cache 10 to 16; samplers 2 to 3; ARM kernels for NEON, dot-product and int8-matrix, per core class, 30 to 60 | 60 to 110 | Nothing can answer on his phone until a whole path works, so llama.cpp stays in place and the new engine runs behind a fixed question set until it passes. Replacing the engine removes llama.cpp as a suspect for the crash that keeps engine builds from opening on his phone. That is not the same as fixing it: the crash has never been diagnosed, and a new engine would be a new suspect until it runs there. |
-| 5 | Voice pipeline | Not built | The model runtime for the voice models, then capture, playback, barge-in and the Malayalam test | 60 to 120, and it needs 4 first | No voice at all, and the Malayalam voice test that S2 requires cannot run. |
-| 6 | UI | egui | Window and surface glue, layout, widgets, text layout, input and input methods, accessibility, then the five screens again | 40 to 80 to reach what exists today, more for right-to-left and input methods | The app cannot be installed at all while it is half done, and every visual change stops. This is why it is last and not first. |
+| Step | What it delivers | State today | Estimate |
+| --- | --- | --- | --- |
+| 1 | A working APK: chat, onboarding and a local model, on llama.cpp | The app builds, installs and opens. Chat, models and settings exist. No onboarding, and no engine build has yet run on his phone. | 25 cycles, range 18 to 32. Broken down in `STATUS.md`. |
+| 2 | Voice, using existing components | Not started | 15 to 25 |
+| 3 | The four things that make Zenvi different: router, teach once, the Green Ledger, device mesh | Not started | 40 to 70 |
+| 4 | The browser agent | Not started | 15 to 30 |
+| 5 | Our own components, one at a time, in the background | Two of the six are already ours: storage and orchestration | Engine 60 to 110, voice 60 to 120, browser agent 15 to 30, UI 40 to 80 |
 
-Why this order. The first two close two of the six in a day. The browser agent is self-contained and carries no quality risk, so it is the cheapest real replacement. The engine goes before the voice because the voice rides on it, and before the UI because it is the piece that can still change what runs on his phone soonest: a new engine takes llama.cpp out of the picture as a suspect for the crash, even though it does not diagnose it. The UI is last because it is the one piece that stops everything else while it runs, and because an interface is cheaper to rebuild around a working engine than an engine around a moving interface.
+Two conditions on step 5, from his direction of 27 December:
 
-The other order is defensible: UI first would make the phone look right sooner, and would leave the app unable to answer anything for months.
+- The engine and the voice pipeline are replaced only when ours matches the existing one in both speed and quality, measured on his phone rather than argued from a benchmark here. Until that measurement exists, the existing component stays in the shipped build.
+- The UI is ours from the start, but it does not gate the first APK. That build ships on an existing interface, and the one it ships on has to handle Malayalam, Arabic and the Android keyboard properly: right-to-left layout, complex script shaping, and input-method insets, tested on a phone. Ours replaces it only when it passes the same tests.
+
+For the UI to be replaceable at all, the app's logic has to sit behind a boundary the interface talks to, rather than inside the widgets. That boundary is 3 cycles of work and it is in the count for step 1, because moving it later means writing the onboarding screen twice.
+
+The estimates above are estimates, not commitments. They are in cycles because that is the unit the hourly routine works in: one cycle is one run of the routine, one small complete change, gated and merged. A cycle is not a fixed number of hours, and the count that matters, the one for step 1, is kept current in `STATUS.md`.
+
+Why the engine stays first rather than being replaced first: nothing installable works without an engine that runs, and llama.cpp is the only engine that has ever answered a question. Writing ours is the most expensive piece in the list and the one with the most to lose, which is why it is last and conditional.
 
 ## 0c. Where replacing would make the app measurably worse
 
-Three, with the numbers that exist today.
+Three, with the numbers that exist today. They are the reason for the two conditions in §0b rather than an argument against ever replacing anything: each one is a number that a replacement has to beat on his phone before the existing component is taken out.
 
 **1. Engine speed on his phone.** llama.cpp is hand-tuned per ARM core. Measured here on the same code: a build with native tuning ran at 39.0 pieces per second at one thread, and a generic build of the same source at 3.0 pieces per second. That 13 times difference is kernels, not architecture. On the Android side the shipped backends carry 1147 dot-product instructions in the armv8.2 build, 1147 plus 260 int8-matrix instructions in armv8.6, and none in armv8.0. An engine written from scratch starts at the generic end of that range. On a 6 GB Redmi with a 0.5B Q4 model it is the difference between an answer appearing as it is written and a wait long enough to stop using it. 60 to 110 cycles buys a working engine; matching llama.cpp's kernels is a further stretch with no estimate I can defend, and it may not happen at all on one person's time.
 

@@ -106,6 +106,27 @@ The workflow file is kept at `/workspace/zenvi-pending/checks.yml`, ready to dro
 
 - Themes exist: Amber, Jade, Iris, Rose, saved beside the engine switch and applied to the navigation and the state chip. The rest of the appearance screen in the renders (accent slider, reduce motion, large text, high contrast, language chips) is not built.
 
+## Cycles until the first installable APK
+
+**25 cycles. Range 18 to 32.** Counted on 27 December, after 0.9.6.
+
+A cycle is one run of the hourly routine: one small complete change, with the build, the tests and the security audit passing, merged. It is not a fixed number of hours, and a cycle that turns out to be a diagnosis rather than a change still counts.
+
+What the 25 is made of:
+
+| Work | Cycles | Note |
+| --- | --- | --- |
+| The engine answering on his phone | 3 to 8 | The only item with real uncertainty. 0.9.2 loads the engine at first use and has not been reported on. If it fails, this is a diagnosis, not a change, and the top of the range is where it lands. |
+| A boundary between the app's logic and the interface | 3 | Needed before the interface can ever be swapped, and cheaper now than after onboarding is written twice. |
+| Onboarding: language, name, country, currency, mode | 5 | Five screens' worth of state and strings, plus the first-run test that it can be done in one pass. |
+| Choosing and downloading a model on the phone | 4 | The catalogue, the checksums and the request log exist. This is the flow around them, including "does not fit this device". |
+| Chat streaming, verified on the phone | 3 | Streaming and the speed readout exist. Unverified on a device. |
+| English and Malayalam strings, and a layout that survives both | 4 | The core has i18n. The interface has none of its own strings yet. |
+| The Android keyboard and insets | 3 | The riskiest interface item. If the current interface cannot hold the keyboard open over the chat box, this is where a decision is forced. |
+| Packaging, signing, reinstall over an older build, first-run polish | 3 | The build and signing work. This is the check that an upgrade keeps his settings and data. |
+
+This number comes down as cycles complete. It is corrected in the same cycle that changes it, not left to drift.
+
 ## Ask before doing these five things
 
 His words, 27 December 2026: "Still ask me before: public release, making the repo public, spending money, deleting data or history, or using new accounts or secrets."
