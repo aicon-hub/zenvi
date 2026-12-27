@@ -100,6 +100,9 @@ The workflow file is kept at `/workspace/zenvi-pending/checks.yml`, ready to dro
 - Not verified: 0.9.2 has never run on a phone. The deferred load, the probe and the appearance settings are all unrun.
 
 ## Appearance
+- Text size: Small, Default, Large, Extra large, saved and applied at startup. Unrun on a phone.
+- Fixed: the settings file used to be rewritten from one value at a time, so changing the engine switch dropped the saved theme. One writer now keeps every other line.
+
 - Themes exist: Amber, Jade, Iris, Rose, saved beside the engine switch and applied to the navigation and the state chip. The rest of the appearance screen in the renders (accent slider, reduce motion, large text, high contrast, language chips) is not built.
 
 ## Next

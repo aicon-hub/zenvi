@@ -186,6 +186,110 @@ fn read_engine_setting(path: &std::path::Path) -> Option<bool> {
     None
 }
 
+/// How large text is drawn. The layout keeps its spacing and the glyphs grow,
+/// so a larger size does not push controls off the screen.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum TextSize {
+    Small,
+    Default,
+    Large,
+    Extra,
+}
+
+impl TextSize {
+    const ALL: [TextSize; 4] = [TextSize::Small, TextSize::Default, TextSize::Large, TextSize::Extra];
+
+    fn name(self) -> &'static str {
+        match self {
+            TextSize::Small => "Small",
+            TextSize::Default => "Default",
+            TextSize::Large => "Large",
+            TextSize::Extra => "Extra large",
+        }
+    }
+
+    fn key(self) -> &'static str {
+        match self {
+            TextSize::Small => "small",
+            TextSize::Default => "default",
+            TextSize::Large => "large",
+            TextSize::Extra => "extra",
+        }
+    }
+
+    fn from_key(key: &str) -> Option<TextSize> {
+        TextSize::ALL.into_iter().find(|t| t.key() == key.trim())
+    }
+
+    /// The factor every text size is multiplied by. 1.0 is egui's own sizes.
+    fn scale(self) -> f32 {
+        match self {
+            TextSize::Small => 0.9,
+            TextSize::Default => 1.0,
+            TextSize::Large => 1.15,
+            TextSize::Extra => 1.3,
+        }
+    }
+}
+
+/// The sizes egui started with, so a change sets absolute sizes instead of
+/// multiplying whatever the last change left behind.
+fn base_text_sizes(ctx: &egui::Context) -> Vec<(egui::TextStyle, f32)> {
+    use std::sync::OnceLock;
+    static BASE: OnceLock<Vec<(egui::TextStyle, f32)>> = OnceLock::new();
+    BASE.get_or_init(|| {
+        ctx.style()
+            .text_styles
+            .iter()
+            .map(|(k, v)| (k.clone(), v.size))
+            .collect()
+    })
+    .clone()
+}
+
+/// Applies the chosen size to every named text style.
+fn apply_text_size(ctx: &egui::Context, size: TextSize) {
+    let scale = size.scale();
+    let base = base_text_sizes(ctx);
+    ctx.style_mut(|style| {
+        for (kind, original) in &base {
+            if let Some(font) = style.text_styles.get_mut(kind) {
+                font.size = (original * scale).max(8.0);
+            }
+        }
+    });
+}
+
+/// Reads one value from the settings file. Every setting lives on its own line
+/// as `key=value`, so writing one never has to know about the others.
+fn read_setting(path: &std::path::Path, key: &str) -> Option<String> {
+    let text = std::fs::read_to_string(path).ok()?;
+    let prefix = format!("{key}=");
+    text.lines()
+        .find_map(|l| l.strip_prefix(prefix.as_str()))
+        .map(|v| v.trim().to_string())
+}
+
+/// Writes one value and keeps every other line exactly as it was. The old
+/// writers rebuilt the file from the one setting they knew, which lost the
+/// others as soon as there were two.
+fn update_setting(path: &std::path::Path, key: &str, value: &str) -> std::io::Result<()> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    let existing = std::fs::read_to_string(path).unwrap_or_default();
+    let prefix = format!("{key}=");
+    let mut lines: Vec<String> = existing
+        .lines()
+        .filter(|l| !l.starts_with(prefix.as_str()))
+        .map(|l| l.to_string())
+        .collect();
+    lines.push(format!("{key}={value}"));
+    let mut text = lines.join("\n");
+    text.push('\n');
+    std::fs::write(path, text)
+}
+
 /// Reads the saved theme, or Amber when nothing is saved or the line is not one
 /// of ours.
 fn read_theme_setting(path: &std::path::Path) -> Option<Theme> {
@@ -197,24 +301,13 @@ fn read_theme_setting(path: &std::path::Path) -> Option<Theme> {
 
 /// Writes the theme beside the engine switch, keeping the other line.
 fn write_theme_setting(path: &std::path::Path, theme: Theme) -> std::io::Result<()> {
-    let existing = std::fs::read_to_string(path).unwrap_or_default();
-    let engine = existing
-        .lines()
-        .find(|l| l.starts_with("engine_enabled="))
-        .unwrap_or("engine_enabled=0");
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
-    std::fs::write(path, format!("{engine}\ntheme={}\n", theme.key()))
+    update_setting(path, "theme", theme.key())
 }
 
 /// Writes it back. A failure is logged by the caller and the app keeps working
 /// for this session, which is better than refusing the change.
 fn write_engine_setting(path: &std::path::Path, on: bool) -> std::io::Result<()> {
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
-    std::fs::write(path, format!("engine_enabled={}\n", if on { 1 } else { 0 }))
+    update_setting(path, "engine_enabled", if on { "1" } else { "0" })
 }
 
 /// Memory the device can give to a model, read from the kernel rather than
@@ -365,6 +458,10 @@ struct App {
     /// Where the saved setting lives, so the switch survives the process.
     settings_path: Option<PathBuf>,
     theme: Theme,
+    text_size: TextSize,
+    /// The size already applied to the context, so the styles are set once per
+    /// change instead of on every frame.
+    applied_text_size: TextSize,
     /// Answers produced on this device since the app started. The home screen
     /// counts these rather than claiming a number it cannot back up.
     local_answers: u32,
@@ -453,6 +550,13 @@ impl App {
                 .map(|d| d.join("settings.txt"))
                 .and_then(|p| read_theme_setting(&p))
                 .unwrap_or(Theme::Amber),
+            text_size: log_dir
+                .as_ref()
+                .map(|d| d.join("settings.txt"))
+                .and_then(|p| read_setting(&p, "text"))
+                .and_then(|v| TextSize::from_key(&v))
+                .unwrap_or(TextSize::Default),
+            applied_text_size: TextSize::Default,
             settings_path: log_dir.as_ref().map(|d| d.join("settings.txt")),
             local_answers: 0,
             model_path,
@@ -696,6 +800,10 @@ impl App {
 
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        if self.text_size != self.applied_text_size {
+            apply_text_size(ctx, self.text_size);
+            self.applied_text_size = self.text_size;
+        }
         self.drain();
         if let Some(question) = self.demo_ask.take() {
             self.input = question;
@@ -1038,6 +1146,24 @@ impl eframe::App for App {
                         }
                     }
                 });
+                ui.add_space(4.0);
+                ui.label("Text size");
+                ui.horizontal(|ui| {
+                    for size in TextSize::ALL {
+                        let selected = self.text_size == size;
+                        if ui.selectable_label(selected, size.name()).clicked() && !selected {
+                            self.text_size = size;
+                            if let Some(path) = &self.settings_path {
+                                if let Err(e) = update_setting(path, "text", size.key()) {
+                                    self.error = Some(format!("The text size could not be saved: {e}"));
+                                }
+                            }
+                            if let Some(d) = &self.diag {
+                                d.log(&format!("text size set to {}", size.key()));
+                            }
+                        }
+                    }
+                });
                 if ui.button("Diagnostics and request log").clicked() {
                     self.tab = Tab::Diagnostics;
                 }
@@ -1255,5 +1381,61 @@ mod settings_tests {
         let path = temp("other");
         std::fs::write(&path, "something_else=1\n").unwrap();
         assert_eq!(read_engine_setting(&path), None);
+    }
+
+    #[test]
+    fn writing_one_setting_keeps_the_others() {
+        // Three settings now share one file, and each is written by a
+        // different control. Losing one while writing another is the failure
+        // that would be noticed weeks later.
+        let path = temp("keep");
+        write_engine_setting(&path, true).unwrap();
+        write_theme_setting(&path, Theme::Jade).unwrap();
+        update_setting(&path, "text", TextSize::Large.key()).unwrap();
+        assert_eq!(read_engine_setting(&path), Some(true));
+        assert_eq!(read_theme_setting(&path), Some(Theme::Jade));
+        assert_eq!(read_setting(&path, "text").as_deref(), Some("large"));
+        write_engine_setting(&path, false).unwrap();
+        assert_eq!(read_theme_setting(&path), Some(Theme::Jade));
+        assert_eq!(read_setting(&path, "text").as_deref(), Some("large"));
+    }
+
+    #[test]
+    fn a_setting_is_replaced_rather_than_repeated() {
+        let path = temp("replace");
+        update_setting(&path, "text", "large").unwrap();
+        update_setting(&path, "text", "small").unwrap();
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert_eq!(text.matches("text=").count(), 1);
+        assert_eq!(read_setting(&path, "text").as_deref(), Some("small"));
+    }
+
+    #[test]
+    fn a_larger_size_grows_the_text_and_going_back_restores_it() {
+        // The real path, on a real egui context: sizes are set absolutely from
+        // the originals, so choosing Large and then Default must return to the
+        // starting size rather than to something smaller.
+        let ctx = egui::Context::default();
+        let before = ctx.style().text_styles.get(&egui::TextStyle::Body).unwrap().size;
+        apply_text_size(&ctx, TextSize::Extra);
+        let bigger = ctx.style().text_styles.get(&egui::TextStyle::Body).unwrap().size;
+        assert!(bigger > before, "extra large must be larger than the default");
+        apply_text_size(&ctx, TextSize::Large);
+        let large = ctx.style().text_styles.get(&egui::TextStyle::Body).unwrap().size;
+        assert!(large < bigger && large > before);
+        apply_text_size(&ctx, TextSize::Default);
+        let back = ctx.style().text_styles.get(&egui::TextStyle::Body).unwrap().size;
+        assert!((back - before).abs() < 0.01, "returning to Default restores the size");
+    }
+
+    #[test]
+    fn every_text_size_round_trips() {
+        for size in TextSize::ALL {
+            assert_eq!(TextSize::from_key(size.key()), Some(size));
+        }
+        assert_eq!(TextSize::from_key("enormous"), None);
+        assert!(TextSize::Small.scale() < TextSize::Default.scale());
+        assert!(TextSize::Default.scale() < TextSize::Large.scale());
+        assert!(TextSize::Large.scale() < TextSize::Extra.scale());
     }
 }

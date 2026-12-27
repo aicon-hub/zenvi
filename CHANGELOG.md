@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.3 - text size, and settings that stop overwriting each other
+- Four text sizes: Small, Default, Large, Extra large, saved beside the engine switch and the theme and applied to every text style at startup.
+- The sizes are set from egui's own originals each time, so choosing Large and then Default returns to the starting size instead of shrinking below it.
+- Fixed a bug this change would have made worse: each setting used to rewrite the whole settings file from the one value it knew, so toggling the engine threw the theme away. One writer now replaces a single line and leaves every other line alone, and a test writes all three settings and reads them back.
+- Not verified on a phone: the size picker has not been seen running on a device.
+
 ## 0.9.2 - the app opens whether or not the engine can load
 - On Android the engine libraries are no longer linked into the app. They are loaded at first use, so llama.cpp's static initialisers run inside a call the app has already marked instead of at process start before any of our code. A fault in the engine now means the app opens and says what went wrong, instead of the app not opening at all.
 - `libzenvi_app.so` no longer needs `libllama.so`, `libggml.so` or `libggml-base.so`; it needs only the log, C++ runtime and Android libraries, the same set the reader build had.

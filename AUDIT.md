@@ -1,5 +1,10 @@
 # Audit log
 
+## 2026-12-27 - settings file and text size
+- One writer replaces a single `key=value` line and keeps every other line. Before this, three controls shared a file that each of them rebuilt from scratch, so using one silently discarded the others; the engine switch really did drop the theme. Tested by writing all three settings and reading all three back after each write.
+- Text sizes are absolute multiples of egui's own starting sizes, held once per process, so repeated changes cannot compound into unreadably large or small text. Tested on a real egui context: Extra large is larger than the default, and returning to Default restores the starting size.
+- No new network, file or permission surface.
+
 ## 2026-12-27 - the engine no longer loads with the app
 - The app's library no longer depends on the engine's libraries. Checked in the built APK: `libzenvi_app.so` needs `liblog.so`, `libc++_shared.so` and `libandroid.so` only, and its init array has 3 entries instead of 11.
 - Every engine function the shim calls is resolved once, with `RTLD_NOW`, so a missing symbol fails at the marked load rather than at a later call with no marker near it. A failed load returns the loader's own message to the app.
