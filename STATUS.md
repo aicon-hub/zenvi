@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-27, 13:57.
+Updated 2026-12-27, 14:52.
 
 ## Done
 - The engine switch is saved to `settings.txt` and read back at startup, so it is a real setting rather than a session flag.
@@ -134,7 +134,7 @@ What the 25 is made of:
 | --- | --- | --- |
 | The engine answering on his phone | 3 to 8 | The only item with real uncertainty. 0.9.2 loads the engine at first use and has not been reported on. If it fails, this is a diagnosis, not a change, and the top of the range is where it lands. |
 | A boundary between the app's logic and the interface | 0 | Done in three cycles: settings in `settings.rs`, downloads in `downloads.rs`, the engine in `engine.rs`, each plain Rust with its own tests. |
-| Onboarding: language, name, country, currency, mode | 5 | Five screens' worth of state and strings, plus the first-run test that it can be done in one pass. |
+| Onboarding: language, name, country, currency, mode | 4 | The logic is done in 0.9.15: the answers, the order, what counts as done, the cloud rule, the model-fit decision, and saving a half-finished run. One of the five cycles is spent. What remains is the five screens, which wait on the interface answer, and the strings across the shipped languages. |
 | Choosing and downloading a model on the phone | 4 | The catalogue, the checksums and the request log exist. This is the flow around them, including "does not fit this device". |
 | Chat streaming, verified on the phone | 3 | Streaming and the speed readout exist. Unverified on a device. |
 | English and Malayalam strings, and a layout that survives both | 4 | The core has i18n. The interface has none of its own strings yet. |

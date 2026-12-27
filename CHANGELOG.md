@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.15 - the first run's logic, with no screens yet
+- `crates/zenvi-core/src/onboarding.rs` holds the first run as plain Rust: the answers (language, name, country, currency, mode, model), the order they are asked in, what counts as done, and what is wrong with them when something is.
+- Nothing is pre-answered, including the language. A first run that starts with English already chosen asks the language question and then ignores the answer.
+- Cloud is never chosen without a key: the choice is refused with a reason rather than accepted and broken later. Cloud needs no model, so the model question is not asked in that mode.
+- The model-fit decision is `Fits`, `DoesNotFit` or `Unknown`, and an unreadable device gives `Unknown` rather than a no.
+- The answers are saved as they are given, one line each, so a half-finished first run survives the app closing, and a name typed with a line break cannot become a second setting.
+- Seven tests in the core and two in the app cover the order, a cleared answer being asked again, a refused cloud choice, a language this build does not have, country and currency checked by shape, and the round trip through the settings file.
+- Not built: the five screens. They wait on the interface answer.
+
 ## 0.9.14 - the engine's life moves out of the interface
 - `apps/zenvi-app/src/engine.rs` now owns which backend runs, loading it, the first-token marker, the answer's speed, and every way it can fail. The interface asks for an answer and polls events.
 - The startup markers are passed into the worker as a function rather than reached through a global, so the module has no opinion about where they are written and a different interface gets the same markers.

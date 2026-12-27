@@ -73,6 +73,39 @@ pub(crate) fn write_engine_setting(path: &Path, on: bool) -> std::io::Result<()>
 }
 
 
+/// Writes the first-run answers beside the other settings. Each one is its own
+/// line, so a half-finished first run is saved as far as it got rather than
+/// being lost when the app closes.
+pub(crate) fn save_onboarding(path: &Path, o: &zenvi_core::onboarding::Onboarding) -> std::io::Result<()> {
+    update_setting(path, "onb_language", &o.language)?;
+    update_setting(path, "onb_name", &one_line(&o.name))?;
+    update_setting(path, "onb_country", &o.country)?;
+    update_setting(path, "onb_currency", &o.currency)?;
+    update_setting(path, "onb_mode", o.mode.map(|m| m.key()).unwrap_or(""))?;
+    update_setting(path, "onb_model", o.model.as_deref().unwrap_or(""))?;
+    Ok(())
+}
+
+/// Reads the first-run answers back. Missing lines are unanswered questions,
+/// which is what a first run looks like.
+pub(crate) fn load_onboarding(path: &Path) -> zenvi_core::onboarding::Onboarding {
+    let mode = read_setting(path, "onb_mode").and_then(|v| zenvi_core::onboarding::Mode::from_key(&v));
+    zenvi_core::onboarding::Onboarding {
+        language: read_setting(path, "onb_language").unwrap_or_default(),
+        name: read_setting(path, "onb_name").unwrap_or_default(),
+        country: read_setting(path, "onb_country").unwrap_or_default(),
+        currency: read_setting(path, "onb_currency").unwrap_or_default(),
+        mode,
+        model: read_setting(path, "onb_model").filter(|m| !m.is_empty()),
+    }
+}
+
+/// The settings file is one line per value, so a value with a line break in it
+/// would be read back as two settings. A name is the one free-text answer.
+fn one_line(text: &str) -> String {
+    text.replace(['\n', '\r'], " ").trim().to_string()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -122,6 +155,40 @@ mod tests {
         write_engine_setting(&path, false).unwrap();
         assert_eq!(read_theme_setting(&path), Some(Theme::Jade));
         assert_eq!(read_setting(&path, "text").as_deref(), Some("large"));
+    }
+
+    #[test]
+    fn the_first_run_answers_round_trip_and_leave_the_other_settings_alone() {
+        use zenvi_core::onboarding::{Mode, Onboarding, Step};
+        let path = temp("onboarding");
+        write_theme_setting(&path, Theme::Rose).unwrap();
+        write_engine_setting(&path, true).unwrap();
+        let mut o = Onboarding::default();
+        o.language = "ml".to_string();
+        o.name = "Salman".to_string();
+        o.country = "IN".to_string();
+        o.currency = "INR".to_string();
+        o.mode = Some(Mode::Local);
+        o.model = Some("qwen05".to_string());
+        save_onboarding(&path, &o).unwrap();
+        assert_eq!(load_onboarding(&path), o);
+        assert_eq!(read_theme_setting(&path), Some(Theme::Rose), "the theme survives a first run");
+        assert_eq!(read_engine_setting(&path), Some(true), "the engine switch survives too");
+        // A name typed with a line break does not become a second setting.
+        o.name = "Salman\nK".to_string();
+        save_onboarding(&path, &o).unwrap();
+        let back = load_onboarding(&path);
+        assert_eq!(back.name, "Salman K");
+        assert_eq!(back.step(), Step::Done);
+    }
+
+    #[test]
+    fn an_empty_settings_file_is_an_unanswered_first_run() {
+        let path = temp("firstrun");
+        let o = load_onboarding(&path);
+        assert_eq!(o.language, "");
+        assert_eq!(o.mode, None);
+        assert_eq!(o.step(), zenvi_core::onboarding::Step::Language);
     }
 
     #[test]

@@ -1,5 +1,12 @@
 # Audit log
 
+## 2026-12-27 - first-run logic
+- The first run lives in `zenvi-core/src/onboarding.rs`, with no drawing, no file access and no device access. The interface asks it which question is next; it cannot skip one, because the order is computed from the answers rather than driven by the screen.
+- Cloud cannot be selected without a key. The refusal is a value the interface can show, not a panic and not a silent fallback to local, so the person is told why rather than finding out later.
+- A model fit is `Unknown` when the device's memory cannot be read. Nothing claims a model fits or does not fit on a guess.
+- Saving the first run writes one line per answer through the same settings writer as everything else, so a name with a line break cannot forge a second setting. Tested, along with the theme and engine lines surviving a first run.
+- No new file, network or permission surface. Nothing is uploaded; the answers stay in the app's own settings file.
+
 ## 2026-12-27 - the engine's life outside the interface
 - `engine.rs` owns the backend choice, loading, the first-token marker, the speed figure and the failures. The interface asks for an answer and polls events, so a different interface gets the same markers, the same speed figure and the same error text without copying any of it.
 - The startup markers are a function argument, not a global lookup, so the one diagnosis path on his phone keeps working whichever interface runs it.
