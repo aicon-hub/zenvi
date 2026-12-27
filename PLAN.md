@@ -20,6 +20,14 @@ This rule outranks every component choice made earlier in this document. Where �
 
 Two of the six pieces are already ours and need no rewrite. The storage layer in `zenvi-core` is written here, and the only outside pieces under it are `aes-gcm` and `sha2`, which are cryptography. The orchestration, meaning the tool loop, the router, the permission checks and the skills, is also written here and uses no framework.
 
+## 0d. How work is decided, merged and replaced
+
+His operating rules of 27 December, relayed and quoted as they came: run fully automatically, do not wait for plans or changes to be reviewed, make technical decisions here and record them in this document, build custom parts alongside the existing ones, replace one only when ours passes the same tests and is at least as good in the benchmarks, merge to `main` when the build, the tests and the security audit all pass, and revert anything that breaks.
+
+What that means for the six pieces in §0b: none of them is a rewrite in place. Each starts as a new module beside what is there now, with the tests that piece must pass and a benchmark that already exists, and the swap happens in one commit only when the new module wins. The old component stays until then, which also means the phone keeps working while a replacement is being built.
+
+Five things stay his: public release, making the repository public, spending money, deleting data or history, and new accounts or secrets. They are in `STATUS.md` in his words.
+
 ## 0a. Every external dependency, and what happens to it
 
 Direct dependencies, read from the four `Cargo.toml` files and the build scripts on 27 December 2026. Transitive crates are not listed one by one; where one of them matters (the TLS stack) it is named.
@@ -27,13 +35,13 @@ Direct dependencies, read from the four `Cargo.toml` files and the build scripts
 | Dependency | What it does | Where | Ruling under the standing rule |
 | --- | --- | --- | --- |
 | `eframe` 0.32 (brings `egui`, `epaint`, `glow`, `winit`) | The window, the widget tree, text layout and the GPU draw calls | `apps/zenvi-app` | Replace. He named egui. This is the UI piece in §0b. |
-| `winit` 0.30 | The Android and desktop window and input loop | `apps/zenvi-app`, Android target | Replace with the UI piece, or keep as a binding to OS windowing. His ruling needed. |
-| `glow` 0.16 | Bindings to the system's OpenGL | through `eframe` | Keep as an OS API surface, unless the UI piece writes its own GL or Vulkan calls. His ruling needed. |
-| `ureq` 2.12 | The HTTP client that fetches model files | `zenvi-core` | Replace. An HTTP client is not on his exception list. 5 to 10 cycles over the allowed TLS library, or he widens the exception. |
+| `winit` 0.30 | The Android and desktop window and input loop | `apps/zenvi-app`, Android target | Keep, as the operating system surface (decided 27 December). A window is the OS API. |
+| `glow` 0.16 | Bindings to the system's OpenGL | through `eframe` | Keep, as the operating system surface (decided 27 December). A GL context is the OS API. |
+| `ureq` 2.12 | The HTTP client that fetches model files | `zenvi-core` | Replace (decided 27 December). An HTTP client is not on the exception list. 5 to 10 cycles over the allowed TLS library. |
 | `rustls` 0.23 and `ring` 0.17 | TLS | through `ureq` | Allowed exception: TLS. |
 | `aes-gcm` 0.10 | Encrypts the local store | `zenvi-core` | Allowed exception: cryptography. |
 | `sha2` 0.10 | Checksums for downloads and the store | `zenvi-core` | Allowed exception: cryptography. |
-| `png` 0.18 | Writes the offscreen renders | `apps/zenvi-app`, host builds only | Test and development tool, never in the app. It is already in the tree through `eframe`. His ruling needed, or it stays a build-time tool. |
+| `png` 0.18 | Writes the offscreen renders | `apps/zenvi-app`, host builds only | Keep (decided 27 December). Build-time tool only, never in the app, and already in the tree through `eframe`. A hand-written encoder would buy nothing a user can see. |
 | `cc` 1 | Runs the C compiler for the llama.cpp shim | `zenvi-infer`, build only | Toolchain. |
 | `ab_glyph` 0.2 | Glyph outlines and rasterisation | through `epaint` | Part of the UI replacement. Shaping, if we need it, is the allowed Unicode exception. |
 | llama.cpp (C and C++, not a crate) | The inference engine, built from source and loaded at first use | `crates/zenvi-infer`, `scripts/build-llama-android.sh` | Replace. This is the engine piece in §0b. |
@@ -41,7 +49,7 @@ Direct dependencies, read from the four `Cargo.toml` files and the build scripts
 | Android NDK r27c, `libc++_shared.so`, SDK build tools 35.0.0, JDK 17 | Compile, package, align and sign the APK | build scripts | Toolchain. |
 | Playwright | Named in §10 as the browser driver | not in the tree | Nothing to replace. The browser work so far drives the cloud browser directly. |
 
-Three of these need a decision from him rather than from me: `ureq`, `png`, and whether `winit` and `glow` count as OS API surfaces or as components to replace. My own proposal is to replace `ureq`, keep `png` as a build-time tool, and keep `winit` and `glow` as the OS surface, because a window and a GL context are the operating system's own API and writing our own bindings would be a second copy of that API with no gain.
+The three open questions in the first draft of this table were settled on 27 December under the operating rules in §0d: `ureq` is replaced, `png` stays a build-time tool, and `winit` and `glow` stay as the operating system surface. Each carries the ruling in the table above. He can override any of them.
 
 ## 0b. The six pieces: order, cost, and what breaks while each is half done
 
@@ -52,11 +60,11 @@ A cycle here means one small complete change with tests and a benchmark, which a
 | 1 | Storage layer | Ours, on allowed crypto | Record the ruling, add an audit check that nothing else creeps into the store's path | 1 | Nothing. |
 | 2 | Orchestration | Ours, no framework | Write down what it is so it can be checked, add a test that the tool loop has no outside dependency | 1 to 2 | Nothing. |
 | 3 | Browser agent | Not built; nothing to replace | Our own Chrome DevTools Protocol client over the same cloud browser: session, navigate, DOM snapshot, click, type, screenshot, plus the allow-list and the confirmation before anything irreversible | 15 to 30 | The skill cannot click while it is half built, which is the state where a browser agent is most dangerous, so it stays disabled in the app until the allow-list and the confirmation exist. |
-| 4 | Inference engine | llama.cpp, loaded at first use | GGUF parsing 2 to 3; tokeniser 4 to 6; Q8_0, Q4_K and Q6_K weights 12 to 20; the forward pass with grouped-query attention, RoPE, RMSNorm, SwiGLU and the KV cache 10 to 16; samplers 2 to 3; ARM kernels for NEON, dot-product and int8-matrix, per core class, 30 to 60 | 60 to 110 | Nothing can answer on his phone until a whole path works, so llama.cpp stays in place and the new engine runs behind a fixed question set until it passes. Replacing the engine also removes the current crash, because there would be no llama.cpp to load. |
+| 4 | Inference engine | llama.cpp, loaded at first use | GGUF parsing 2 to 3; tokeniser 4 to 6; Q8_0, Q4_K and Q6_K weights 12 to 20; the forward pass with grouped-query attention, RoPE, RMSNorm, SwiGLU and the KV cache 10 to 16; samplers 2 to 3; ARM kernels for NEON, dot-product and int8-matrix, per core class, 30 to 60 | 60 to 110 | Nothing can answer on his phone until a whole path works, so llama.cpp stays in place and the new engine runs behind a fixed question set until it passes. Replacing the engine removes llama.cpp as a suspect for the crash that keeps engine builds from opening on his phone. That is not the same as fixing it: the crash has never been diagnosed, and a new engine would be a new suspect until it runs there. |
 | 5 | Voice pipeline | Not built | The model runtime for the voice models, then capture, playback, barge-in and the Malayalam test | 60 to 120, and it needs 4 first | No voice at all, and the Malayalam voice test that S2 requires cannot run. |
 | 6 | UI | egui | Window and surface glue, layout, widgets, text layout, input and input methods, accessibility, then the five screens again | 40 to 80 to reach what exists today, more for right-to-left and input methods | The app cannot be installed at all while it is half done, and every visual change stops. This is why it is last and not first. |
 
-Why this order. The first two close two of the six in a day. The browser agent is self-contained and carries no quality risk, so it is the cheapest real replacement. The engine goes before the voice because the voice rides on it, and before the UI because replacing it also removes the crash that is blocking his phone today. The UI is last because it is the one piece that stops everything else while it runs, and because an interface is cheaper to rebuild around a working engine than an engine around a moving interface.
+Why this order. The first two close two of the six in a day. The browser agent is self-contained and carries no quality risk, so it is the cheapest real replacement. The engine goes before the voice because the voice rides on it, and before the UI because it is the piece that can still change what runs on his phone soonest: a new engine takes llama.cpp out of the picture as a suspect for the crash, even though it does not diagnose it. The UI is last because it is the one piece that stops everything else while it runs, and because an interface is cheaper to rebuild around a working engine than an engine around a moving interface.
 
 The other order is defensible: UI first would make the phone look right sooner, and would leave the app unable to answer anything for months.
 

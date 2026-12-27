@@ -106,6 +106,12 @@ The workflow file is kept at `/workspace/zenvi-pending/checks.yml`, ready to dro
 
 - Themes exist: Amber, Jade, Iris, Rose, saved beside the engine switch and applied to the navigation and the state chip. The rest of the appearance screen in the renders (accent slider, reduce motion, large text, high contrast, language chips) is not built.
 
+## Ask before doing these five things
+
+His words, 27 December 2026: "Still ask me before: public release, making the repo public, spending money, deleting data or history, or using new accounts or secrets."
+
+Everything else is decided here and recorded in PLAN.md. These five go through the orchestrating agent to him. Handing him a build is also his, not mine.
+
 ## Standing rule: built by us
 - PLAN.md §0 now carries his rule of 27 December: apart from the AI models, every part of Zenvi is built for Zenvi, overriding llama.cpp, mistral.rs, egui, sherpa-onnx, Piper and Playwright. §0a lists every external dependency and its ruling, §0b gives the order and the cost in cycles, §0c names the three places where replacing makes the app worse.
 - Nothing has been replaced. No code was rewritten to carry the rule; only PLAN.md changed.
