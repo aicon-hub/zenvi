@@ -1,10 +1,10 @@
 [workspace]
 resolver = "2"
 members = ["crates/zenvi-core", "crates/zenvi-infer", "apps/zenvi-app"]
-exclude = ["spikes/iced-script"]
+exclude = ["spikes/iced-script", "spikes/android-views/rust"]
 
 [workspace.package]
-version = "0.9.6"
+version = "0.9.7"
 edition = "2021"
 license = "GPL-3.0-or-later"
 rust-version = "1.80"

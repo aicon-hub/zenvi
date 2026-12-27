@@ -1,5 +1,11 @@
 # Audit log
 
+## 2026-12-27 - interface test APK
+- Package `app.zenvi.views`, signed with the same key as Zenvi, `minSdk` 26, `targetSdk` 35, 16 KB aligned, one native library for arm64.
+- Checked in the built APK, not inferred: the JNI entry point `Java_app_zenvi_views_MainActivity_roundTrip` is in the dynamic symbol table (GLOBAL), the native library needs only `libm`, `libdl` and `libc`, and the manifest declares no permissions at all, so the app cannot reach the network or the filesystem.
+- The text bridge uses `GetStringChars` and `NewString` with UTF-16 and a strict `String::from_utf16` in Rust. A lossy conversion was deliberately not used, because it would turn a real fault into a silent substitution.
+- Not verified: it has never run on a phone. Nothing here proves the keyboard resizes the window, that Malayalam is shaped, or that the app installs on his device.
+
 ## 2026-12-27 - the dependency list is a gate
 - New check inside the security audit: the real dependency tree, from `cargo tree`, is compared against `dependency-allowlist.txt` in both directions. An unlisted crate fails the audit, and so does a listed crate that has gone, which keeps the file a record rather than a wish list.
 - The file was generated from the tree on the same day, 168 crates, each grouped under the direct dependency that pulls it in, so the reason for each is visible without a second lookup.

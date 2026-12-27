@@ -70,6 +70,8 @@ Two conditions on step 5, from his direction of 27 December:
 - The engine and the voice pipeline are replaced only when ours matches the existing one in both speed and quality, measured on his phone rather than argued from a benchmark here. Until that measurement exists, the existing component stays in the shipped build.
 - The UI is ours from the start, but it does not gate the first APK. That build ships on an existing interface, and the one it ships on has to handle Malayalam, Arabic and the Android keyboard properly: right-to-left layout, complex script shaping, and input-method insets, tested on a phone. Ours replaces it only when it passes the same tests.
 
+The interface question is being settled by a test he installs, not by argument: `spikes/android-views/` is a chat box built on plain Android views with the Rust core behind JNI, published as the prerelease `v0.9.7-interface-test`. If the keyboard resizes the window there and Malayalam and Arabic come back from the core identical, plain views are the interface and the UI piece below stops being the risk it was.
+
 For the UI to be replaceable at all, the app's logic has to sit behind a boundary the interface talks to, rather than inside the widgets. That boundary is 3 cycles of work and it is in the count for step 1, because moving it later means writing the onboarding screen twice.
 
 The estimates above are estimates, not commitments. They are in cycles because that is the unit the hourly routine works in: one cycle is one run of the routine, one small complete change, gated and merged. A cycle is not a fixed number of hours, and the count that matters, the one for step 1, is kept current in `STATUS.md`.

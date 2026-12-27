@@ -5,6 +5,9 @@ cd "$(dirname "$0")/.."
 export PATH="$HOME/.cargo/bin:$PATH"
 cargo test --workspace --all-targets "$@"
 
+echo "interface test app: the Rust core's text round trip"
+( cd spikes/android-views/rust && cargo test --quiet )
+
 echo "installer tests"
 ./install/test-install.sh
 

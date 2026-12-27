@@ -1,0 +1,13 @@
+[package]
+name = "zenvi-views"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+publish = false
+
+# A static library, not a cdylib: the NDK's own clang does the final link with
+# the JNI entry points, so the symbol Java looks for is exported by a plain
+# link rather than by fighting the version script a Rust cdylib generates.
+[lib]
+name = "zenvi_views"
+crate-type = ["staticlib"]

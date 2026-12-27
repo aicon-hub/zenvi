@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.7 - an interface test he can install
+- New test app in `spikes/android-views/`: a chat box and nothing else, plain Android views with no AndroidX and nothing from Google beyond the OS, with our Rust core behind JNI. Its own package, `app.zenvi.views`, so it installs beside Zenvi and touches nothing Zenvi has saved. No model, no account, no network, and no permissions at all.
+- The screen answers the three questions by itself: whether the window resized when the keyboard opened, whether what he typed came back identical from the core with the character counts shown, and whether Malayalam and Arabic are shaped and ordered by the platform. The Malayalam and Arabic lines shown are what the core returned, not text stored in the app.
+- The Rust side converts UTF-16 to a string and back without a lossy conversion, because a lossy one would hide exactly the fault the test is for. Four tests cover Malayalam, Arabic, a word with combining marks and a joiner, and a buffer too small.
+- The JNI entry points are C, linked with the Rust static library by the NDK's own clang. A Rust `cdylib` hides symbols it did not export itself, so the first build produced a library Java could not call; the fix is in `build.sh` and the exported symbol is checked in the built library.
+- Published as the prerelease `v0.9.7-interface-test`. Never run on a phone.
+
 ## 0.9.6 - the dependency rule is enforced, not remembered
 - `dependency-allowlist.txt` lists every one of the 168 crates in the build, grouped by the direct dependency that pulls each one in, with the reason it is there.
 - `scripts/dependency-audit.sh` compares that file against the real tree in both directions and runs inside `scripts/security-audit.sh`. A crate in the tree and not in the file fails, so a dependency cannot arrive quietly. A crate in the file and no longer in the tree also fails, so the list cannot rot.

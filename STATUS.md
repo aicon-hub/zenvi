@@ -106,9 +106,17 @@ The workflow file is kept at `/workspace/zenvi-pending/checks.yml`, ready to dro
 
 - Themes exist: Amber, Jade, Iris, Rose, saved beside the engine switch and applied to the navigation and the state chip. The rest of the appearance screen in the renders (accent slider, reduce motion, large text, high contrast, language chips) is not built.
 
+## Interface test, out and waiting on his phone
+- `v0.9.7-interface-test`, one APK: https://github.com/aicon-hub/zenvi/releases/download/v0.9.7-interface-test/Zenvi-views-test-0.1.0.apk
+- A chat box and nothing else. Plain Android views, no AndroidX, no Google services, our Rust core behind JNI. Own package, so it installs beside Zenvi.
+- It decides the interface question: if the keyboard resizes the window and text round trips identically for Malayalam and Arabic, plain views are the interface and the UI piece in PLAN.md §0b is settled. If it fails, the failure is on the screen rather than in a description.
+- Not run on any phone. Built, signed, and checked from here only as far as a library and an APK can be.
+
 ## Cycles until the first installable APK
 
-**25 cycles. Range 18 to 32.** Counted on 27 December, after 0.9.6.
+**28 cycles. Range 28 to 33.** Counted on 27 December, after 0.9.6, and corrected the same day: the first version said 25 and a range of 18 to 32, which was wrong arithmetic. The seven items below that do not involve the engine add to 25 on their own, and the engine adds 3 to 8 on top.
+
+The arithmetic, so it can be checked rather than taken on trust: 3 + 5 + 4 + 3 + 4 + 3 + 3 = 25 without the engine, and 25 + 3 = 28 at the bottom of the engine range, 25 + 8 = 33 at the top. A number that only ever falls would not be worth watching; this one goes up when the facts change, and this paragraph stays so the next reader can see it did.
 
 A cycle is one run of the hourly routine: one small complete change, with the build, the tests and the security audit passing, merged. It is not a fixed number of hours, and a cycle that turns out to be a diagnosis rather than a change still counts.
 
