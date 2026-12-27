@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-27, 17:55.
+Updated 2026-12-27, 18:50. Every line below was checked against the tree and the releases on this date; the seven contradictions an independent review found in the previous version are corrected, and where a claim rests on inference it now says so.
 
 ## Done
 - The engine switch is saved to `settings.txt` and read back at startup, so it is a real setting rather than a session flag.
@@ -12,7 +12,8 @@ Updated 2026-12-27, 17:55.
 - Linux desktop: same core, same UI, runs and answers here.
 
 ## Failed
-- **His own result, 27 December 09:49, from the `v0.8.0-diagnosis` prerelease: "A is not opening but b is opening".** A is the build with llama.cpp inside it, B is the same app with the engine left out. So the engine build does not open on his phone and the build without it does. This is the most useful fact in the project: the shell works, the engine does not, and the failure happens before the app writes its first marker, which is why A left nothing behind to read. Everything since then has been built around that sentence.
+- **His own result, 27 December 09:49, from the `v0.8.0-diagnosis` prerelease: "A is not opening but b is opening".** A is the build with llama.cpp inside it, B is the same app with the engine left out. So the engine build does not open on his phone and the build without it does. That is the fact. Everything since has been built around it.
+- **Inferred, not read:** that A dies before its first marker is written. B's Diagnostics line was never sent, so nobody has read which step the previous run ended at, and the section below lists three possible readings. The reason the inference is taken seriously is that eight of A's eleven static initialisers were llama.cpp's own and ran at process start, before any app code could mark anything. The dlopen rewrite in 0.9.2 rests on it, which is exactly why it is labelled an inference here rather than a fact.
 - Android 0.4.0 and 0.5.0 closed at launch on his phone. 0.6.0 and 0.6.1, built without the engine, open. That shows the shell works without the engine; it does not show the engine is the cause, because the engine is mapped at process start whether or not the app asks for it. **Cause unknown.**
 
 ## Reading the startup marker
@@ -20,8 +21,9 @@ Updated 2026-12-27, 17:55.
 - If it shows "process start" or "window", the engine loaded and something later killed it.
 - If it shows "previous run: nothing recorded", the process died before the app's own code ran. Before the first marker, only three things execute: the Android linker loading the app library and its dependencies, the C++ static initialisers of llama.cpp and ggml, and `ANativeActivity_onCreate` before it reaches `android_main`. That narrows the fault to the library or its constructors, not to anything the app does afterwards.
 
-## Ready for the next diagnosis step
+## The C++ probe, superseded
 - 0.8.1 is the C++ probe: it links the C++ runtime and nothing else, and marks "cxx probe begin" and "cxx probe done" around the call. It splits a library-load failure into the runtime and the engine.
+- It was never sent. 0.9.2 makes it redundant: the engine is no longer linked into the app, so the app opens the way the reader build opens, and the "Probe the engine" button marks the load from the inside. The file is kept, not pending.
 
 ## What a user can do today
 Plain words, no version numbers. This describes the screens that exist, not the ones in the renders.
@@ -29,7 +31,7 @@ Plain words, no version numbers. This describes the screens that exist, not the 
 - Open the app on an Android phone and it shows a home screen: the word "zenvi" with a state chip reading "No model", a greeting, one box to type in, a line saying voice, PDF reading and the Green Ledger are not built, and five tabs.
 - Go to You, then Diagnostics, to read what the last startup did, whether the previous run finished, and every network request the app has made.
 - Go to You to download a model: it verifies the file against a pinned checksum and keeps it only if it matches.
-- Turn the engine switch on in You and ask a question. On a desktop that works and answers. **On a phone it has never worked:** every build that carried the engine closed itself at startup. The most recent engine build sent to his phone was the 0.8.0 file at 01:14, and it has not been reported on.
+- Turn the engine switch on in You and ask a question. On a desktop that works and answers. **On a phone it has never worked:** every build that carried the engine has closed itself at startup. His report at 09:49 on 27 December was that the 0.8.0 engine build does not open while the build without the engine does. The build that loads the engine at first use instead of linking it, 0.9.2, has not been reported on.
 - Not there at all: voice, reading a PDF, the Green Ledger screen, memory, tasks, any cloud model, and the appearance settings in the renders.
 
 The renders sent at 18:15 on 26 December were never answered, so nothing in this file or the repository should be read as approved design. They are a proposal.
@@ -50,7 +52,7 @@ Turning on dot-product or i8mm for the whole library would crash on any phone wi
 ## Where each platform stands
 | Platform | Built | Run | What is missing |
 | --- | --- | --- | --- |
-| Android arm64 | yes, APKs 0.8.0 (engine) and 0.8.1 (C++ probe) | The app opens on his phone with no engine linked. No build with the engine has ever run there. | The engine, which is the open diagnosis. |
+| Android arm64 | yes, up to 0.9.18; the newest build on a release page is 0.9.2, and the interface test 0.1.1 is a separate package | The app opens on his phone with no engine linked: his report at 09:49 on 27 December. No build with the engine has ever run there. | The engine on his phone, and the keyboard inset half of the interface question. Both are his to report. |
 | Linux x86_64 | yes | Runs here and answers with a local model through the command-line engine. | The linked engine is off by default on the host, because the host llama.cpp build is not position independent. |
 | Windows x86_64 | no | no | `cargo check --target x86_64-pc-windows-msvc` stops in `ring`'s build script: there is no C compiler for that target on this machine. Not a code fault, a missing toolchain. |
 | macOS arm64 | no | no | Same stop in `ring`, which needs Apple's clang and SDK to build its C. |
@@ -58,7 +60,7 @@ Turning on dot-product or i8mm for the whole library would crash on any phone wi
 `ring` is the crate that needs a C toolchain for every target, so Windows and macOS builds have to happen on their own runners or a machine with those toolchains.
 
 ## Held back on purpose
-- The C++ probe APK (0.8.1, versionCode 11) is built and kept, not sent. It only earns its place if the reader build reports "previous run: nothing recorded"; if it names a step, the probe is deleted.
+- The C++ probe APK (0.8.1, versionCode 11) is built and kept, not sent, because 0.9.2 answers the same question from inside the app.
 
 ## Unverified
 - The engine on his phone. It has never loaded there.
@@ -112,7 +114,7 @@ The workflow file is kept at `/workspace/zenvi-pending/checks.yml`, ready to dro
 - It now prints both numbers ("does not fit: needs 6500 MB, allows 6000 MB"), the budget is total memory less a reserve, and a test pins a 6 GB phone to allow 2100 MB and refuse 6500 MB. The renders use a 6000 MB budget so the committed images show what his phone shows.
 
 ## Interface test, out and waiting on his phone
-- `v0.9.7-interface-test`, one APK: https://github.com/aicon-hub/zenvi/releases/download/v0.9.7-interface-test/Zenvi-views-test-0.1.0.apk
+- `v0.9.7-interface-test`, and the build he was asked to test is 0.1.1: https://github.com/aicon-hub/zenvi/releases/download/v0.9.7-interface-test/Zenvi-views-test-0.1.1.apk (1,270,282 bytes, sha256 9f944486274821af23d0f972bddf37dc75e8aa7b3a96373a69516ffeb5304db4, downloaded back and checked). 0.1.0 is still on the page; 0.1.1 installs over it because the package is the same.
 - A chat box and nothing else. Plain Android views, no AndroidX, no Google services, our Rust core behind JNI. Own package, so it installs beside Zenvi.
 - It decides the interface question: if the keyboard resizes the window and text round trips identically for Malayalam and Arabic, plain views are the interface and the UI piece in PLAN.md §0b is settled. If it fails, the failure is on the screen rather than in a description.
 - 0.1.1 adds the measurement the choice hangs on: the input method's own inset rather than an inferred height change, a button that opens the keyboard, a readable text colour, and a readout of what actually arrived in the box.
@@ -155,14 +157,14 @@ Everything else is decided here and recorded in PLAN.md. These five go through t
 - PLAN.md §0 now carries his rule of 27 December: apart from the AI models, every part of Zenvi is built for Zenvi, overriding llama.cpp, mistral.rs, egui, sherpa-onnx, Piper and Playwright. §0a lists every external dependency and its ruling, §0b gives the order and the cost in cycles, §0c names the three places where replacing makes the app worse.
 - Nothing has been replaced. No code was rewritten to carry the rule; only PLAN.md changed.
 - Two of the six pieces are already ours and need no rewrite: the storage layer on allowed cryptography, and the orchestration.
-- Decisions waiting on him: whether `ureq` (the HTTP client) is replaced at 5 to 10 cycles or joins the TLS exception, whether `png` stays a build-time tool, and whether `winit` and `glow` count as OS API surfaces.
+- The three dependency questions were settled on 27 December and are not waiting on anyone: `ureq` stays, by his own ruling, because a hand-written HTTP client would add security risk for no visible benefit; `png` stays as a build-time tool for the renders; `winit` and `glow` stay as the operating system surface. The rulings are in PLAN.md §0a next to each crate.
 
 ## Renders
 - `renders/` holds a PNG of every screen, drawn by `scripts/renders.sh` from the same widget tree the app draws. `renders/settings-high-contrast.png` is the accessibility settings with everything on.
-- Known defect the renders found and this cycle did not fix: model rows in Settings are clipped at the right edge. They need to wrap.
+- Defect the renders found, since fixed: model rows in Settings were clipped at the right edge. They wrap now, the images were regenerated after the fix, and the renderer draws at twice the size and averages down so thin strokes survive.
 
 ## Next
-- Deliver a build through Telegram: 24.6 MB fits, but nothing goes out until he asks or a diagnosis is pending.
+- The install route is a GitHub prerelease with the APK attached, not Telegram. Telegram was dropped at 09:42 on 27 December; the diagnosis builds, 0.9.2 and the interface test all went out as release assets.
 - Read the startup marker from his phone when an engine build runs there. Decision recorded: the marker file replaces the earlier demand for logcat and a tombstone, because he installs by hand and will not run a terminal.
 - Then the next PLAN.md stage: the appearance settings in the renders, which are designed and not built.
 
