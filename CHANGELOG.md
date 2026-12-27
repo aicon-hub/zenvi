@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.6 - the dependency rule is enforced, not remembered
+- `dependency-allowlist.txt` lists every one of the 168 crates in the build, grouped by the direct dependency that pulls each one in, with the reason it is there.
+- `scripts/dependency-audit.sh` compares that file against the real tree in both directions and runs inside `scripts/security-audit.sh`. A crate in the tree and not in the file fails, so a dependency cannot arrive quietly. A crate in the file and no longer in the tree also fails, so the list cannot rot.
+- PLAN.md §0b records piece 1, the storage layer, as done: it is ours on top of allowed cryptography, and the rule that keeps it that way is now a check rather than a sentence.
+
 ## 0.9.5 - the screens can be seen without a phone
 - New: `scripts/renders.sh` draws every screen the app has to PNG files in `renders/`, offscreen and with no display, and the images are committed. Eight files, 143 KB together.
 - It renders the app's own tree, not a copy of it: the harness calls `App::draw`, and `eframe::App::update` now does nothing but call the same function, so there is one widget tree in the codebase and both paths use it.

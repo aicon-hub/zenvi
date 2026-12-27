@@ -113,6 +113,9 @@ His words, 27 December 2026: "Still ask me before: public release, making the re
 Everything else is decided here and recorded in PLAN.md. These five go through the orchestrating agent to him. Handing him a build is also his, not mine.
 
 ## Standing rule: built by us
+- Enforcement, not just words: `dependency-allowlist.txt` names all 168 crates in the build with the reason for each, and `scripts/dependency-audit.sh` fails the security audit if the tree and the list disagree in either direction.
+- Piece 1 of six, the storage layer, is done: it is ours on top of allowed cryptography, and nothing else is in its path.
+- Piece 2, orchestration, is next.
 - PLAN.md §0 now carries his rule of 27 December: apart from the AI models, every part of Zenvi is built for Zenvi, overriding llama.cpp, mistral.rs, egui, sherpa-onnx, Piper and Playwright. §0a lists every external dependency and its ruling, §0b gives the order and the cost in cycles, §0c names the three places where replacing makes the app worse.
 - Nothing has been replaced. No code was rewritten to carry the rule; only PLAN.md changed.
 - Two of the six pieces are already ours and need no rewrite: the storage layer on allowed cryptography, and the orchestration.

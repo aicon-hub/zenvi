@@ -1,0 +1,197 @@
+# Every external crate in the tree, with the reason it is there.
+#
+# The standing rule in PLAN.md section 0 says Zenvi is built by us, apart from the
+# AI models, with exceptions for the Rust toolchain and standard library, the
+# operating system APIs, and libraries for cryptography, TLS and Unicode text
+# shaping. This file is how that rule is enforced rather than remembered.
+#
+# scripts/dependency-audit.sh compares this list against the real tree in both
+# directions. A crate that appears in the tree and not here fails the audit, so a
+# new dependency cannot arrive quietly. A crate here that is no longer in the tree
+# also fails, so the list cannot rot into a wish list.
+#
+# Adding a line means writing down why it is needed and which ruling it falls
+# under, and updating PLAN.md section 0a if it is a direct dependency.
+#
+# Generated from the tree on 2026-12-27, 168 crates.
+
+# --- pulled in by eframe (140 crates)
+# The UI piece. Goes away when piece 6 replaces it. Every crate in this group is part of that replacement's job, not a separate dependency to argue about.
+ab_glyph
+ab_glyph_rasterizer
+adler2
+ahash
+arboard
+as-raw-xcb-connection
+autocfg
+bitflags
+bytemuck
+bytemuck_derive
+byteorder-lite
+calloop
+calloop-wayland-source
+cc
+cfg-if
+cfg_aliases
+crc32fast
+cursor-icon
+displaydoc
+dlib
+document-features
+downcast-rs
+dpi
+ecolor
+eframe
+egui
+egui-winit
+egui_glow
+emath
+epaint
+epaint_default_fonts
+fdeflate
+find-msvc-tools
+flate2
+form_urlencoded
+gethostname
+getrandom
+gl_generator
+glow
+glutin
+glutin-winit
+glutin_egl_sys
+glutin_glx_sys
+icu_collections
+icu_locale_core
+icu_normalizer
+icu_normalizer_data
+icu_properties
+icu_properties_data
+icu_provider
+idna
+idna_adapter
+image
+khronos_api
+libc
+libloading
+linux-raw-sys
+litemap
+litrs
+lock_api
+log
+memchr
+memmap2
+memoffset
+miniz_oxide
+moxcms
+nohash-hasher
+num-traits
+once_cell
+owned_ttf_parser
+parking_lot
+parking_lot_core
+percent-encoding
+pin-project-lite
+pkg-config
+png
+polling
+potential_utf
+proc-macro2
+profiling
+pxfm
+quick-xml
+quote
+raw-window-handle
+rustix
+scoped-tls
+scopeguard
+shlex
+simd-adler32
+slab
+smallvec
+smithay-client-toolkit
+smithay-clipboard
+smol_str
+stable_deref_trait
+static_assertions
+syn
+synstructure
+thiserror
+thiserror-impl
+tinystr
+tracing
+tracing-core
+ttf-parser
+unicode-ident
+unicode-segmentation
+url
+utf8_iter
+utf_types
+version_check
+wayland-backend
+wayland-client
+wayland-csd-frame
+wayland-cursor
+wayland-protocols
+wayland-protocols-experimental
+wayland-protocols-misc
+wayland-protocols-plasma
+wayland-protocols-wlr
+wayland-scanner
+wayland-sys
+web-time
+webbrowser
+winit
+writeable
+x11-dl
+x11rb
+x11rb-protocol
+xcursor
+xkbcommon-dl
+xkeysym
+xml-rs
+yoke
+yoke-derive
+zerocopy
+zerofrom
+zerofrom-derive
+zerotrie
+zerovec
+zerovec-derive
+
+# --- pulled in by ureq (10 crates)
+# The HTTP client, replaced in piece 1b. Its TLS stack stays: rustls and ring are the allowed TLS exception.
+base64
+ring
+rustls
+rustls-pki-types
+rustls-webpki
+subtle
+untrusted
+ureq
+webpki-roots
+zeroize
+
+# --- pulled in by aes-gcm (15 crates)
+# Cryptography for the local store. Allowed exception.
+aead
+aes
+aes-gcm
+cipher
+cpufeatures
+crypto-common
+ctr
+generic-array
+ghash
+inout
+opaque-debug
+polyval
+rand_core
+typenum
+universal-hash
+
+# --- pulled in by sha2 (3 crates)
+# Checksums for downloads and the store. Allowed exception.
+block-buffer
+digest
+sha2
+

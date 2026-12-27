@@ -1,5 +1,11 @@
 # Audit log
 
+## 2026-12-27 - the dependency list is a gate
+- New check inside the security audit: the real dependency tree, from `cargo tree`, is compared against `dependency-allowlist.txt` in both directions. An unlisted crate fails the audit, and so does a listed crate that has gone, which keeps the file a record rather than a wish list.
+- The file was generated from the tree on the same day, 168 crates, each grouped under the direct dependency that pulls it in, so the reason for each is visible without a second lookup.
+- Limits, stated plainly: the check reads crate names, not code. It cannot tell whether a listed crate is being used for what its line says, and it does not vet a crate that is already listed. It stops quiet additions, which is what it is for.
+- The check needs no network: `cargo tree` reads the lock file and the local registry.
+
 ## 2026-12-27 - offscreen renderer
 - The renderer draws the app's own widget tree: `eframe::App::update` was reduced to a single call to `App::draw`, and the renderer calls that same method. There is no second interface to drift.
 - It runs in the test suite: eight screens must produce a PNG with more than one colour, and the accessibility render must differ from the plain one in at least a twentieth of its bytes. A blank render fails rather than passing quietly.

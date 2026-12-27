@@ -76,3 +76,13 @@ fi
 echo
 if [ "$fail" -ne 0 ]; then echo "security audit: FAILED"; exit 1; fi
 echo "security audit: PASSED"
+
+# Dependency tree against dependency-allowlist.txt: a crate cannot arrive
+# without a written reason, and the list cannot rot.
+if ./scripts/dependency-audit.sh > /tmp/zenvi-dependency-audit.txt 2>&1; then
+    say "dependency list matches the tree" "PASS"
+else
+    say "dependency list matches the tree" "FAIL"; cat /tmp/zenvi-dependency-audit.txt; fail=1
+fi
+
+exit "$fail"
