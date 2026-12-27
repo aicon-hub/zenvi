@@ -91,6 +91,44 @@ pub fn render_screen(tab: crate::Tab, width: usize, height: usize, accessible: b
     // them settled, which is what a window shows after its first frame.
     let first = ctx.run(input.clone(), |ctx| app.draw(ctx));
     let output = ctx.run(input, |ctx| app.draw(ctx));
+    rasterise(&ctx, &output, &first.textures_delta, width, height, accessible)
+}
+
+/// Draws a piece of text on its own, through the same rasteriser the screens
+/// use. This is how a test can ask whether the renderer can tell one glyph from
+/// another at the size the app draws at.
+#[cfg(test)]
+fn render_text(text: &str, width: usize, height: usize) -> Vec<u8> {
+    let ctx = egui::Context::default();
+    crate::install_fonts(&ctx);
+    let input = egui::RawInput {
+        screen_rect: Some(egui::Rect::from_min_size(
+            egui::Pos2::ZERO,
+            egui::vec2(width as f32, height as f32),
+        )),
+        max_texture_side: Some(4096),
+        ..Default::default()
+    };
+    let mut draw = |ctx: &egui::Context| {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            ui.label(text);
+        });
+    };
+    let first = ctx.run(input.clone(), &mut draw);
+    let output = ctx.run(input, &mut draw);
+    rasterise(&ctx, &output, &first.textures_delta, width, height, false)
+}
+
+/// Turns egui's shapes into pixels. Shared by the screens and the text test, so
+/// there is one rasteriser and a test of it tests what the images are made of.
+fn rasterise(
+    ctx: &egui::Context,
+    output: &egui::FullOutput,
+    first_set: &egui::TexturesDelta,
+    width: usize,
+    height: usize,
+    accessible: bool,
+) -> Vec<u8> {
 
     // The font atlas arrives as the first managed texture. In this version of
     // egui it is a colour image whose alpha channel is the glyph coverage.
@@ -98,7 +136,7 @@ pub fn render_screen(tab: crate::Tab, width: usize, height: usize, accessible: b
     // so the full image is taken from whichever delta carries one; a patch
     // would leave most glyphs sampling nothing.
     let mut atlas: Option<egui::ColorImage> = None;
-    for pass in [&first.textures_delta, &output.textures_delta] {
+    for pass in [first_set, &output.textures_delta] {
         for (id, delta) in &pass.set {
             if *id == egui::TextureId::Managed(0) && delta.pos.is_none() {
                 if let egui::ImageData::Color(image) = &delta.image {
@@ -107,7 +145,7 @@ pub fn render_screen(tab: crate::Tab, width: usize, height: usize, accessible: b
             }
         }
     }
-    let primitives = ctx.tessellate(output.shapes, 1.0);
+    let primitives = ctx.tessellate(output.shapes.clone(), 1.0);
     // Drawn at twice the size and averaged down. At one pixel per point a thin
     // stroke such as the tail of a Q falls between samples and disappears,
     // which is how "Qwen" came out as "Owen" in the first images.
@@ -300,6 +338,19 @@ mod tests {
         assert_eq!(plain.len(), accessible.len());
         let differing = plain.iter().zip(&accessible).filter(|(a, b)| a != b).count();
         assert!(differing > plain.len() / 20, "the accessibility settings barely changed the image");
+    }
+
+    #[test]
+    fn the_renderer_can_tell_a_q_from_an_o_at_body_size() {
+        // The first images drew "Qwen2.5" as "Owen2.5" because a thin stroke
+        // fell between samples. If that comes back, these two images become
+        // identical and this test fails, which is better than a reviewer
+        // spotting it in a picture.
+        let q = render_text("Qwen2.5 7B", 120, 24);
+        let o = render_text("Owen2.5 7B", 120, 24);
+        assert_ne!(q, o, "the renderer drew Q and O the same, so a stroke is being lost");
+        let differing = q.iter().zip(&o).filter(|(a, b)| a != b).count();
+        assert!(differing > 4, "only {differing} bytes differ between Q and O");
     }
 
     #[test]

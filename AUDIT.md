@@ -3,6 +3,7 @@
 ## 2026-12-27 - a memory claim that could not be checked, and a renderer that misdrew a name
 - The model row said "does not fit this device" without saying what it compared. The budget was 60 percent of total memory, computed and discarded, so neither he nor a reader could check the verdict. It now states both figures, and the budget is total memory less a reserve of a fifth held between 512 MB and 2048 MB.
 - Tested: a 6 GB phone allows a 2100 MB model and refuses a 6500 MB one, and the answer does not change with free memory. The old code would have refused the 2100 MB model on a 3.4 GB machine while claiming the device could not hold it.
+- The renderer is now one function shared by the screens and a test, and the test draws "Qwen2.5 7B" and "Owen2.5 7B" at the app's body size and fails if the images match. The fault is caught by the gate rather than by a reader noticing.
 - The offscreen renderer dropped thin strokes at small sizes, which drew "Qwen2.5" as "Owen2.5". Identified by rendering the same screen at twice the size, where the glyph was correct, which ruled out the string and the font. The renderer now supersamples. This was never the app's drawing path: the phone draws through the GPU.
 
 ## 2026-12-27 - what his phone has actually shown

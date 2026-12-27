@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.10 - a test that the renderer can tell a Q from an O
+- The rasteriser is now a function of its own, used by both the screens and a new test, so what the test checks is what the images are made of.
+- The test draws "Qwen2.5 7B" and "Owen2.5 7B" through it at the size the app uses and fails if the two images match. That is the fault that drew "Owen2.5" in the first images, caught by a test instead of by a reader.
+- Checked at four times size in the committed render: all three model rows read Qwen2.5, including the row that wraps to two lines.
+
 ## 0.9.9 - a memory figure that can be checked, and renders that show every glyph
 - The "does not fit this device" line now says what it compared: "does not fit: needs 6500 MB, allows 6000 MB". Before, it was a verdict with no figures, and the budget behind it was a flat 60 percent of total memory that nothing printed.
 - The budget is total memory less a reserve of a fifth, held between 512 MB and 2048 MB, instead of a flat percentage. A test pins the two cases that matter: on a 6 GB phone a 2100 MB model fits and a 6500 MB model does not, and free memory does not change the answer.
