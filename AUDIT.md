@@ -1,5 +1,10 @@
 # Audit log
 
+## 2026-12-27 - arm64 CPU variants, and CI refused
+- `scripts/build-llama-android.sh` configures llama.cpp with `GGML_BACKEND_DL=ON` and `GGML_CPU_ALL_VARIANTS=ON` and builds. The NDK toolchain file lives at `$NDK/build/cmake/android.toolchain.cmake` in r27c, not under `toolchains/llvm/prebuilt`, which the first attempt got wrong.
+- Each produced library was disassembled with `llvm-objdump -d` and counted for dot-product and int8-matrix mnemonics. The counts rise with the architecture level, so the variants are genuinely different builds rather than seven copies of the baseline.
+- CI: pushing `.github/workflows/checks.yml` is refused by GitHub with `refusing to allow a Personal Access Token to create or update workflow ... without 'workflow' scope`. The file is kept outside the repository at `/workspace/zenvi-pending/checks.yml`; nothing was worked around.
+
 ## 2026-12-27 - the seed, and three files that described a different repository
 - The sampler chain was built at load with `llama_sampler_init_dist(42)`, so every answer to the same question was identical for ever. It is now built per call from the temperature in the request and a seed the app takes from the clock at load. Evidence: the real-model test produced a different sentence on the next run.
 - STATUS.md "What a user can do today" described a home screen with a line saying the engine is off; the screen shows a "No model" chip and a not-built line. It also opened by saying the app opens on a phone, while the build sent at 01:14 carries the engine and no engine build has opened there. Rewritten to describe the screens that exist.

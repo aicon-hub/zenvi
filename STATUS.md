@@ -68,6 +68,26 @@ Turning on dot-product or i8mm for the whole library would crash on any phone wi
 - **CI cannot be added with the token available here.** GitHub rejects a push that contains `.github/workflows/` unless the token carries the `workflow` scope, and this one does not: `refusing to allow a Personal Access Token to create or update workflow ... without workflow scope`. The workflow file is written and waiting at `/workspace/zenvi-pending/ci.yml`; it needs a token with that scope, or a commit made from his account.
 - **Pull requests cannot be opened with this token either** (`Resource not accessible by personal access token`), so merges are done with git.
 
+## CPU variants for arm64, built and measured
+`scripts/build-llama-android.sh` builds llama.cpp for arm64 with `GGML_BACKEND_DL=ON` and `GGML_CPU_ALL_VARIANTS=ON`, which produces one library per CPU generation. Built here and measured with the NDK's `llvm-objdump`:
+
+| Library | dot-product | int8 matrix |
+| --- | --- | --- |
+| libggml-cpu-android_armv8.0_1.so | 0 | 0 |
+| libggml-cpu-android_armv8.2_1.so | 1147 | 0 |
+| libggml-cpu-android_armv8.2_2.so | 1147 | 0 |
+| libggml-cpu-android_armv8.6_1.so | 1147 | 260 |
+| libggml-cpu-android_armv9.0_1.so | 1324 | 434 |
+
+So the variants really do differ, and the armv8.0 one is the safe baseline. Nothing is wired into the app yet: the next step is to ship these beside the app library and let ggml choose at load.
+
+## CI is blocked, with the exact error
+Adding `.github/workflows/checks.yml` and pushing it is refused:
+
+`! [remote rejected] dev -> dev (refusing to allow a Personal Access Token to create or update workflow '.github/workflows/checks.yml' without 'workflow' scope)`
+
+The workflow file is kept at `/workspace/zenvi-pending/checks.yml`, ready to drop in. It runs `scripts/test.sh` and `scripts/security-audit.sh` on push to dev and main, nothing else.
+
 ## Next
 - CPU variants for arm64 with runtime dispatch, so the phone build is not stuck on the ARMv8 baseline; `scripts/cpu-features.sh` is how that gets proven from the APK.
 - Read the startup marker from his phone when an engine build runs there. Decision recorded: the marker file replaces the earlier demand for logcat and a tombstone, because he installs by hand and will not run a terminal.

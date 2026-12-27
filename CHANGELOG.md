@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.8 - arm64 CPU variants built and measured
+- `scripts/build-llama-android.sh` builds llama.cpp for arm64 with the dynamic backend loader and one library per CPU generation. Built here: armv8.0, two armv8.2, armv8.6, armv9.0, two armv9.2.
+- Measured with the NDK's llvm-objdump: the armv8.0 library has no dot-product or int8-matrix instructions, armv8.2 has 1147 dot-product, armv8.6 adds 260 int8-matrix, armv9.0 has 1324 and 434. The variants really do differ, which is the point of building them.
+- Nothing is wired into the app yet. Shipping these beside the app library and letting ggml choose at load is the next step.
+
 ## 0.8.7 - the seed belongs to the app, so answers stop repeating
 - The sampler chain was built once at load with a fixed seed of 42, so the same question produced the same answer for ever. That was put there so a test could be repeatable, but it was the shipping path too.
 - The chain is now built per answer from the temperature in the request and a seed the app takes from the clock at load. The real-model test produced a different sentence on the next run, which is the evidence.
