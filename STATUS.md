@@ -110,6 +110,9 @@ The workflow file is kept at `/workspace/zenvi-pending/checks.yml`, ready to dro
 - Read the startup marker from his phone when an engine build runs there. Decision recorded: the marker file replaces the earlier demand for logcat and a tombstone, because he installs by hand and will not run a terminal.
 - Then the next PLAN.md stage: the appearance settings in the renders, which are designed and not built.
 
+## Repository instructions
+- `.github/copilot-instructions.md` tells anyone picking the repository up cold what Zenvi is, how to build and test, the hard rules, the engine rule, where things live and the release gate. It is linted with the other documents, so it cannot drift into wording the rest of the tree forbids.
+
 ## Notes on the process
 - The GitHub token available here can push branches but cannot open pull requests (`Resource not accessible by personal access token`). Merges to `main` are therefore done with git, and the change is described in the commit and in this file. A token with pull-request scope would restore the PR step.
 
