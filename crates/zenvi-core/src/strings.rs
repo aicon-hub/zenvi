@@ -1,0 +1,227 @@
+//! The words the first run shows, in the languages this build ships.
+//!
+//! Keys rather than literals, so a missing translation is a compile-time list
+//! and a test rather than a screen someone finds in English by accident. A
+//! language with no entry falls back to English and the interface labels it
+//! Beta, which is what the language catalogue already says.
+//!
+//! The Malayalam here is written by the person who wrote this file, not by a
+//! native speaker. It is labelled Beta for that reason, and a native check
+//! before it is called Tested is a condition, not a nicety.
+
+use crate::i18n;
+
+/// Every string the first run needs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Key {
+    LanguageTitle,
+    NameTitle,
+    NameHint,
+    CountryTitle,
+    CurrencyTitle,
+    ModeTitle,
+    ModeLocal,
+    ModeCloud,
+    CloudNeedsKey,
+    ModelTitle,
+    ModelFits,
+    ModelDoesNotFit,
+    ModelUnknown,
+    DoneTitle,
+    BetaNote,
+}
+
+/// Every key, so a test can walk them all.
+pub const ALL: &[Key] = &[
+    Key::LanguageTitle,
+    Key::NameTitle,
+    Key::NameHint,
+    Key::CountryTitle,
+    Key::CurrencyTitle,
+    Key::ModeTitle,
+    Key::ModeLocal,
+    Key::ModeCloud,
+    Key::CloudNeedsKey,
+    Key::ModelTitle,
+    Key::ModelFits,
+    Key::ModelDoesNotFit,
+    Key::ModelUnknown,
+    Key::DoneTitle,
+    Key::BetaNote,
+];
+
+impl Key {
+    /// The key as it appears in a test failure, so a missing one can be found.
+    pub fn code(self) -> &'static str {
+        match self {
+            Key::LanguageTitle => "first_run.language.title",
+            Key::NameTitle => "first_run.name.title",
+            Key::NameHint => "first_run.name.hint",
+            Key::CountryTitle => "first_run.country.title",
+            Key::CurrencyTitle => "first_run.currency.title",
+            Key::ModeTitle => "first_run.mode.title",
+            Key::ModeLocal => "first_run.mode.local",
+            Key::ModeCloud => "first_run.mode.cloud",
+            Key::CloudNeedsKey => "first_run.cloud.needs_key",
+            Key::ModelTitle => "first_run.model.title",
+            Key::ModelFits => "first_run.model.fits",
+            Key::ModelDoesNotFit => "first_run.model.does_not_fit",
+            Key::ModelUnknown => "first_run.model.unknown",
+            Key::DoneTitle => "first_run.done.title",
+            Key::BetaNote => "first_run.beta.note",
+        }
+    }
+
+    pub fn english(self) -> &'static str {
+        match self {
+            Key::LanguageTitle => "Choose your language",
+            Key::NameTitle => "What should Zenvi call you?",
+            Key::NameHint => "Your name",
+            Key::CountryTitle => "Which country are you in?",
+            Key::CurrencyTitle => "Which currency do you use?",
+            Key::ModeTitle => "How should it answer?",
+            Key::ModeLocal => "On this device. Nothing leaves it unless you send it.",
+            Key::ModeCloud => "Through a service, with your own key.",
+            Key::CloudNeedsKey => "Add your key before choosing this.",
+            Key::ModelTitle => "Choose a model",
+            Key::ModelFits => "Fits this device",
+            Key::ModelDoesNotFit => "Too large for this device",
+            Key::ModelUnknown => "This device did not report its memory, so this is not checked",
+            Key::DoneTitle => "Ready",
+            Key::BetaNote => "This language is in beta: some text may still be in English.",
+        }
+    }
+
+    /// Malayalam, or `None` when it has not been written yet.
+    pub fn malayalam(self) -> Option<&'static str> {
+        Some(match self {
+            Key::LanguageTitle => "നിങ്ങളുടെ ഭാഷ തിരഞ്ഞെടുക്കുക",
+            Key::NameTitle => "സെൻവി നിങ്ങളെ എന്ത് വിളിക്കണം?",
+            Key::NameHint => "നിങ്ങളുടെ പേര്",
+            Key::CountryTitle => "നിങ്ങൾ ഏത് രാജ്യത്താണ്?",
+            Key::CurrencyTitle => "നിങ്ങൾ ഏത് കറൻസി ഉപയോഗിക്കുന്നു?",
+            Key::ModeTitle => "എങ്ങനെ ഉത്തരം നൽകണം?",
+            Key::ModeLocal => "ഈ ഉപകരണത്തിൽ. നിങ്ങൾ അയക്കാതെ ഒന്നും പുറത്തേക്ക് പോകുന്നില്ല.",
+            Key::ModeCloud => "നിങ്ങളുടെ സ്വന്തം കീ ഉപയോഗിച്ച് ഒരു സേവനത്തിലൂടെ.",
+            Key::CloudNeedsKey => "ഇത് തിരഞ്ഞെടുക്കുന്നതിന് മുൻപ് നിങ്ങളുടെ കീ ചേർക്കുക.",
+            Key::ModelTitle => "ഒരു മോഡൽ തിരഞ്ഞെടുക്കുക",
+            Key::ModelFits => "ഈ ഉപകരണത്തിൽ ഒതുങ്ങും",
+            Key::ModelDoesNotFit => "ഈ ഉപകരണത്തിന് വലുതാണ്",
+            Key::ModelUnknown => "ഈ ഉപകരണം മെമ്മറി അറിയിച്ചിട്ടില്ല, അതിനാൽ ഇത് പരിശോധിച്ചിട്ടില്ല",
+            Key::DoneTitle => "തയ്യാർ",
+            Key::BetaNote => "ഈ ഭാഷ ബീറ്റയിലാണ്: ചില വാക്കുകൾ ഇംഗ്ലീഷിൽ ആയിരിക്കാം.",
+        })
+    }
+
+    /// The text for a language tag, falling back to English when that language
+    /// has no entry. The fallback is deliberate: a person reading a beta
+    /// language sees English rather than an empty line or a key name.
+    pub fn text(self, language: &str) -> &'static str {
+        match primary(language) {
+            "ml" => self.malayalam().unwrap_or_else(|| self.english()),
+            _ => self.english(),
+        }
+    }
+
+    /// Whether this language has its own words for this key.
+    pub fn is_translated(self, language: &str) -> bool {
+        match primary(language) {
+            "ml" => self.malayalam().is_some(),
+            "en" => true,
+            _ => false,
+        }
+    }
+}
+
+fn primary(tag: &str) -> &str {
+    tag.split(['-', '_']).next().unwrap_or(tag)
+}
+
+/// How much of a language is written, so the interface can be honest about it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Coverage {
+    pub translated: usize,
+    pub total: usize,
+}
+
+impl Coverage {
+    pub fn complete(&self) -> bool {
+        self.translated == self.total
+    }
+
+    /// The share written, 0 to 100, for a line the person can read.
+    pub fn percent(&self) -> usize {
+        if self.total == 0 {
+            return 0;
+        }
+        self.translated * 100 / self.total
+    }
+}
+
+/// What a language has, checked against the catalogue rather than assumed.
+pub fn coverage(language: &str) -> Coverage {
+    Coverage {
+        translated: ALL.iter().filter(|k| k.is_translated(language)).count(),
+        total: ALL.len(),
+    }
+}
+
+/// True when this build claims to have this language's own words and does not.
+/// The interface uses it to keep the Beta label honest.
+pub fn claims_more_than_it_has(language: &str) -> bool {
+    match i18n::by_code(language) {
+        Some(l) => l.status == i18n::Status::Tested && !coverage(language).complete(),
+        None => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_key_has_english_and_no_key_is_empty() {
+        for key in ALL {
+            assert!(!key.english().trim().is_empty(), "{} has no English text", key.code());
+            assert!(!key.code().trim().is_empty());
+        }
+    }
+
+    #[test]
+    fn every_key_has_malayalam() {
+        // Malayalam is the one language written by hand here. If a key is added
+        // without it, this fails rather than leaving a line in English on a
+        // screen he reads in Malayalam.
+        for key in ALL {
+            assert!(key.malayalam().is_some(), "{} has no Malayalam", key.code());
+            assert!(!key.malayalam().unwrap().trim().is_empty(), "{} has empty Malayalam", key.code());
+        }
+    }
+
+    #[test]
+    fn a_language_with_no_words_falls_back_to_english_rather_than_a_key_name() {
+        for key in ALL {
+            assert_eq!(key.text("de"), key.english(), "{} should fall back for German", key.code());
+            assert_eq!(key.text("ml-IN"), key.malayalam().unwrap(), "a region subtag still finds Malayalam");
+            assert!(!key.text("de").contains("first_run."), "a key name must never be shown");
+        }
+    }
+
+    #[test]
+    fn coverage_says_what_is_really_written() {
+        assert!(coverage("ml").complete());
+        assert_eq!(coverage("ml").percent(), 100);
+        assert_eq!(coverage("de").translated, 0);
+        assert_eq!(coverage("de").percent(), 0);
+        assert_eq!(coverage("de").total, ALL.len());
+    }
+
+    #[test]
+    fn a_tested_language_that_is_not_finished_is_flagged() {
+        // English is Tested and complete; Malayalam is Beta and complete.
+        assert!(!claims_more_than_it_has("en"));
+        assert!(!claims_more_than_it_has("ml"));
+        // A language this build does not list is not a claim it can break.
+        assert!(!claims_more_than_it_has("xx"));
+    }
+}

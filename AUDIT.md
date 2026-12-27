@@ -1,5 +1,11 @@
 # Audit log
 
+## 2026-12-27 - the first run's words
+- Strings are keys with translations, not literals in a screen, so a missing translation is a failing test rather than a line someone notices in English later.
+- Every key must have English and Malayalam and neither may be empty. A language with no entry falls back to English, and a test asserts a key name is never shown.
+- Coverage is counted from the table itself, and a language marked Tested that is not fully written is flagged. The interface can therefore label Beta honestly rather than by guess.
+- Limits, stated plainly: the Malayalam was written here, not by a native speaker, so "complete" means every key has text, not that the text is right. That is why the language stays Beta until someone reads it.
+
 ## 2026-12-27 - first-run logic
 - The first run lives in `zenvi-core/src/onboarding.rs`, with no drawing, no file access and no device access. The interface asks it which question is next; it cannot skip one, because the order is computed from the answers rather than driven by the screen.
 - Cloud cannot be selected without a key. The refusal is a value the interface can show, not a panic and not a silent fallback to local, so the person is told why rather than finding out later.

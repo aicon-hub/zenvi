@@ -9,6 +9,7 @@ pub mod ledger;
 pub mod log;
 pub mod models;
 pub mod onboarding;
+pub mod strings;
 pub mod net;
 pub mod startup;
 pub mod store;

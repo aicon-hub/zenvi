@@ -122,23 +122,22 @@ The workflow file is kept at `/workspace/zenvi-pending/checks.yml`, ready to dro
 
 ## Cycles until the first installable APK
 
-**25 cycles. Range 25 to 30.** Counted on 27 December, after 0.9.6, corrected the same day (the first version said 25 and a range of 18 to 32, which was wrong arithmetic), and reduced by one for each boundary cycle done: settings in 0.9.11, model downloads in 0.9.13, the engine in 0.9.14.
+**23 cycles. Range 23 to 28.** Counted on 27 December, and corrected twice the same day: the first version said 25 with a range of 18 to 32, which was wrong arithmetic, and the second said 25 while its own table summed to 22 without the engine, which was the same fault in a smaller place. The table is the source now, and the sum below is derived from it rather than remembered.
 
-The arithmetic, so it can be checked rather than taken on trust: 5 + 4 + 3 + 4 + 3 + 3 = 22 without the engine, and 22 + 3 = 25 at the bottom of the engine range, 22 + 8 = 30 at the top. The boundary item is gone from the sum because it is finished. A number that only ever falls would not be worth watching; this one goes up when the facts change, and this paragraph stays so the next reader can see it did.
+The arithmetic, so it can be checked rather than taken on trust: 4 + 4 + 3 + 3 + 3 + 3 = 20 without the engine, and 20 + 3 = 23 at the bottom of the engine range, 20 + 8 = 28 at the top. The boundary is gone from the sum because it is finished, and the first run's logic and strings are gone because they landed in 0.9.15 and 0.9.16.
 
 A cycle is one run of the hourly routine: one small complete change, with the build, the tests and the security audit passing, merged. It is not a fixed number of hours, and a cycle that turns out to be a diagnosis rather than a change still counts.
 
-What the 25 is made of:
+What the 23 is made of:
 
 | Work | Cycles | Note |
 | --- | --- | --- |
 | The engine answering on his phone | 3 to 8 | The only item with real uncertainty. 0.9.2 loads the engine at first use and has not been reported on. If it fails, this is a diagnosis, not a change, and the top of the range is where it lands. |
-| A boundary between the app's logic and the interface | 0 | Done in three cycles: settings in `settings.rs`, downloads in `downloads.rs`, the engine in `engine.rs`, each plain Rust with its own tests. |
-| Onboarding: language, name, country, currency, mode | 4 | The logic is done in 0.9.15: the answers, the order, what counts as done, the cloud rule, the model-fit decision, and saving a half-finished run. One of the five cycles is spent. What remains is the five screens, which wait on the interface answer, and the strings across the shipped languages. |
-| Choosing and downloading a model on the phone | 4 | The catalogue, the checksums and the request log exist. This is the flow around them, including "does not fit this device". |
+| Onboarding: the five screens | 4 | The logic is done in 0.9.15 and the words in 0.9.16, both as plain Rust with tests. What is left is the screens themselves, which wait on the interface answer. |
+| Choosing and downloading a model on the phone | 4 | The catalogue, the checksums, the request log and the download state machine exist. This is the flow around them, including the fit check. |
 | Chat streaming, verified on the phone | 3 | Streaming and the speed readout exist. Unverified on a device. |
-| English and Malayalam strings, and a layout that survives both | 4 | The core has i18n. The interface has none of its own strings yet. |
-| The Android keyboard and insets | 3 | Checked after writing the first version of this table: the manifest already sets `windowSoftInputMode="adjustResize"`, so the window resizes rather than the keyboard covering the chat box, and `egui-winit` forwards the input method's preedit and commit events. What is left is whether it behaves on his phone, not whether the pieces exist. |
+| The rest of the interface's strings, and a layout that survives both languages | 3 | The first run's fifteen keys exist in English and Malayalam with a test that no key is missing. The rest of the interface has none yet. |
+| The Android keyboard and insets | 3 | The manifest sets `windowSoftInputMode="adjustResize"`, so the window resizes rather than the keyboard covering the chat box. The test app now measures the input method's own inset, which is the fact this item rests on. Unverified on his phone. |
 | Packaging, signing, reinstall over an older build, first-run polish | 3 | The build and signing work. This is the check that an upgrade keeps his settings and data. |
 
 This number comes down as cycles complete. It is corrected in the same cycle that changes it, not left to drift.

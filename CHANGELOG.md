@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.16 - the first run's words, in English and Malayalam
+- `crates/zenvi-core/src/strings.rs` holds the first run's fifteen strings as keys rather than literals, in English and Malayalam, with a fallback to English for the other eleven languages in the catalogue.
+- A test walks every key and fails if one has no English, no Malayalam, or empty text. A key added without its Malayalam cannot land.
+- A second test checks that a language with no words of its own falls back to English and never shows a key name on screen.
+- Coverage is reported as a number and a percentage, and a language marked Tested that is not fully written is flagged, so the Beta label cannot become a lie.
+- The Malayalam is written by the person who wrote the file, not by a native speaker. It is labelled Beta for that reason, and a native check is a condition before it is called Tested.
+
 ## 0.9.15 - the first run's logic, with no screens yet
 - `crates/zenvi-core/src/onboarding.rs` holds the first run as plain Rust: the answers (language, name, country, currency, mode, model), the order they are asked in, what counts as done, and what is wrong with them when something is.
 - Nothing is pre-answered, including the language. A first run that starts with English already chosen asks the language question and then ignores the answer.
