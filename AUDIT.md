@@ -1,5 +1,11 @@
 # Audit log
 
+## 2026-12-27 - appearance settings
+- One theme value saved in `settings.txt` beside the engine switch. Writing the theme keeps the engine line, and writing the engine switch keeps the theme; both were tested, because a settings file that loses one value when the other is written is a bug people notice late.
+- An unknown or absent theme falls back to Amber rather than failing to start.
+- The accent is applied to the navigation and the state chip, which is every place the old constant was used.
+- Not verified on a phone: the screens have never been seen running on a device.
+
 ## 2026-12-27 - shared llama.cpp and per-CPU backends in the APK
 - `ZENVI_LLAMA_SHARED_DIR` makes the crate link `libllama.so`, `libggml.so` and `libggml-base.so` instead of the static archives, and `build-android.sh` copies every `.so` from that directory into the APK.
 - Verified on the built APK: `apksigner verify` passes, `zipalign -c -P 16 4` passes, `unzip -l` shows 12 native libraries, and `readelf -d` on `libzenvi_app.so` lists `libllama.so` and `libggml-base.so` among the needed libraries, so the app really does load the shared engine rather than a static copy.

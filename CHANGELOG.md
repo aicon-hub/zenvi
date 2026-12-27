@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.1 - appearance settings, starting with the accent
+- Four accents: Amber, Jade, Iris and Rose. The choice is saved in the same settings file as the engine switch and read back at startup, and it colours the navigation and the state chip.
+- Tests: a saved theme reads back and leaves the engine line alone, an unknown name falls back to the default, and every theme round-trips through its key.
+- Not built yet from the appearance screen: accent slider, reduce motion, large text, high contrast, language chips. This change is the theme itself, which is the part that touches every screen.
+
 ## 0.9.0 - the APK drops from 112 MB to 24.6 MB
 - Stripping is now a build step. The shipped libraries carried their symbol tables, which is most of their size: libllama.so was 55.9 MB unstripped and is 5.5 MB stripped.
 - The build fails if any shipped library still has a symbol table, so the 112 MB APK cannot come back quietly.

@@ -8,6 +8,51 @@ use zenvi_core::diagnostics::Diagnostics;
 use zenvi_core::models::{self, human_bytes};
 use zenvi_infer::{Engine, GenerateRequest, LlamaCli};
 
+/// The accents the app offers. Each is one colour on the same near-black
+/// surfaces, so a theme changes the feel without changing the layout.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Theme {
+    Amber,
+    Jade,
+    Iris,
+    Rose,
+}
+
+impl Theme {
+    const ALL: [Theme; 4] = [Theme::Amber, Theme::Jade, Theme::Iris, Theme::Rose];
+
+    fn name(self) -> &'static str {
+        match self {
+            Theme::Amber => "Amber",
+            Theme::Jade => "Jade",
+            Theme::Iris => "Iris",
+            Theme::Rose => "Rose",
+        }
+    }
+
+    fn key(self) -> &'static str {
+        match self {
+            Theme::Amber => "amber",
+            Theme::Jade => "jade",
+            Theme::Iris => "iris",
+            Theme::Rose => "rose",
+        }
+    }
+
+    fn from_key(key: &str) -> Option<Theme> {
+        Theme::ALL.into_iter().find(|t| t.key() == key.trim())
+    }
+
+    fn accent(self) -> egui::Color32 {
+        match self {
+            Theme::Amber => egui::Color32::from_rgb(242, 178, 62),
+            Theme::Jade => egui::Color32::from_rgb(74, 222, 128),
+            Theme::Iris => egui::Color32::from_rgb(139, 124, 246),
+            Theme::Rose => egui::Color32::from_rgb(242, 109, 109),
+        }
+    }
+}
+
 /// Zenvi's own palette: one warm accent on near-black, and greys that stay
 /// readable in a dark room.
 const ACCENT: egui::Color32 = egui::Color32::from_rgb(242, 178, 62);
@@ -139,6 +184,28 @@ fn read_engine_setting(path: &std::path::Path) -> Option<bool> {
         }
     }
     None
+}
+
+/// Reads the saved theme, or Amber when nothing is saved or the line is not one
+/// of ours.
+fn read_theme_setting(path: &std::path::Path) -> Option<Theme> {
+    let text = std::fs::read_to_string(path).ok()?;
+    text.lines()
+        .find_map(|l| l.strip_prefix("theme="))
+        .and_then(Theme::from_key)
+}
+
+/// Writes the theme beside the engine switch, keeping the other line.
+fn write_theme_setting(path: &std::path::Path, theme: Theme) -> std::io::Result<()> {
+    let existing = std::fs::read_to_string(path).unwrap_or_default();
+    let engine = existing
+        .lines()
+        .find(|l| l.starts_with("engine_enabled="))
+        .unwrap_or("engine_enabled=0");
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    std::fs::write(path, format!("{engine}\ntheme={}\n", theme.key()))
 }
 
 /// Writes it back. A failure is logged by the caller and the app keeps working
@@ -297,6 +364,7 @@ struct App {
     engine_enabled: bool,
     /// Where the saved setting lives, so the switch survives the process.
     settings_path: Option<PathBuf>,
+    theme: Theme,
     /// Answers produced on this device since the app started. The home screen
     /// counts these rather than claiming a number it cannot back up.
     local_answers: u32,
@@ -377,6 +445,11 @@ impl App {
                 // environment variables for an app.
                 std::env::var_os("ZENVI_ENGINE_ON").is_some() || saved.unwrap_or(false)
             },
+            theme: log_dir
+                .as_ref()
+                .map(|d| d.join("settings.txt"))
+                .and_then(|p| read_theme_setting(&p))
+                .unwrap_or(Theme::Amber),
             settings_path: log_dir.as_ref().map(|d| d.join("settings.txt")),
             local_answers: 0,
             model_path,
@@ -635,7 +708,7 @@ impl eframe::App for App {
                 ui.label(egui::RichText::new("zenvi").size(15.0));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let (label, colour) = if self.ready() {
-                        ("● Local", OK_GREEN)
+                        ("● Local", self.theme.accent())
                     } else {
                         ("● No model", MUTED)
                     };
@@ -658,7 +731,7 @@ impl eframe::App for App {
                 ] {
                     let active = self.tab == tab;
                     let text = if active {
-                        egui::RichText::new(label).color(ACCENT)
+                        egui::RichText::new(label).color(self.theme.accent())
                     } else {
                         egui::RichText::new(label).color(MUTED)
                     };
@@ -909,6 +982,29 @@ impl eframe::App for App {
                 if !self.ready() {
                     ui.colored_label(egui::Color32::from_rgb(200, 140, 60), self.not_ready_reason());
                 }
+                ui.separator();
+                ui.label("Appearance");
+                ui.horizontal(|ui| {
+                    for theme in Theme::ALL {
+                        let selected = self.theme == theme;
+                        let label = if selected {
+                            egui::RichText::new(theme.name()).color(theme.accent())
+                        } else {
+                            egui::RichText::new(theme.name())
+                        };
+                        if ui.selectable_label(selected, label).clicked() && !selected {
+                            self.theme = theme;
+                            if let Some(path) = &self.settings_path {
+                                if let Err(e) = write_theme_setting(path, theme) {
+                                    self.error = Some(format!("The theme could not be saved: {e}"));
+                                }
+                            }
+                            if let Some(d) = &self.diag {
+                                d.log(&format!("theme set to {}", theme.key()));
+                            }
+                        }
+                    }
+                });
                 if ui.button("Diagnostics and request log").clicked() {
                     self.tab = Tab::Diagnostics;
                 }
@@ -1086,6 +1182,33 @@ mod settings_tests {
         assert_eq!(read_engine_setting(&path), Some(true));
         write_engine_setting(&path, false).unwrap();
         assert_eq!(read_engine_setting(&path), Some(false));
+    }
+
+    #[test]
+    fn a_saved_theme_reads_back_and_keeps_the_engine_line() {
+        let path = temp("theme");
+        write_engine_setting(&path, true).unwrap();
+        write_theme_setting(&path, Theme::Iris).unwrap();
+        assert_eq!(read_theme_setting(&path), Some(Theme::Iris));
+        assert_eq!(read_engine_setting(&path), Some(true));
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert!(text.contains("engine_enabled=1"));
+        assert!(text.contains("theme=iris"));
+    }
+
+    #[test]
+    fn an_unknown_theme_name_falls_back_to_the_default() {
+        let path = temp("unknown-theme");
+        std::fs::write(&path, "theme=chartreuse\n").unwrap();
+        assert_eq!(read_theme_setting(&path), None);
+    }
+
+    #[test]
+    fn every_theme_has_a_name_and_a_key() {
+        for t in Theme::ALL {
+            assert!(!t.name().is_empty());
+            assert_eq!(Theme::from_key(t.key()), Some(t));
+        }
     }
 
     #[test]
