@@ -24,6 +24,21 @@ extern "C" {
         errlen: c_int,
     ) -> i32;
     fn zenvi_context_size(handle: *mut c_void) -> i32;
+    fn zenvi_backend_only(names: *mut c_char, nameslen: c_int) -> i32;
+}
+
+/// Starts the engine and registers the backends without loading a model.
+/// Returns how many devices answered and their names, or why it could not run.
+pub fn backend_only() -> Result<(i32, String), EngineError> {
+    let mut buf = [0 as c_char; 512];
+    let n = unsafe { zenvi_backend_only(buf.as_mut_ptr(), buf.len() as c_int) };
+    let names = unsafe { CStr::from_ptr(buf.as_ptr()) }.to_string_lossy().to_string();
+    if n <= 0 {
+        return Err(EngineError::StartFailed(
+            "the engine started but registered no device".to_string(),
+        ));
+    }
+    Ok((n, names))
 }
 
 pub struct LlamaLinked {

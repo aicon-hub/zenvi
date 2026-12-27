@@ -42,6 +42,11 @@ pub mod probe {
 /// and its command-line backend still works; the app shows the difference.
 pub const LINKED_AVAILABLE: bool = cfg!(zenvi_llama);
 
+/// True when the engine is loaded at first use rather than linked into the
+/// app. On Android this is how it ships: the app opens whether or not the
+/// engine can load, and a failed load is a message rather than a dead app.
+pub const DEFERRED: bool = cfg!(zenvi_llama_dlopen);
+
 /// Loads the linked engine. On a build without it this returns the reason
 /// instead of panicking, so the app can print it.
 #[cfg(zenvi_llama)]
@@ -51,6 +56,20 @@ pub fn load_linked(
     threads: i32,
 ) -> Result<Box<dyn Engine>, EngineError> {
     Ok(Box::new(linked::LlamaLinked::load(path, n_ctx, threads)?))
+}
+
+/// Starts the engine and registers its backends without loading a model. The
+/// probe build calls this from Diagnostics so a crash can be placed exactly.
+#[cfg(zenvi_llama)]
+pub fn backend_only() -> Result<(i32, String), EngineError> {
+    linked::backend_only()
+}
+
+#[cfg(not(zenvi_llama))]
+pub fn backend_only() -> Result<(i32, String), EngineError> {
+    Err(EngineError::StartFailed(
+        "this build has no linked llama.cpp engine".to_string(),
+    ))
 }
 
 #[cfg(not(zenvi_llama))]

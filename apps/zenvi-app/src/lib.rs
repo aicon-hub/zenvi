@@ -376,6 +376,8 @@ struct App {
     script_test: bool,
     diag: Option<Diagnostics>,
     platform_note: String,
+    /// What the last engine probe said, if one was run this session.
+    engine_probe: Option<String>,
 }
 
 impl App {
@@ -434,6 +436,7 @@ impl App {
             dl_rx: None,
             dl: DlState::default(),
             previous_run: PREVIOUS_RUN.get().cloned().flatten(),
+            engine_probe: None,
             show_startup: true,
             engine_enabled: {
                 let saved = log_dir
@@ -902,11 +905,18 @@ impl eframe::App for App {
                             None => "previous run: nothing recorded\n".to_string(),
                         };
                         let head = format!(
-                            "Startup\n  build: {} {}\n  platform: {}\n  engine in this build: {}\n  model: {}\n  models folder: {}\n  log: {}\n\n",
+                            "Startup\n  build: {} {}\n  platform: {}\n  engine in this build: {}\n  engine probe: {}\n  model: {}\n  models folder: {}\n  log: {}\n\n",
                             env!("CARGO_PKG_NAME"),
                             env!("CARGO_PKG_VERSION"),
                             self.platform_note,
-                            if zenvi_infer::LINKED_AVAILABLE { "llama.cpp, linked" } else { "none" },
+                            if zenvi_infer::DEFERRED {
+                                "llama.cpp, loaded on demand"
+                            } else if zenvi_infer::LINKED_AVAILABLE {
+                                "llama.cpp, linked"
+                            } else {
+                                "none"
+                            },
+                            self.engine_probe.clone().unwrap_or_else(|| "not run".to_string()),
                             model,
                             self.models_dir.as_ref().map(|d| d.display().to_string()).unwrap_or_else(|| "none".to_string()),
                             d.path().display()
@@ -929,6 +939,23 @@ impl eframe::App for App {
                     if ui.button("Copy").clicked() {
                         ui.ctx().copy_text(format!("{summary}\n\nRequests\n{request_text}"));
                     }
+                    if zenvi_infer::LINKED_AVAILABLE && ui.button("Probe the engine").clicked() {
+                        // Marked on both sides of the call, so a death inside
+                        // the engine leaves "engine probe begin" as the last
+                        // thing the next run can read.
+                        mark("engine probe begin");
+                        let result = zenvi_infer::backend_only();
+                        mark("engine probe done");
+                        let text = match result {
+                            Ok((n, names)) => format!("engine probe: {n} device(s): {names}"),
+                            Err(e) => format!("engine probe failed: {e}"),
+                        };
+                        if let Some(d) = &self.diag {
+                            d.log(&text);
+                        }
+                        record(&text);
+                        self.engine_probe = Some(text);
+                    }
                 });
                 ui.separator();
                 ui.label(format!("Requests: {}", requests.len()));
@@ -940,7 +967,13 @@ impl eframe::App for App {
             }
             Tab::Settings => {
                 let backend = match self.backend() {
-                    Backend::Linked => "llama.cpp, linked into the app".to_string(),
+                    Backend::Linked => {
+                        if zenvi_infer::DEFERRED {
+                            "llama.cpp, loaded when a question is asked".to_string()
+                        } else {
+                            "llama.cpp, linked into the app".to_string()
+                        }
+                    }
                     Backend::Cli(p) => format!("llama.cpp binary at {}", p.display()),
                     Backend::Unset => "none in this build".to_string(),
                     Backend::Off => "off".to_string(),

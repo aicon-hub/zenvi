@@ -1,5 +1,12 @@
 # Audit log
 
+## 2026-12-27 - the engine no longer loads with the app
+- The app's library no longer depends on the engine's libraries. Checked in the built APK: `libzenvi_app.so` needs `liblog.so`, `libc++_shared.so` and `libandroid.so` only, and its init array has 3 entries instead of 11.
+- Every engine function the shim calls is resolved once, with `RTLD_NOW`, so a missing symbol fails at the marked load rather than at a later call with no marker near it. A failed load returns the loader's own message to the app.
+- The engine switch now means what it says: with the engine off, no engine library is loaded at all, because nothing links it.
+- A strip of the engine libraries still happens and still fails the build if a symbol table survives.
+- Not verified on a device.
+
 ## 2026-12-27 - appearance settings
 - One theme value saved in `settings.txt` beside the engine switch. Writing the theme keeps the engine line, and writing the engine switch keeps the theme; both were tested, because a settings file that loses one value when the other is written is a bug people notice late.
 - An unknown or absent theme falls back to Amber rather than failing to start.

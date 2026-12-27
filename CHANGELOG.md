@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.2 - the app opens whether or not the engine can load
+- On Android the engine libraries are no longer linked into the app. They are loaded at first use, so llama.cpp's static initialisers run inside a call the app has already marked instead of at process start before any of our code. A fault in the engine now means the app opens and says what went wrong, instead of the app not opening at all.
+- `libzenvi_app.so` no longer needs `libllama.so`, `libggml.so` or `libggml-base.so`; it needs only the log, C++ runtime and Android libraries, the same set the reader build had.
+- New in Diagnostics: "Probe the engine". It marks the step, starts the engine, registers the CPU backends, reports how many answered and which, and loads no model. If the app dies there, the next run reads "engine probe begin" as the last step.
+- Not verified on a phone. Neither the probe nor the deferred load has run on a device.
+
 ## 0.9.1 - appearance settings, starting with the accent
 - Four accents: Amber, Jade, Iris and Rose. The choice is saved in the same settings file as the engine switch and read back at startup, and it colours the navigation and the state chip.
 - Tests: a saved theme reads back and leaves the engine line alone, an unknown name falls back to the default, and every theme round-trips through its key.

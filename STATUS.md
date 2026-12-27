@@ -93,6 +93,12 @@ The workflow file is kept at `/workspace/zenvi-pending/checks.yml`, ready to dro
 - Which backend a phone uses is ggml's choice at load, by CPU detection: armv8.0 baseline, armv8.2 with dot-product from roughly 2018 onward, armv8.6 and armv9 where the newer instructions exist. That cannot be read off the APK.
 - Size: 24,618,673 bytes (24.6 MB) after stripping, down from 112 MB. The build fails if a shipped library still has a symbol table. All seven backends are kept; stripping removed names, not code, and the instruction counts per backend are unchanged.
 
+## Engine loading
+- On Android the engine is no longer linked into the app. `libzenvi_app.so` needs only `liblog.so`, `libc++_shared.so` and `libandroid.so` in 0.9.2, the same three the reader build needs; llama and ggml are loaded at first use with `dlopen` and every function the shim calls is resolved once, at that moment.
+- Why: 8 of build A's 11 static initialisers were llama.cpp's own (ggml-threading, gguf, llama-arch, llama-model, llama-vocab, llama-vocab-regex, unicode-data, llama-chat), and they ran at process start before the first marker. That is the window where A dies. Build B has none of them. Loaded on demand, the same code runs inside a call the app marks.
+- Diagnostics has a "Probe the engine" button: it marks, loads the engine, registers the CPU backends, reports how many answered and which, and loads no model.
+- Not verified: 0.9.2 has never run on a phone. The deferred load, the probe and the appearance settings are all unrun.
+
 ## Appearance
 - Themes exist: Amber, Jade, Iris, Rose, saved beside the engine switch and applied to the navigation and the state chip. The rest of the appearance screen in the renders (accent slider, reduce motion, large text, high contrast, language chips) is not built.
 

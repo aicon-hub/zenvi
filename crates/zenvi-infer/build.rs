@@ -48,10 +48,22 @@ fn main() {
             return;
         }
         println!("cargo:rustc-cfg=zenvi_llama");
-        println!("cargo:rustc-link-search=native={shared}");
-        println!("cargo:rustc-link-lib=dylib=llama");
-        println!("cargo:rustc-link-lib=dylib=ggml");
-        println!("cargo:rustc-link-lib=dylib=ggml-base");
+        // On Android the engine travels as its own libraries and is loaded at
+        // first use instead of being linked into the app. A linked engine runs
+        // llama.cpp's static initialisers at process start, before any of our
+        // code, so a fault there stops the app from opening with nothing
+        // recorded. Loaded on demand, the same fault happens at a moment the
+        // app can mark. See the top of shim/zenvi_llama.c.
+        let android = target.contains("android");
+        if android {
+            println!("cargo:rustc-check-cfg=cfg(zenvi_llama_dlopen)");
+            println!("cargo:rustc-cfg=zenvi_llama_dlopen");
+        } else {
+            println!("cargo:rustc-link-search=native={shared}");
+            println!("cargo:rustc-link-lib=dylib=llama");
+            println!("cargo:rustc-link-lib=dylib=ggml");
+            println!("cargo:rustc-link-lib=dylib=ggml-base");
+        }
         let include = std::path::Path::new(&shared)
             .parent()
             .and_then(|p| p.parent())
@@ -73,12 +85,15 @@ fn main() {
         } else {
             println!("cargo:rustc-link-lib=dylib=stdc++");
         }
-        cc::Build::new()
-            .file("shim/zenvi_llama.c")
+        let mut shim = cc::Build::new();
+        shim.file("shim/zenvi_llama.c")
             .include(&include)
             .include(&ggml_include)
-            .warnings(false)
-            .compile("zenvi_llama_shim");
+            .warnings(false);
+        if android {
+            shim.define("ZENVI_LLAMA_DLOPEN", None);
+        }
+        shim.compile("zenvi_llama_shim");
         return;
     }
 
