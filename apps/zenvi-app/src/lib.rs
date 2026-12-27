@@ -260,6 +260,78 @@ fn apply_text_size(ctx: &egui::Context, size: TextSize) {
     });
 }
 
+/// WCAG relative luminance. The contrast setting is checked with arithmetic
+/// rather than by eye, so a claim about it can be tested.
+fn luminance(c: egui::Color32) -> f32 {
+    fn channel(v: u8) -> f32 {
+        let s = v as f32 / 255.0;
+        if s <= 0.03928 {
+            s / 12.92
+        } else {
+            ((s + 0.055) / 1.055).powf(2.4)
+        }
+    }
+    0.2126 * channel(c.r()) + 0.7152 * channel(c.g()) + 0.0722 * channel(c.b())
+}
+
+/// The ratio between the lighter and the darker of two colours, 1.0 to 21.0.
+fn contrast_ratio(a: egui::Color32, b: egui::Color32) -> f32 {
+    let (la, lb) = (luminance(a), luminance(b));
+    let (hi, lo) = if la > lb { (la, lb) } else { (lb, la) };
+    (hi + 0.05) / (lo + 0.05)
+}
+
+/// The colour text is drawn in when the style has no override of its own.
+fn body_text_color(v: &egui::Visuals) -> egui::Color32 {
+    v.override_text_color.unwrap_or(v.widgets.noninteractive.fg_stroke.color)
+}
+
+/// Raises every surface and text colour to full contrast: pure black behind,
+/// pure white in front, thicker outlines, and nothing that relies on a faint
+/// grey to say "disabled".
+fn high_contrast(mut v: egui::Visuals) -> egui::Visuals {
+    v.override_text_color = Some(egui::Color32::WHITE);
+    v.panel_fill = egui::Color32::BLACK;
+    v.window_fill = egui::Color32::BLACK;
+    v.extreme_bg_color = egui::Color32::BLACK;
+    v.faint_bg_color = egui::Color32::from_rgb(28, 28, 28);
+    v.window_stroke = egui::Stroke::new(1.5, egui::Color32::WHITE);
+    v.selection.bg_fill = egui::Color32::from_rgb(0, 90, 200);
+    v.selection.stroke = egui::Stroke::new(1.0, egui::Color32::WHITE);
+    v.hyperlink_color = egui::Color32::from_rgb(120, 190, 255);
+    for w in [
+        &mut v.widgets.noninteractive,
+        &mut v.widgets.inactive,
+        &mut v.widgets.hovered,
+        &mut v.widgets.active,
+        &mut v.widgets.open,
+    ] {
+        w.bg_stroke = egui::Stroke::new(1.5, egui::Color32::WHITE);
+        w.fg_stroke.color = egui::Color32::WHITE;
+        w.fg_stroke.width = w.fg_stroke.width.max(1.5);
+    }
+    v.widgets.inactive.weak_bg_fill = egui::Color32::BLACK;
+    v.widgets.inactive.bg_fill = egui::Color32::BLACK;
+    v.widgets.hovered.weak_bg_fill = egui::Color32::from_rgb(40, 40, 40);
+    v.widgets.hovered.bg_fill = egui::Color32::from_rgb(40, 40, 40);
+    v
+}
+
+/// The visuals egui started with, held once so turning the setting off puts
+/// back exactly what was there before.
+fn base_visuals(ctx: &egui::Context) -> egui::Visuals {
+    use std::sync::OnceLock;
+    static BASE: OnceLock<egui::Visuals> = OnceLock::new();
+    BASE.get_or_init(|| ctx.style().visuals.clone()).clone()
+}
+
+/// Applies the setting. Off means egui's own visuals, untouched.
+fn apply_contrast(ctx: &egui::Context, on: bool) {
+    let base = base_visuals(ctx);
+    let visuals = if on { high_contrast(base) } else { base };
+    ctx.style_mut(|style| style.visuals = visuals);
+}
+
 /// Reads one value from the settings file. Every setting lives on its own line
 /// as `key=value`, so writing one never has to know about the others.
 fn read_setting(path: &std::path::Path, key: &str) -> Option<String> {
@@ -459,6 +531,9 @@ struct App {
     settings_path: Option<PathBuf>,
     theme: Theme,
     text_size: TextSize,
+    high_contrast: bool,
+    /// What was last applied, so the style is set once per change.
+    applied_contrast: bool,
     /// The size already applied to the context, so the styles are set once per
     /// change instead of on every frame.
     applied_text_size: TextSize,
@@ -557,6 +632,13 @@ impl App {
                 .and_then(|v| TextSize::from_key(&v))
                 .unwrap_or(TextSize::Default),
             applied_text_size: TextSize::Default,
+            high_contrast: log_dir
+                .as_ref()
+                .map(|d| d.join("settings.txt"))
+                .and_then(|p| read_setting(&p, "contrast"))
+                .map(|v| v == "high")
+                .unwrap_or(false),
+            applied_contrast: false,
             settings_path: log_dir.as_ref().map(|d| d.join("settings.txt")),
             local_answers: 0,
             model_path,
@@ -803,6 +885,10 @@ impl eframe::App for App {
         if self.text_size != self.applied_text_size {
             apply_text_size(ctx, self.text_size);
             self.applied_text_size = self.text_size;
+        }
+        if self.high_contrast != self.applied_contrast {
+            apply_contrast(ctx, self.high_contrast);
+            self.applied_contrast = self.high_contrast;
         }
         self.drain();
         if let Some(question) = self.demo_ask.take() {
@@ -1164,6 +1250,19 @@ impl eframe::App for App {
                         }
                     }
                 });
+                let mut contrast = self.high_contrast;
+                if ui.checkbox(&mut contrast, "High contrast").changed() {
+                    self.high_contrast = contrast;
+                    if let Some(path) = &self.settings_path {
+                        let value = if contrast { "high" } else { "normal" };
+                        if let Err(e) = update_setting(path, "contrast", value) {
+                            self.error = Some(format!("The contrast setting could not be saved: {e}"));
+                        }
+                    }
+                    if let Some(d) = &self.diag {
+                        d.log(&format!("high contrast {}", if contrast { "on" } else { "off" }));
+                    }
+                }
                 if ui.button("Diagnostics and request log").clicked() {
                     self.tab = Tab::Diagnostics;
                 }
@@ -1426,6 +1525,30 @@ mod settings_tests {
         apply_text_size(&ctx, TextSize::Default);
         let back = ctx.style().text_styles.get(&egui::TextStyle::Body).unwrap().size;
         assert!((back - before).abs() < 0.01, "returning to Default restores the size");
+    }
+
+    #[test]
+    fn high_contrast_raises_the_ratio_between_text_and_background() {
+        let base = egui::Visuals::dark();
+        let before = contrast_ratio(body_text_color(&base), base.panel_fill);
+        let raised = high_contrast(base);
+        let after = contrast_ratio(body_text_color(&raised), raised.panel_fill);
+        assert!(after > before, "high contrast must beat the default: {after} vs {before}");
+        assert!(after >= 7.0, "text on a panel should reach AAA for body text, got {after}");
+        assert!(raised.widgets.inactive.bg_stroke.width > egui::Visuals::dark().widgets.inactive.bg_stroke.width);
+    }
+
+    #[test]
+    fn the_contrast_setting_round_trips() {
+        let path = temp("contrast");
+        update_setting(&path, "contrast", "high").unwrap();
+        assert_eq!(read_setting(&path, "contrast").as_deref(), Some("high"));
+        update_setting(&path, "contrast", "normal").unwrap();
+        assert_eq!(read_setting(&path, "contrast").as_deref(), Some("normal"));
+        // and it does not disturb the other settings
+        write_theme_setting(&path, Theme::Iris).unwrap();
+        update_setting(&path, "contrast", "high").unwrap();
+        assert_eq!(read_theme_setting(&path), Some(Theme::Iris));
     }
 
     #[test]

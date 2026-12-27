@@ -1,5 +1,11 @@
 # Audit log
 
+## 2026-12-27 - high contrast
+- The switch replaces egui's visuals with a high-contrast set and puts back the originals, held once per process, when it is turned off. Nothing else in the app changes colour, so there is one place to look.
+- The claim "higher contrast" is arithmetic, not opinion: WCAG relative luminance is computed in the app and a test asserts the body text reaches at least 7 to 1 against the panel with the setting on, and beats the default. A second test asserts the setting leaves the theme line alone.
+- Disabled controls are drawn with a white outline rather than a faint grey, so state is not carried by contrast alone.
+- No new network, file or permission surface.
+
 ## 2026-12-27 - settings file and text size
 - One writer replaces a single `key=value` line and keeps every other line. Before this, three controls shared a file that each of them rebuilt from scratch, so using one silently discarded the others; the engine switch really did drop the theme. Tested by writing all three settings and reading all three back after each write.
 - Text sizes are absolute multiples of egui's own starting sizes, held once per process, so repeated changes cannot compound into unreadably large or small text. Tested on a real egui context: Extra large is larger than the default, and returning to Default restores the starting size.

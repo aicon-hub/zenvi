@@ -101,6 +101,7 @@ The workflow file is kept at `/workspace/zenvi-pending/checks.yml`, ready to dro
 
 ## Appearance
 - Text size: Small, Default, Large, Extra large, saved and applied at startup. Unrun on a phone.
+- High contrast: a switch that raises every surface and text colour to full contrast, saved and applied at startup. The ratio is asserted in a test (at least 7 to 1 for body text on a panel, higher than the default). Unrun on a phone.
 - Fixed: the settings file used to be rewritten from one value at a time, so changing the engine switch dropped the saved theme. One writer now keeps every other line.
 
 - Themes exist: Amber, Jade, Iris, Rose, saved beside the engine switch and applied to the navigation and the state chip. The rest of the appearance screen in the renders (accent slider, reduce motion, large text, high contrast, language chips) is not built.

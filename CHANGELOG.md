@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.4 - high contrast
+- A "High contrast" switch in Settings, saved beside the other settings and applied at startup: pure black surfaces, white text, thicker outlines on every widget, and a link colour that stays readable on black.
+- The setting is checked with arithmetic, not by eye. The app computes WCAG relative luminance, and a test asserts that text on a panel reaches a contrast ratio of at least 7 to 1 with the setting on, and that the ratio is higher than with egui's own visuals. Another test checks it does not disturb the theme.
+- Turning it off puts back exactly the visuals egui started with, held once rather than rebuilt, so the app cannot drift into a third look.
+- Not verified on a phone: the switch has not been seen running on a device.
+
 ## 0.9.3 - text size, and settings that stop overwriting each other
 - Four text sizes: Small, Default, Large, Extra large, saved beside the engine switch and the theme and applied to every text style at startup.
 - The sizes are set from egui's own originals each time, so choosing Large and then Default returns to the starting size instead of shrinking below it.
