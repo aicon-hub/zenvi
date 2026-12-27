@@ -2,7 +2,73 @@
 
 Zenvi is a private, local-first AI assistant for Android, Linux, Windows and macOS, written as a shared Rust core with one Rust UI.
 
-Version 5 answers his review of v4. Each review item is a correction to something in v4, so the corrections come first and the rest of the document has been changed to match. Status: core and a working Linux chat against a local model. No Android build, no voice, no design pass yet.
+Version 5 answers his review of v4. Section 0 is the standing rule of 27 December: apart from the model files, Zenvi is built by us, and §0a to §0c carry the dependency list, the order and the costs. Each review item is a correction to something in v4, so the corrections come first and the rest of the document has been changed to match. Status: core and a working Linux chat against a local model. No Android build, no voice, no design pass yet.
+
+## 0. The standing rule: apart from the AI models, Zenvi is built by us
+
+His direction, relayed from his message on 27 December 2026, quoted as it came:
+
+> apart from the AI models, build every part of Zenvi specifically for Zenvi. This overrides earlier choices of third-party components, including llama.cpp, mistral.rs, egui, sherpa-onnx, Piper and Playwright.
+>
+> Write our own inference engine, UI, voice pipeline, browser agent, storage layer and orchestration.
+>
+> Exceptions: the Rust toolchain and standard library, operating system APIs, and established libraries for cryptography, TLS and Unicode text shaping.
+>
+> Build one piece at a time, each with tests and benchmarks. Don't copy third-party code. List every external dependency and why it is needed. Before replacing anything, estimate the effort and risk.
+
+This rule outranks every component choice made earlier in this document. Where §3 picks a UI framework, §5 lists a model runtime and §6 picks a voice engine, read those sections as the evidence that led to the old choice, not as the choice. The model files themselves stay third-party: they are the AI models, they are named in his sentence, and nothing here replaces them.
+
+Two of the six pieces are already ours and need no rewrite. The storage layer in `zenvi-core` is written here, and the only outside pieces under it are `aes-gcm` and `sha2`, which are cryptography. The orchestration, meaning the tool loop, the router, the permission checks and the skills, is also written here and uses no framework.
+
+## 0a. Every external dependency, and what happens to it
+
+Direct dependencies, read from the four `Cargo.toml` files and the build scripts on 27 December 2026. Transitive crates are not listed one by one; where one of them matters (the TLS stack) it is named.
+
+| Dependency | What it does | Where | Ruling under the standing rule |
+| --- | --- | --- | --- |
+| `eframe` 0.32 (brings `egui`, `epaint`, `glow`, `winit`) | The window, the widget tree, text layout and the GPU draw calls | `apps/zenvi-app` | Replace. He named egui. This is the UI piece in §0b. |
+| `winit` 0.30 | The Android and desktop window and input loop | `apps/zenvi-app`, Android target | Replace with the UI piece, or keep as a binding to OS windowing. His ruling needed. |
+| `glow` 0.16 | Bindings to the system's OpenGL | through `eframe` | Keep as an OS API surface, unless the UI piece writes its own GL or Vulkan calls. His ruling needed. |
+| `ureq` 2.12 | The HTTP client that fetches model files | `zenvi-core` | Replace. An HTTP client is not on his exception list. 5 to 10 cycles over the allowed TLS library, or he widens the exception. |
+| `rustls` 0.23 and `ring` 0.17 | TLS | through `ureq` | Allowed exception: TLS. |
+| `aes-gcm` 0.10 | Encrypts the local store | `zenvi-core` | Allowed exception: cryptography. |
+| `sha2` 0.10 | Checksums for downloads and the store | `zenvi-core` | Allowed exception: cryptography. |
+| `png` 0.18 | Writes the offscreen renders | `apps/zenvi-app`, host builds only | Test and development tool, never in the app. It is already in the tree through `eframe`. His ruling needed, or it stays a build-time tool. |
+| `cc` 1 | Runs the C compiler for the llama.cpp shim | `zenvi-infer`, build only | Toolchain. |
+| `ab_glyph` 0.2 | Glyph outlines and rasterisation | through `epaint` | Part of the UI replacement. Shaping, if we need it, is the allowed Unicode exception. |
+| llama.cpp (C and C++, not a crate) | The inference engine, built from source and loaded at first use | `crates/zenvi-infer`, `scripts/build-llama-android.sh` | Replace. This is the engine piece in §0b. |
+| Noto Sans Malayalam, Arabic, Hebrew, Devanagari (TTF data) | The scripts the interface must render | `apps/zenvi-app/fonts` | Keep. Font files are data under the SIL Open Font Licence, not a component. |
+| Android NDK r27c, `libc++_shared.so`, SDK build tools 35.0.0, JDK 17 | Compile, package, align and sign the APK | build scripts | Toolchain. |
+| Playwright | Named in §10 as the browser driver | not in the tree | Nothing to replace. The browser work so far drives the cloud browser directly. |
+
+Three of these need a decision from him rather than from me: `ureq`, `png`, and whether `winit` and `glow` count as OS API surfaces or as components to replace. My own proposal is to replace `ureq`, keep `png` as a build-time tool, and keep `winit` and `glow` as the OS surface, because a window and a GL context are the operating system's own API and writing our own bindings would be a second copy of that API with no gain.
+
+## 0b. The six pieces: order, cost, and what breaks while each is half done
+
+A cycle here means one small complete change with tests and a benchmark, which at the current cadence is about one working hour and eight to ten a day. Cycles are the honest unit: this is one person's time, not a team's.
+
+| Order | Piece | State today | Work | Cycles | What breaks while it is half done |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Storage layer | Ours, on allowed crypto | Record the ruling, add an audit check that nothing else creeps into the store's path | 1 | Nothing. |
+| 2 | Orchestration | Ours, no framework | Write down what it is so it can be checked, add a test that the tool loop has no outside dependency | 1 to 2 | Nothing. |
+| 3 | Browser agent | Not built; nothing to replace | Our own Chrome DevTools Protocol client over the same cloud browser: session, navigate, DOM snapshot, click, type, screenshot, plus the allow-list and the confirmation before anything irreversible | 15 to 30 | The skill cannot click while it is half built, which is the state where a browser agent is most dangerous, so it stays disabled in the app until the allow-list and the confirmation exist. |
+| 4 | Inference engine | llama.cpp, loaded at first use | GGUF parsing 2 to 3; tokeniser 4 to 6; Q8_0, Q4_K and Q6_K weights 12 to 20; the forward pass with grouped-query attention, RoPE, RMSNorm, SwiGLU and the KV cache 10 to 16; samplers 2 to 3; ARM kernels for NEON, dot-product and int8-matrix, per core class, 30 to 60 | 60 to 110 | Nothing can answer on his phone until a whole path works, so llama.cpp stays in place and the new engine runs behind a fixed question set until it passes. Replacing the engine also removes the current crash, because there would be no llama.cpp to load. |
+| 5 | Voice pipeline | Not built | The model runtime for the voice models, then capture, playback, barge-in and the Malayalam test | 60 to 120, and it needs 4 first | No voice at all, and the Malayalam voice test that S2 requires cannot run. |
+| 6 | UI | egui | Window and surface glue, layout, widgets, text layout, input and input methods, accessibility, then the five screens again | 40 to 80 to reach what exists today, more for right-to-left and input methods | The app cannot be installed at all while it is half done, and every visual change stops. This is why it is last and not first. |
+
+Why this order. The first two close two of the six in a day. The browser agent is self-contained and carries no quality risk, so it is the cheapest real replacement. The engine goes before the voice because the voice rides on it, and before the UI because replacing it also removes the crash that is blocking his phone today. The UI is last because it is the one piece that stops everything else while it runs, and because an interface is cheaper to rebuild around a working engine than an engine around a moving interface.
+
+The other order is defensible: UI first would make the phone look right sooner, and would leave the app unable to answer anything for months.
+
+## 0c. Where replacing would make the app measurably worse
+
+Three, with the numbers that exist today.
+
+**1. Engine speed on his phone.** llama.cpp is hand-tuned per ARM core. Measured here on the same code: a build with native tuning ran at 39.0 pieces per second at one thread, and a generic build of the same source at 3.0 pieces per second. That 13 times difference is kernels, not architecture. On the Android side the shipped backends carry 1147 dot-product instructions in the armv8.2 build, 1147 plus 260 int8-matrix instructions in armv8.6, and none in armv8.0. An engine written from scratch starts at the generic end of that range. On a 6 GB Redmi with a 0.5B Q4 model it is the difference between an answer appearing as it is written and a wait long enough to stop using it. 60 to 110 cycles buys a working engine; matching llama.cpp's kernels is a further stretch with no estimate I can defend, and it may not happen at all on one person's time.
+
+**2. Voice quality.** The quality of a voice lives in the model file, not in the runtime. Writing our own pipeline does not remove the third-party voice and speech-recognition models, and Malayalam quality is set by those files. So 60 to 120 cycles buys control of the runtime and no improvement in the thing he asked for, which is Malayalam that works. It also delays the S2 test that would tell us early whether Malayalam voice works at all.
+
+**3. Text rendering, right-to-left and input methods.** This is the one replacement with a quality case, and it should be said both ways. egui cannot shape Arabic or join its letters, and cannot order right-to-left text, which §3 records from a pixel test. Writing our own interface fixes that. The measurable loss is schedule, not output: 40 to 80 cycles during which the app cannot be installed, and the renders that now show every screen stop meaning anything until the new interface draws them again.
 
 ## 1. Corrections to v4, item by item
 
@@ -35,6 +101,8 @@ The four things that make it different: a smart router, teach-once workflows, a 
 It is a global app. First run asks language (device language suggested), name (skippable), country and currency (from the locale, no GPS, no IP lookup), then mode and model. Interface, chat and voice follow the chosen language; the assistant answers in the language it is written or spoken to; RTL is a first-class case; every language is marked Tested or Beta.
 
 ## 3. UI framework: the script test changes the answer
+
+**Superseded by §0.** The framework chosen here is not the framework that ships. What still holds is the measurement: whatever draws the interface must render Arabic and Hebrew joined and in the right order, and the four screenshots in this section are the test it has to pass. The replacement is piece 6 in §0b.
 
 The test rendered English, Malayalam, Arabic, Hebrew and Devanagari in egui and was inspected as pixels, not assumed.
 
@@ -89,6 +157,8 @@ Rules the code keeps:
 
 ## 5. Models, licences and where they come from
 
+**Partly superseded by §0.** The model files, their licences and their checksums stay as written: they are the AI models, which the standing rule leaves in place. The runtime that reads them is replaced (piece 4 in §0b).
+
 Every entry carries the licence, the URL it was read from, the pinned revision and the SHA-256. The catalogue refuses an entry without all four. Download happens only on his tap, from Hugging Face, after the size, the licence and the RAM need are shown.
 
 | Model | Licence | Source of the licence | Fits |
@@ -104,6 +174,8 @@ Every entry carries the licence, the URL it was read from, the pinned revision a
 Also in this stage: importing his own GGUF file, and connecting his own model server (an OpenAI-compatible endpoint), which appears in the request log as its own endpoint with its own name.
 
 ## 6. Voice
+
+**Superseded by §0 for the engine, not for the models.** The voice models and their per-voice licences stay. The runtime around them is ours (piece 5 in §0b), and the Malayalam test in this section is still the gate.
 
 - Speech to text: sherpa-onnx, Apache-2.0.
 - Speech out: piper1-gpl (GPL-3.0, compatible with Zenvi's licence) or sherpa-onnx's own TTS. rhasspy/piper is dropped: it is MIT but no longer where the engine is developed, and the plan should not point at a stale repository.
@@ -220,6 +292,8 @@ The design stage sits before the Android build. The two screens that matter most
 Accessibility is a gate, not a wish: screen reader labels on every control, adjustable text size up to 200 %, contrast checked in both themes, 48 dp touch targets, and no information carried by colour alone. The script test in §3 is part of the same gate, and it repeats on Android with the system keyboard before the build goes to his phone.
 
 ## 16. Stages
+
+The order below is the delivery order for a phone that works. It is not the replacement order in §0b: the six pieces are built first, in the order given there, and the stages that depend on a replaced piece wait for it.
 
 | Stage | Deliverable | Proof |
 | --- | --- | --- |

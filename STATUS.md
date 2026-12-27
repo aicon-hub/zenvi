@@ -106,6 +106,12 @@ The workflow file is kept at `/workspace/zenvi-pending/checks.yml`, ready to dro
 
 - Themes exist: Amber, Jade, Iris, Rose, saved beside the engine switch and applied to the navigation and the state chip. The rest of the appearance screen in the renders (accent slider, reduce motion, large text, high contrast, language chips) is not built.
 
+## Standing rule: built by us
+- PLAN.md §0 now carries his rule of 27 December: apart from the AI models, every part of Zenvi is built for Zenvi, overriding llama.cpp, mistral.rs, egui, sherpa-onnx, Piper and Playwright. §0a lists every external dependency and its ruling, §0b gives the order and the cost in cycles, §0c names the three places where replacing makes the app worse.
+- Nothing has been replaced. No code was rewritten to carry the rule; only PLAN.md changed.
+- Two of the six pieces are already ours and need no rewrite: the storage layer on allowed cryptography, and the orchestration.
+- Decisions waiting on him: whether `ureq` (the HTTP client) is replaced at 5 to 10 cycles or joins the TLS exception, whether `png` stays a build-time tool, and whether `winit` and `glow` count as OS API surfaces.
+
 ## Renders
 - `renders/` holds a PNG of every screen, drawn by `scripts/renders.sh` from the same widget tree the app draws. `renders/settings-high-contrast.png` is the accessibility settings with everything on.
 - Known defect the renders found and this cycle did not fix: model rows in Settings are clipped at the right edge. They need to wrap.
