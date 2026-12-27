@@ -11,6 +11,13 @@ use zenvi_core::diagnostics::Diagnostics;
 /// be checked against a file.
 #[cfg(not(target_os = "android"))]
 pub mod render;
+
+/// The settings file, kept outside the interface so a different one can use it.
+mod settings;
+use settings::{
+    read_engine_setting, read_setting, read_theme_setting, update_setting, write_engine_setting,
+    write_theme_setting,
+};
 use zenvi_core::models::{self, human_bytes};
 use zenvi_infer::{Engine, GenerateRequest, LlamaCli};
 
@@ -180,18 +187,6 @@ fn find_model(dir: &PathBuf) -> Option<PathBuf> {
     best.map(|(_, p)| p)
 }
 
-/// Reads the one saved setting this build has. A missing or unreadable file is
-/// the default, not an error: the app must open on a fresh install.
-fn read_engine_setting(path: &std::path::Path) -> Option<bool> {
-    let text = std::fs::read_to_string(path).ok()?;
-    for line in text.lines() {
-        if let Some(value) = line.strip_prefix("engine_enabled=") {
-            return Some(value.trim() == "1");
-        }
-    }
-    None
-}
-
 /// How large text is drawn. The layout keeps its spacing and the glyphs grow,
 /// so a larger size does not push controls off the screen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -336,56 +331,6 @@ fn apply_contrast(ctx: &egui::Context, on: bool) {
     let base = base_visuals(ctx);
     let visuals = if on { high_contrast(base) } else { base };
     ctx.style_mut(|style| style.visuals = visuals);
-}
-
-/// Reads one value from the settings file. Every setting lives on its own line
-/// as `key=value`, so writing one never has to know about the others.
-fn read_setting(path: &std::path::Path, key: &str) -> Option<String> {
-    let text = std::fs::read_to_string(path).ok()?;
-    let prefix = format!("{key}=");
-    text.lines()
-        .find_map(|l| l.strip_prefix(prefix.as_str()))
-        .map(|v| v.trim().to_string())
-}
-
-/// Writes one value and keeps every other line exactly as it was. The old
-/// writers rebuilt the file from the one setting they knew, which lost the
-/// others as soon as there were two.
-fn update_setting(path: &std::path::Path, key: &str, value: &str) -> std::io::Result<()> {
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
-    let existing = std::fs::read_to_string(path).unwrap_or_default();
-    let prefix = format!("{key}=");
-    let mut lines: Vec<String> = existing
-        .lines()
-        .filter(|l| !l.starts_with(prefix.as_str()))
-        .map(|l| l.to_string())
-        .collect();
-    lines.push(format!("{key}={value}"));
-    let mut text = lines.join("\n");
-    text.push('\n');
-    std::fs::write(path, text)
-}
-
-/// Reads the saved theme, or Amber when nothing is saved or the line is not one
-/// of ours.
-fn read_theme_setting(path: &std::path::Path) -> Option<Theme> {
-    let text = std::fs::read_to_string(path).ok()?;
-    text.lines()
-        .find_map(|l| l.strip_prefix("theme="))
-        .and_then(Theme::from_key)
-}
-
-/// Writes the theme beside the engine switch, keeping the other line.
-fn write_theme_setting(path: &std::path::Path, theme: Theme) -> std::io::Result<()> {
-    update_setting(path, "theme", theme.key())
-}
-
-/// Writes it back. A failure is logged by the caller and the app keeps working
-/// for this session, which is better than refusing the change.
-fn write_engine_setting(path: &std::path::Path, on: bool) -> std::io::Result<()> {
-    update_setting(path, "engine_enabled", if on { "1" } else { "0" })
 }
 
 /// Memory the device can give to a model, read from the kernel rather than
@@ -1480,15 +1425,6 @@ mod settings_tests {
     }
 
     #[test]
-    fn a_saved_switch_is_read_back() {
-        let path = temp("on");
-        write_engine_setting(&path, true).unwrap();
-        assert_eq!(read_engine_setting(&path), Some(true));
-        write_engine_setting(&path, false).unwrap();
-        assert_eq!(read_engine_setting(&path), Some(false));
-    }
-
-    #[test]
     fn a_saved_theme_reads_back_and_keeps_the_engine_line() {
         let path = temp("theme");
         write_engine_setting(&path, true).unwrap();
@@ -1519,40 +1455,6 @@ mod settings_tests {
     fn a_missing_file_means_the_default() {
         let path = std::env::temp_dir().join("zenvi-settings-missing/settings.txt");
         assert_eq!(read_engine_setting(&path), None);
-    }
-
-    #[test]
-    fn a_file_without_the_setting_means_the_default() {
-        let path = temp("other");
-        std::fs::write(&path, "something_else=1\n").unwrap();
-        assert_eq!(read_engine_setting(&path), None);
-    }
-
-    #[test]
-    fn writing_one_setting_keeps_the_others() {
-        // Three settings now share one file, and each is written by a
-        // different control. Losing one while writing another is the failure
-        // that would be noticed weeks later.
-        let path = temp("keep");
-        write_engine_setting(&path, true).unwrap();
-        write_theme_setting(&path, Theme::Jade).unwrap();
-        update_setting(&path, "text", TextSize::Large.key()).unwrap();
-        assert_eq!(read_engine_setting(&path), Some(true));
-        assert_eq!(read_theme_setting(&path), Some(Theme::Jade));
-        assert_eq!(read_setting(&path, "text").as_deref(), Some("large"));
-        write_engine_setting(&path, false).unwrap();
-        assert_eq!(read_theme_setting(&path), Some(Theme::Jade));
-        assert_eq!(read_setting(&path, "text").as_deref(), Some("large"));
-    }
-
-    #[test]
-    fn a_setting_is_replaced_rather_than_repeated() {
-        let path = temp("replace");
-        update_setting(&path, "text", "large").unwrap();
-        update_setting(&path, "text", "small").unwrap();
-        let text = std::fs::read_to_string(&path).unwrap();
-        assert_eq!(text.matches("text=").count(), 1);
-        assert_eq!(read_setting(&path, "text").as_deref(), Some("small"));
     }
 
     #[test]

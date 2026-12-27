@@ -1,5 +1,10 @@
 # Audit log
 
+## 2026-12-27 - settings outside the interface
+- The settings file is read and written by `settings.rs`, which has no drawing code in it. The interface calls it and nothing else does.
+- Its tests moved with it: a missing file means the default rather than an error, writing one value keeps the others, a value is replaced rather than repeated, and the engine switch reads back. They are in the same module as the code, so they cannot drift from it.
+- No new file, network or permission surface: same file, same lines, same defaults.
+
 ## 2026-12-27 - a memory claim that could not be checked, and a renderer that misdrew a name
 - The model row said "does not fit this device" without saying what it compared. The budget was 60 percent of total memory, computed and discarded, so neither he nor a reader could check the verdict. It now states both figures, and the budget is total memory less a reserve of a fifth held between 512 MB and 2048 MB.
 - Tested: a 6 GB phone allows a 2100 MB model and refuses a 6500 MB one, and the answer does not change with free memory. The old code would have refused the 2100 MB model on a 3.4 GB machine while claiming the device could not hold it.

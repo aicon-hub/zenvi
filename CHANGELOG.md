@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.11 - the settings file moves out of the interface
+- `apps/zenvi-app/src/settings.rs` now owns reading and writing the settings file: the engine switch, the theme, the text size and the contrast setting. Plain Rust, no drawing, with its own tests, so a different interface can use the same settings without copying them.
+- First of the three cycles for the boundary between the app's logic and the interface. The remaining two are the model and download state, and the engine lifecycle.
+- Cycle count to the first installable APK: 27, range 27 to 32.
+
 ## 0.9.10 - a test that the renderer can tell a Q from an O
 - The rasteriser is now a function of its own, used by both the screens and a new test, so what the test checks is what the images are made of.
 - The test draws "Qwen2.5 7B" and "Owen2.5 7B" through it at the size the app uses and fails if the two images match. That is the fault that drew "Owen2.5" in the first images, caught by a test instead of by a reader.
