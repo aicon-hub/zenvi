@@ -462,6 +462,8 @@ struct App {
     engine_enabled: bool,
     /// Where the saved setting lives, so the switch survives the process.
     settings_path: Option<PathBuf>,
+    /// The first run's answers, loaded at startup and saved as they are given.
+    onboarding: zenvi_core::onboarding::Onboarding,
     theme: Theme,
     text_size: TextSize,
     high_contrast: bool,
@@ -519,8 +521,22 @@ impl App {
             d.log("app starting");
         }
         let engine_path = std::env::var_os("ZENVI_ENGINE").map(PathBuf::from);
+        // The first run's chosen model wins over a file found by looking, and
+        // only counts when the file is actually there.
+        let onboarding = log_dir
+            .as_ref()
+            .map(|d| d.join("settings.txt"))
+            .map(|p| settings::load_onboarding(&p))
+            .unwrap_or_default();
+        let chosen = onboarding
+            .model
+            .as_ref()
+            .and_then(|id| models::CATALOGUE.iter().find(|e| e.id == id))
+            .and_then(|entry| models_dir.as_ref().map(|d| d.join(entry.local_name())))
+            .filter(|path| path.exists());
         let model_path = std::env::var_os("ZENVI_MODEL")
             .map(PathBuf::from)
+            .or(chosen)
             .or_else(|| models_dir.as_ref().and_then(find_model));
         let mut messages = Vec::new();
         messages.push(Msg {
@@ -557,6 +573,7 @@ impl App {
                 .map(|d| d.join("settings.txt"))
                 .and_then(|p| read_theme_setting(&p))
                 .unwrap_or(Theme::Amber),
+            onboarding,
             text_size: log_dir
                 .as_ref()
                 .map(|d| d.join("settings.txt"))
@@ -599,6 +616,17 @@ impl App {
         engine::Backend::Unset
     }
 
+    /// True until every first-run question has an answer that can be used.
+    fn first_run(&self) -> bool {
+        !self.onboarding.complete()
+    }
+
+    /// The question the first run is on, in the person's language, so a screen
+    /// asks rather than deciding the order itself.
+    fn first_run_title(&self) -> &'static str {
+        zenvi_core::strings::title_for(self.onboarding.step()).text(&self.onboarding.language)
+    }
+
     fn ready(&self) -> bool {
         !matches!(self.backend(), engine::Backend::Unset | engine::Backend::Off)
             && self.model_path.as_ref().map(|m| m.exists()).unwrap_or(false)
@@ -606,6 +634,11 @@ impl App {
 
     /// What to tell the person when the app cannot answer yet.
     fn not_ready_reason(&self) -> String {
+        // The first run gates the setup flow, not the engine: with a model
+        // already chosen there is nothing to finish before asking a question.
+        if self.first_run() && self.model_path.is_none() {
+            return format!("Finish setting up: {}", self.first_run_title());
+        }
         if let engine::Backend::Off = self.backend() {
             return "The local engine is off. Turn it on in Settings when you want to try it.".to_string();
         }
@@ -1411,6 +1444,30 @@ mod settings_tests {
         let small = "MemTotal:         900000 kB\n";
         assert!(memory_budget_mb(small).unwrap() >= 300);
         assert_eq!(memory_budget_mb("nothing here"), None);
+    }
+
+    #[test]
+    fn a_first_run_is_unfinished_until_every_question_is_answered() {
+        use zenvi_core::onboarding::{Mode, Onboarding, Step};
+        let path = temp("firstrun-title");
+        let fresh = zenvi_core::onboarding::Onboarding::default();
+        assert!(!fresh.complete());
+        assert_eq!(zenvi_core::strings::title_for(fresh.step()).text("en"), "Choose your language");
+        let mut done = Onboarding {
+            language: "ml".to_string(),
+            name: "Salman".to_string(),
+            country: "IN".to_string(),
+            currency: "INR".to_string(),
+            mode: Some(Mode::Local),
+            model: Some("qwen05".to_string()),
+        };
+        assert_eq!(done.step(), Step::Done);
+        assert!(done.complete());
+        settings::save_onboarding(&path, &done).unwrap();
+        assert!(settings::load_onboarding(&path).complete(), "a finished first run stays finished");
+        // And the title of a step comes back in the chosen language.
+        done.language = "ml".to_string();
+        assert_eq!(zenvi_core::strings::title_for(Step::Name).text(&done.language), "സെൻവി നിങ്ങളെ എന്ത് വിളിക്കണം?");
     }
 
     #[test]

@@ -133,6 +133,21 @@ impl Key {
     }
 }
 
+/// The title to show for a first-run step, so a screen asks the strings for it
+/// rather than keeping its own copy of the order.
+pub fn title_for(step: crate::onboarding::Step) -> Key {
+    use crate::onboarding::Step;
+    match step {
+        Step::Language => Key::LanguageTitle,
+        Step::Name => Key::NameTitle,
+        Step::Country => Key::CountryTitle,
+        Step::Currency => Key::CurrencyTitle,
+        Step::Mode => Key::ModeTitle,
+        Step::Model => Key::ModelTitle,
+        Step::Done => Key::DoneTitle,
+    }
+}
+
 fn primary(tag: &str) -> &str {
     tag.split(['-', '_']).next().unwrap_or(tag)
 }
@@ -205,6 +220,20 @@ mod tests {
             assert_eq!(key.text("ml-IN"), key.malayalam().unwrap(), "a region subtag still finds Malayalam");
             assert!(!key.text("de").contains("first_run."), "a key name must never be shown");
         }
+    }
+
+    #[test]
+    fn every_first_run_step_has_a_title_and_none_repeats_another() {
+        use crate::onboarding::Step;
+        let steps = [Step::Language, Step::Name, Step::Country, Step::Currency, Step::Mode, Step::Model, Step::Done];
+        let mut seen = Vec::new();
+        for step in steps {
+            let key = title_for(step);
+            assert!(!key.english().trim().is_empty(), "{} has no title", step.key());
+            assert!(!seen.contains(&key), "two steps share the title {}", key.code());
+            seen.push(key);
+        }
+        assert_eq!(title_for(Step::Done), Key::DoneTitle);
     }
 
     #[test]

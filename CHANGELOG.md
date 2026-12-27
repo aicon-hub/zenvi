@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.20 - the first run is wired into the app
+- The app loads the first-run answers at startup and treats an unfinished first run as unfinished: with no model chosen, asking a question now answers "Finish setting up: <the question it is on>", in the person's own language.
+- The question's title comes from the strings catalogue by step, so a screen asks for it rather than keeping its own copy of the order. A test checks every step has a title and no two share one.
+- A model chosen during the first run is used at startup, but only when the file is actually on disk. A file found by looking in the models folder is still the fallback, and the environment variable still wins for a desktop test.
+- The first run gates the setup flow, not the engine: with a model already chosen there is nothing to finish before asking.
+
 ## 0.9.19 - a failed download says what to do about it
 - Every download failure now carries a recovery: try again, free some space, or stop because the file that arrived is not the one this build expects. A dropped connection and a short file are retryable; a file that is too long or whose checksum is wrong is not, because retrying cannot turn it into the right file.
 - The advice travels with the failure from the core to the screen, so the interface does not have to read an error message and guess.

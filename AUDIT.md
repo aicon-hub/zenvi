@@ -1,5 +1,11 @@
 # Audit log
 
+## 2026-12-27 - the first run, wired in
+- The app reads the first-run answers at startup and reports an unfinished first run as unfinished, in the person's language, instead of failing later with "no model found".
+- A chosen model is used only when the file exists on disk; a missing file falls back to looking in the models folder rather than pointing the engine at nothing.
+- Step titles come from the strings catalogue by step. A test checks every step has a title and that no two steps share one, so a screen cannot invent its own order.
+- The first run gates the setup flow and not the engine, so an existing model still answers while setup is unfinished.
+
 ## 2026-12-27 - what a failed download tells the person
 - A failure now carries a recovery: retry, free space, or stop. The rule is in the core next to the error itself, so every interface gets the same advice and none has to parse a message.
 - A checksum mismatch or a file that is too long is never presented as retryable. Retrying cannot turn a different file into the right one, and offering it would teach the person to click through the one warning that matters.

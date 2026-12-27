@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-27, 18:56. Every line below was checked against the tree and the releases on this date; the seven contradictions an independent review found in the previous version are corrected, and where a claim rests on inference it now says so.
+Updated 2026-12-27, 19:59. Every line below was checked against the tree and the releases on this date; the seven contradictions an independent review found in the previous version are corrected, and where a claim rests on inference it now says so.
 
 ## Done
 - The engine switch is saved to `settings.txt` and read back at startup, so it is a real setting rather than a session flag.
@@ -124,19 +124,19 @@ The workflow file is kept at `/workspace/zenvi-pending/checks.yml`, ready to dro
 
 ## Cycles until the first installable APK
 
-**20 cycles. Range 20 to 25.** Counted on 27 December, and corrected twice the same day: the first version said 25 with a range of 18 to 32, which was wrong arithmetic, and the second said 25 while its own table summed to 22 without the engine, which was the same fault in a smaller place. The table is the source now, and the sum below is derived from it rather than remembered.
+**19 cycles. Range 19 to 24.** Counted on 27 December, and corrected twice the same day: the first version said 25 with a range of 18 to 32, which was wrong arithmetic, and the second said 25 while its own table summed to 22 without the engine, which was the same fault in a smaller place. The table is the source now, and the sum below is derived from it rather than remembered.
 
-The arithmetic, so it can be checked rather than taken on trust: 4 + 1 + 3 + 3 + 3 + 3 = 17 without the engine, and 17 + 3 = 20 at the bottom of the engine range, 17 + 8 = 25 at the top. The boundary is gone from the sum because it is finished, the first run's logic and strings because they landed in 0.9.15 and 0.9.16, and two of the model-flow cycles because the row rule landed in 0.9.17 and the failure advice in 0.9.19.
+The arithmetic, so it can be checked rather than taken on trust: 4 + 0 + 3 + 3 + 3 + 3 = 16 without the engine, and 16 + 3 = 19 at the bottom of the engine range, 16 + 8 = 24 at the top. The boundary is gone from the sum because it is finished, the first run's logic and strings because they landed in 0.9.15 and 0.9.16, and the model-flow item because its four cycles landed in 0.9.17, 0.9.18, 0.9.19 and 0.9.20.
 
 A cycle is one run of the hourly routine: one small complete change, with the build, the tests and the security audit passing, merged. It is not a fixed number of hours, and a cycle that turns out to be a diagnosis rather than a change still counts.
 
-What the 20 is made of:
+What the 19 is made of:
 
 | Work | Cycles | Note |
 | --- | --- | --- |
 | The engine answering on his phone | 3 to 8 | The only item with real uncertainty. 0.9.2 loads the engine at first use and has not been reported on. If it fails, this is a diagnosis, not a change, and the top of the range is where it lands. |
 | Onboarding: the five screens | 4 | The logic is done in 0.9.15 and the words in 0.9.16, both as plain Rust with tests. What is left is the screens themselves, which wait on the interface answer. |
-| Choosing and downloading a model on the phone | 1 | Everything but the first-run choice exists: catalogue, checksums, request log, download state machine, the row decision, clearing a killed download's leftovers, and the advice a failure carries. Three of the four cycles are spent. |
+| Choosing and downloading a model on the phone | 0 | Done in four cycles: the row decision (0.9.17), clearing a killed download's leftovers (0.9.18), the advice a failure carries (0.9.19), and the first-run choice wired into the app (0.9.20). |
 | Chat streaming, verified on the phone | 3 | Streaming and the speed readout exist. Unverified on a device. |
 | The rest of the interface's strings, and a layout that survives both languages | 3 | The first run's fifteen keys exist in English and Malayalam with a test that no key is missing. The rest of the interface has none yet. |
 | The Android keyboard and insets | 3 | The manifest sets `windowSoftInputMode="adjustResize"`, so the window resizes rather than the keyboard covering the chat box. The test app now measures the input method's own inset, which is the fact this item rests on. Unverified on his phone. |
