@@ -631,6 +631,19 @@ impl App {
         self.error = None;
         if let Err(e) = self.downloads.start(&dir, entry) {
             self.error = Some(e);
+            return;
+        }
+        // A download killed rather than failed leaves a half-finished file
+        // behind. Saying how much was cleared is the difference between disk
+        // filling up quietly and the person seeing why.
+        let reclaimed = self.downloads.take_reclaimed();
+        if reclaimed > 0 {
+            if let Some(d) = &self.diag {
+                d.log(&format!(
+                    "cleared {} of a half-finished download before starting",
+                    human_bytes(reclaimed)
+                ));
+            }
         }
     }
 

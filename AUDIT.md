@@ -1,5 +1,11 @@
 # Audit log
 
+## 2026-12-27 - leftovers from a killed download
+- A download writes to a `.part` file and is renamed only after its size and checksum match, so a finished model file is always one that was verified. That was already true.
+- What was missing: a process killed mid-download leaves the `.part` file, because the failure paths that remove it never run. Starting the same model again now clears its own parts first, and only its own: a finished file and another model's partial file are left alone.
+- The bytes cleared go to the diagnostics log, so the cleanup is visible rather than silent.
+- Tests use real files in a temporary folder and no network. One of them caught a real mistake in the first version: the size was measured after the file was removed, so it reported freeing nothing while deleting a file.
+
 ## 2026-12-27 - one rule for what a model row offers
 - The decision "use it, download it, or leave it" is in `zenvi-core/src/library.rs`. The Settings list calls it, so the screens and the tests cannot disagree about whether a model fits, and a second interface would ask the same function.
 - A blocked row carries both figures it compared, and the interface prints them. A verdict without figures cannot be checked, which is the fault that was fixed once already in the memory line.

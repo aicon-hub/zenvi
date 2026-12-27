@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-27, 16:56.
+Updated 2026-12-27, 17:55.
 
 ## Done
 - The engine switch is saved to `settings.txt` and read back at startup, so it is a real setting rather than a session flag.
@@ -122,19 +122,19 @@ The workflow file is kept at `/workspace/zenvi-pending/checks.yml`, ready to dro
 
 ## Cycles until the first installable APK
 
-**22 cycles. Range 22 to 27.** Counted on 27 December, and corrected twice the same day: the first version said 25 with a range of 18 to 32, which was wrong arithmetic, and the second said 25 while its own table summed to 22 without the engine, which was the same fault in a smaller place. The table is the source now, and the sum below is derived from it rather than remembered.
+**21 cycles. Range 21 to 26.** Counted on 27 December, and corrected twice the same day: the first version said 25 with a range of 18 to 32, which was wrong arithmetic, and the second said 25 while its own table summed to 22 without the engine, which was the same fault in a smaller place. The table is the source now, and the sum below is derived from it rather than remembered.
 
-The arithmetic, so it can be checked rather than taken on trust: 4 + 3 + 3 + 3 + 3 + 3 = 19 without the engine, and 19 + 3 = 22 at the bottom of the engine range, 19 + 8 = 27 at the top. The boundary is gone from the sum because it is finished, the first run's logic and strings because they landed in 0.9.15 and 0.9.16, and one of the model-flow cycles because the decision rule landed in 0.9.17.
+The arithmetic, so it can be checked rather than taken on trust: 4 + 2 + 3 + 3 + 3 + 3 = 18 without the engine, and 18 + 3 = 21 at the bottom of the engine range, 18 + 8 = 26 at the top. The boundary is gone from the sum because it is finished, the first run's logic and strings because they landed in 0.9.15 and 0.9.16, and one of the model-flow cycles because the decision rule landed in 0.9.17.
 
 A cycle is one run of the hourly routine: one small complete change, with the build, the tests and the security audit passing, merged. It is not a fixed number of hours, and a cycle that turns out to be a diagnosis rather than a change still counts.
 
-What the 22 is made of:
+What the 21 is made of:
 
 | Work | Cycles | Note |
 | --- | --- | --- |
 | The engine answering on his phone | 3 to 8 | The only item with real uncertainty. 0.9.2 loads the engine at first use and has not been reported on. If it fails, this is a diagnosis, not a change, and the top of the range is where it lands. |
 | Onboarding: the five screens | 4 | The logic is done in 0.9.15 and the words in 0.9.16, both as plain Rust with tests. What is left is the screens themselves, which wait on the interface answer. |
-| Choosing and downloading a model on the phone | 3 | The catalogue, the checksums, the request log, the download state machine and now the row decision all exist. One of the four cycles is spent. What remains is the flow around them: the first-run choice, the error states, and a download that is interrupted. |
+| Choosing and downloading a model on the phone | 2 | The catalogue, the checksums, the request log, the download state machine, the row decision and clearing a killed download's leftovers all exist. Two of the four cycles are spent. What remains is the first-run choice and the error states around a download that fails. |
 | Chat streaming, verified on the phone | 3 | Streaming and the speed readout exist. Unverified on a device. |
 | The rest of the interface's strings, and a layout that survives both languages | 3 | The first run's fifteen keys exist in English and Malayalam with a test that no key is missing. The rest of the interface has none yet. |
 | The Android keyboard and insets | 3 | The manifest sets `windowSoftInputMode="adjustResize"`, so the window resizes rather than the keyboard covering the chat box. The test app now measures the input method's own inset, which is the fact this item rests on. Unverified on his phone. |

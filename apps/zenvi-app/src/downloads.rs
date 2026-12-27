@@ -21,6 +21,43 @@ pub enum Event {
     Failed(String),
 }
 
+/// Bytes of half-finished downloads found for one model, and how many files
+/// they were. A download that is killed rather than failing leaves its `.part`
+/// file behind, because nothing gets to run on the way out.
+pub fn stale_parts(dir: &Path, entry: &'static models::ModelEntry) -> (u64, usize) {
+    let mut bytes = 0;
+    let mut count = 0;
+    for part in entry.parts {
+        let path = zenvi_core::download::part_path(&dir.join(part.filename));
+        if let Ok(meta) = std::fs::metadata(&path) {
+            bytes += meta.len();
+            count += 1;
+        }
+    }
+    (bytes, count)
+}
+
+/// Removes those half-finished files, returning the bytes reclaimed.
+///
+/// Only the parts of the model about to be fetched are touched: another model's
+/// download, or a finished file, is not this function's business.
+pub fn clear_stale_parts(dir: &Path, entry: &'static models::ModelEntry) -> std::io::Result<u64> {
+    let mut freed = 0;
+    for part in entry.parts {
+        let path = zenvi_core::download::part_path(&dir.join(part.filename));
+        // Measured before it is removed: afterwards there is nothing to measure,
+        // which is how the first version of this function reported freeing zero
+        // bytes while deleting a file.
+        let size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+        match std::fs::remove_file(&path) {
+            Ok(()) => freed += size,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(freed)
+}
+
 /// The download in flight, if any.
 #[derive(Default)]
 pub struct Downloads {
@@ -29,6 +66,9 @@ pub struct Downloads {
     id: String,
     done: u64,
     total: u64,
+    /// Bytes of stale partial files removed before this download started, so
+    /// the interface can say what it cleaned up.
+    reclaimed: u64,
 }
 
 impl Downloads {
@@ -50,6 +90,11 @@ impl Downloads {
         self.rx.is_some()
     }
 
+    /// Bytes of half-finished files this download cleaned up, read once.
+    pub fn take_reclaimed(&mut self) -> u64 {
+        std::mem::take(&mut self.reclaimed)
+    }
+
     /// Starts a download on a worker thread. The catalogue's pinned checksum is
     /// what decides whether the file is kept, and it is checked in the core's
     /// download function, not here.
@@ -61,6 +106,14 @@ impl Downloads {
             return Err("a download is already running".to_string());
         }
         let dir = dir.to_path_buf();
+        // A previous attempt that was killed rather than failing leaves a
+        // `.part` file behind. Clear it now, and remember how much that freed.
+        self.reclaimed = match clear_stale_parts(&dir, entry) {
+            Ok(bytes) => bytes,
+            Err(e) => {
+                return Err(format!("could not clear a half-finished download: {e}"));
+            }
+        };
         let total: u64 = entry.total_bytes();
         self.id = entry.id.to_string();
         self.done = 0;
@@ -131,7 +184,7 @@ mod tests {
         // Driven without a thread, so the state machine is tested rather than
         // the network.
         let (tx, rx) = channel();
-        let mut d = Downloads { rx: Some(rx), id: "qwen05".to_string(), done: 10, total: 100 };
+        let mut d = Downloads { rx: Some(rx), id: "qwen05".to_string(), done: 10, total: 100, reclaimed: 0 };
         assert!(d.running());
         assert_eq!(d.id(), Some("qwen05"));
         assert_eq!(d.progress(), (10, 100));
@@ -149,9 +202,35 @@ mod tests {
     }
 
     #[test]
+    fn a_half_finished_download_is_cleared_before_the_next_one_starts() {
+        let dir = std::env::temp_dir().join("zenvi-stale-parts");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let entry = &models::CATALOGUE[0];
+        let part = entry.parts[0];
+        let stale = zenvi_core::download::part_path(&dir.join(part.filename));
+        std::fs::write(&stale, vec![0u8; 1234]).unwrap();
+        // A finished file, and another model's half-done file, both stay.
+        let finished = dir.join(part.filename);
+        std::fs::write(&finished, b"done").unwrap();
+        let other = &models::CATALOGUE[1];
+        let other_part = zenvi_core::download::part_path(&dir.join(other.parts[0].filename));
+        std::fs::write(&other_part, b"other").unwrap();
+
+        let (bytes, count) = stale_parts(&dir, entry);
+        assert_eq!((bytes, count), (1234, 1), "one stale part for this model");
+        let freed = clear_stale_parts(&dir, entry).unwrap();
+        assert_eq!(freed, 1234);
+        assert!(!stale.exists(), "the half-finished file is gone");
+        assert!(finished.exists(), "a finished file is not touched");
+        assert!(other_part.exists(), "another model's download is not touched");
+        assert_eq!(stale_parts(&dir, entry), (0, 0));
+    }
+
+    #[test]
     fn a_second_start_is_refused_while_one_runs() {
         let (_tx, rx) = channel();
-        let mut d = Downloads { rx: Some(rx), id: "a".to_string(), done: 0, total: 1 };
+        let mut d = Downloads { rx: Some(rx), id: "a".to_string(), done: 0, total: 1, reclaimed: 0 };
         let entry = &models::CATALOGUE[0];
         assert!(d.start(Path::new("/tmp"), entry).is_err());
     }

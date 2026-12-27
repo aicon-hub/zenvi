@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.18 - a killed download no longer leaves a file behind
+- A download that is killed rather than failing, by the process going away, leaves its `.part` file on disk. Nothing got to run on the way out, so nothing removed it. Starting the same model again now clears its own half-finished parts first, and leaves a finished file and another model's download alone.
+- The bytes cleared are written to the diagnostics log, so a disk filling up is a line someone can read rather than a mystery.
+- Two tests use real files and no network: one stale part is found and cleared while a finished file and another model's part survive, and the bytes freed are counted correctly.
+- The first version of that counting reported zero bytes while deleting a file, because it measured after removing. The test caught it, and the code now says so where the mistake was made.
+
 ## 0.9.17 - one rule for what a model row offers
 - `crates/zenvi-core/src/library.rs` decides what each model row offers a given device: use it because it is already here, download it because it fits or because the device's memory is unknown, or leave it alone because it does not fit. The interface draws that answer; it no longer works it out.
 - A blocked row says what it compared, with both figures, so the verdict can be checked. A row that is on disk can be used whatever the memory says, because it is already here.
