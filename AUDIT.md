@@ -1,5 +1,11 @@
 # Audit log
 
+## 2026-12-27 - model downloads outside the interface
+- `downloads.rs` runs the worker thread and owns the progress state. The interface asks for a model and polls for events, so a different interface runs the same downloads without copying the thread or the checksum logic.
+- The pinned checksum is still enforced by the core's download function, not by the interface and not by this module, so moving the code did not move the check.
+- Two tests exercise the state machine with no network: a finished download stops running and reports once, and a second start is refused while one is running. A third would need a network, so there is none.
+- The download thread no longer repaints the interface, which removes the last piece of drawing knowledge from the worker.
+
 ## 2026-12-27 - what the interface test app has shown so far
 - His phone, 0.1.0: the Malayalam and Arabic sample lines render shaped and in the right order, and both startup self tests report identical with the same number of code points in and out (23 and 22). That is the JNI text bridge verified on the device it matters on, not on a host.
 - Not shown: whether the window resizes for the keyboard. 0.1.0 only wrote that line after a change of more than 100 pixels, and the line was empty in both screenshots, which is ambiguous between "the keyboard never opened" and "the window did not resize". 0.1.1 reads the input method's own inset instead, so the ambiguity is removed rather than argued about.

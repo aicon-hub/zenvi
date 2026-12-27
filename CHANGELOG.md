@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.13 - model downloads move out of the interface
+- `apps/zenvi-app/src/downloads.rs` now owns model downloads: the worker thread, the messages, the progress state and the checksum-checked download call. The interface asks for a model and polls for events; it keeps only the folder and the error message.
+- The download thread no longer asks the interface to repaint, because it does not know an interface exists. Keeping the frame coming while a download runs is the interface's job now, and it does it.
+- Second of the three boundary cycles. Two tests cover the state machine without a network: a finished download stops running and reports once, and a second start is refused while one runs.
+- Cycle count to the first installable APK: 26, range 26 to 31.
+
 ## 0.9.12 - the interface test measures the keyboard instead of inferring it
 - `spikes/android-views/` version 0.1.1. The keyboard line is always on screen and reads the input method's own inset, `WindowInsets.Type.ime` on Android 11 and up and the system window inset below it, instead of inferring from a height change. It shows the inset, the height and the last change, so "keyboard up, height unchanged" and "keyboard up, height changed" are different sentences.
 - A "Show the keyboard" button opens the keyboard without needing a tap in the box first, so the measurement does not depend on where he taps.

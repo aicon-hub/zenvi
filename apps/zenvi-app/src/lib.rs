@@ -14,6 +14,8 @@ pub mod render;
 
 /// The settings file, kept outside the interface so a different one can use it.
 mod settings;
+/// Model downloads, also outside the interface.
+mod downloads;
 use settings::{
     read_engine_setting, read_setting, read_theme_setting, update_setting, write_engine_setting,
     write_theme_setting,
@@ -449,19 +451,6 @@ struct Msg {
 }
 
 /// What the download thread reports back to the screen.
-enum DlEv {
-    Progress { done: u64, total: u64 },
-    Finished(std::path::PathBuf),
-    Failed(String),
-}
-
-#[derive(Default)]
-struct DlState {
-    /// The model being fetched, so only its row shows a progress bar.
-    id: String,
-    done: u64,
-    total: u64,
-}
 
 enum Ev {
     Chunk(String),
@@ -483,8 +472,7 @@ struct App {
     error: Option<String>,
     engine_path: Option<PathBuf>,
     models_dir: Option<PathBuf>,
-    dl_rx: Option<Receiver<DlEv>>,
-    dl: DlState,
+    downloads: downloads::Downloads,
     /// What the run before this one left on disk, if it did not finish.
     previous_run: Option<zenvi_core::startup::Mark>,
     /// The startup panel stays until it is dismissed, so a build that opens but
@@ -572,8 +560,7 @@ impl App {
             error: None,
             engine_path,
             models_dir,
-            dl_rx: None,
-            dl: DlState::default(),
+            downloads: downloads::Downloads::new(),
             previous_run: PREVIOUS_RUN.get().cloned().flatten(),
             engine_probe: None,
             show_startup: true,
@@ -656,78 +643,37 @@ impl App {
         }
     }
 
-    /// Keeps the download row and the model choice in step with the thread.
-    fn drain_download(&mut self) {
-        let mut clear = false;
-        if let Some(rx) = &self.dl_rx {
-            while let Ok(ev) = rx.try_recv() {
-                match ev {
-                    DlEv::Progress { done, total } => {
-                        self.dl.done = done;
-                        self.dl.total = total;
-                    }
-                    DlEv::Finished(path) => {
-                        if let Some(d) = &self.diag {
-                            d.log(&format!("model downloaded to {}", path.display()));
-                        }
-                        self.model_path = Some(path);
-                        self.dl = DlState::default();
-                        clear = true;
-                    }
-                    DlEv::Failed(message) => {
-                        if let Some(d) = &self.diag {
-                            d.log(&format!("model download failed: {message}"));
-                        }
-                        self.error = Some(message);
-                        self.dl = DlState::default();
-                        clear = true;
-                    }
-                }
-            }
-        }
-        if clear {
-            self.dl_rx = None;
-        }
-    }
-
-    /// Starts a download on a worker thread. The catalogue's pinned checksum is
-    /// what decides whether the file is kept.
-    fn start_download(&mut self, ctx: &egui::Context, entry: &'static models::ModelEntry) {
+    /// Asks the downloads module for a model. The interface keeps the folder and
+    /// the error message; everything else is in `downloads`.
+    fn start_download(&mut self, entry: &'static models::ModelEntry) {
         let Some(dir) = self.models_dir.clone() else {
             self.error = Some("This build has no models folder to download into.".to_string());
             return;
         };
-        let total: u64 = entry.total_bytes();
-        self.dl = DlState { id: entry.id.to_string(), done: 0, total };
         self.error = None;
-        let (tx, rx) = channel();
-        self.dl_rx = Some(rx);
-        let ctx = ctx.clone();
-        thread::spawn(move || {
-            for part in entry.parts {
-                let dest = dir.join(part.filename);
-                if dest.exists() {
-                    continue;
-                }
-                let url = entry.part_url(part);
-                let sent = tx.clone();
-                let result = zenvi_core::net::download_file(&url, &dest, part.size_bytes, part.sha256, |done| {
-                    let _ = sent.send(DlEv::Progress { done, total });
-                    ctx.request_repaint();
-                });
-                if let Err(e) = result {
-                    let _ = tx.send(DlEv::Failed(e.to_string()));
-                    ctx.request_repaint();
-                    return;
-                }
-            }
-            let _ = tx.send(DlEv::Finished(dir.join(entry.local_name())));
-            ctx.request_repaint();
-        });
+        if let Err(e) = self.downloads.start(&dir, entry) {
+            self.error = Some(e);
+        }
     }
 
     fn drain(&mut self) {
-        self.drain_download();
+        for ev in self.downloads.poll() {
+            match ev {
+                downloads::Event::Progress { .. } => {}
+                downloads::Event::Finished(path) => {
+                    if let Some(d) = &self.diag {
+                        d.log(&format!("model downloaded to {}", path.display()));
+                    }
+                    self.model_path = Some(path);
+                }
+                downloads::Event::Failed(message) => {
+                    if let Some(d) = &self.diag {
+                        d.log(&format!("model download failed: {message}"));
+                    }
+                    self.error = Some(message);
+                }
+            }
+        }
         let mut finished = false;
         if let Some(rx) = &self.rx {
             while let Ok(ev) = rx.try_recv() {
@@ -871,7 +817,9 @@ impl App {
             self.input = question;
             self.send(ctx);
         }
-        if self.busy {
+        if self.busy || self.downloads.running() {
+            // A download no longer asks for repaints itself: it does not know an
+            // interface exists. Keeping the frame coming is the interface's job.
             ctx.request_repaint_after(std::time::Duration::from_millis(100));
         }
 
@@ -1275,13 +1223,14 @@ impl App {
                                 self.model_path = self.models_dir.as_ref().map(|d| d.join(entry.local_name()));
                                 self.error = None;
                             }
-                        } else if self.dl_rx.is_some() {
-                            if self.dl.id == entry.id {
-                                let frac = if self.dl.total == 0 { 0.0 } else { self.dl.done as f32 / self.dl.total as f32 };
+                        } else if self.downloads.running() {
+                            if self.downloads.id() == Some(entry.id) {
+                                let (done, total) = self.downloads.progress();
+                                let frac = if total == 0 { 0.0 } else { done as f32 / total as f32 };
                                 ui.add(egui::ProgressBar::new(frac).desired_width(160.0).text(format!(
                                     "{} of {}",
-                                    human_bytes(self.dl.done),
-                                    human_bytes(self.dl.total)
+                                    human_bytes(done),
+                                    human_bytes(total)
                                 )));
                             }
                         } else if let Some(spare) = spare_memory_mb() {
@@ -1298,10 +1247,10 @@ impl App {
                                     .size(12.0),
                                 ).wrap());
                             } else if ui.button("Download").clicked() {
-                                self.start_download(ui.ctx(), entry);
+                                self.start_download(entry);
                             }
                         } else if ui.button("Download").clicked() {
-                            self.start_download(ui.ctx(), entry);
+                            self.start_download(entry);
                         }
                     });
                 }

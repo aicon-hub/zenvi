@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-27, 13:29.
+Updated 2026-12-27, 13:53.
 
 ## Done
 - The engine switch is saved to `settings.txt` and read back at startup, so it is a real setting rather than a session flag.
@@ -122,9 +122,9 @@ The workflow file is kept at `/workspace/zenvi-pending/checks.yml`, ready to dro
 
 ## Cycles until the first installable APK
 
-**27 cycles. Range 27 to 32.** Counted on 27 December, after 0.9.6, corrected the same day (the first version said 25 and a range of 18 to 32, which was wrong arithmetic), and reduced by one after the first of the three boundary cycles was done in 0.9.11.
+**26 cycles. Range 26 to 31.** Counted on 27 December, after 0.9.6, corrected the same day (the first version said 25 and a range of 18 to 32, which was wrong arithmetic), and reduced by one for each boundary cycle done: settings in 0.9.11, model downloads in 0.9.13.
 
-The arithmetic, so it can be checked rather than taken on trust: 2 + 5 + 4 + 3 + 4 + 3 + 3 = 24 without the engine, and 24 + 3 = 27 at the bottom of the engine range, 24 + 8 = 32 at the top. A number that only ever falls would not be worth watching; this one goes up when the facts change, and this paragraph stays so the next reader can see it did.
+The arithmetic, so it can be checked rather than taken on trust: 1 + 5 + 4 + 3 + 4 + 3 + 3 = 23 without the engine, and 23 + 3 = 26 at the bottom of the engine range, 23 + 8 = 31 at the top. A number that only ever falls would not be worth watching; this one goes up when the facts change, and this paragraph stays so the next reader can see it did.
 
 A cycle is one run of the hourly routine: one small complete change, with the build, the tests and the security audit passing, merged. It is not a fixed number of hours, and a cycle that turns out to be a diagnosis rather than a change still counts.
 
@@ -133,7 +133,7 @@ What the 25 is made of:
 | Work | Cycles | Note |
 | --- | --- | --- |
 | The engine answering on his phone | 3 to 8 | The only item with real uncertainty. 0.9.2 loads the engine at first use and has not been reported on. If it fails, this is a diagnosis, not a change, and the top of the range is where it lands. |
-| A boundary between the app's logic and the interface | 2 | One of the three cycles is done: the settings file now lives in `settings.rs` with its tests, outside the interface. Needed before the interface can be swapped, and cheaper now than after onboarding is written twice. |
+| A boundary between the app's logic and the interface | 1 | Two of three done: the settings file in `settings.rs`, model downloads in `downloads.rs`, both plain Rust with their tests. The engine lifecycle is the last one. |
 | Onboarding: language, name, country, currency, mode | 5 | Five screens' worth of state and strings, plus the first-run test that it can be done in one pass. |
 | Choosing and downloading a model on the phone | 4 | The catalogue, the checksums and the request log exist. This is the flow around them, including "does not fit this device". |
 | Chat streaming, verified on the phone | 3 | Streaming and the speed readout exist. Unverified on a device. |
