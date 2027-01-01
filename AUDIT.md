@@ -1,5 +1,11 @@
 # Audit log
 
+## 2027-01-02 - the settings screen in Malayalam
+- Six labels on the settings screen now come from the catalogue by key, in the language the first run chose, falling back to English. They are the engine switch, Appearance, Text size, High contrast, Diagnostics and request log, and Models.
+- The proof is a file and a test, not a sentence: `renders/settings-malayalam.png` was inspected as pixels and shows the six labels in Malayalam with nothing clipped, and `the_settings_screen_follows_the_language` compares the English and Malayalam settings renders and fails if fewer than one byte in two hundred differs. A catalogue entry alone would have passed a test that only walked the keys.
+- The chat and diagnostics renders are not byte-stable: both draw a real startup log line, which carries a Unix timestamp and the build version, so those two files change on every render. Settings and home are byte-stable. Checked by decoding the committed 0.9.23 render and the 0.9.24 one and finding the differing rows confined to the Startup box and the log, then reading the new image and seeing the timestamp and `0.9.24` in it.
+- Limits: the values on that screen are still English (the engine name, the model path, the models folder), and so are the model row actions and the messages that report a setting that could not be saved. Chat, Memory and Diagnostics still carry English literals throughout.
+
 ## 2026-12-28 - the install pin fails closed
 - `scripts/apk-identity.sh` refused to run without `platforms/android/identity.txt` from this change. Before it, a missing pin was recreated from whatever APK was passed, so the check could be reset by the build it was supposed to guard.
 - The security audit now fails when the pin is absent or does not name both the package and the signer.
@@ -9,7 +15,7 @@
 ## 2026-12-27 - the interface in Malayalam
 - The navigation and the home screen take their words from the catalogue by key, in the language the first run chose, falling back to English until it is answered. A key without Malayalam fails the gate, so a new label cannot land in English only.
 - Rendering the home screen in Malayalam found two layout faults that English hid: five equal slots that ignored the gaps between them, which pushed the last label off the screen, and a label wider than its slot drawn overflowing. Both are fixed, and the width is measured rather than estimated from a character count.
-- Limits: Settings, Chat, Memory and Diagnostics still carry English literals, so "the interface speaks Malayalam" is true of the navigation and the home screen and not yet of the rest.
+- Limits: Settings, Chat, Memory and Diagnostics still carry English literals, so "the interface speaks Malayalam" is true of the navigation and the home screen and not yet of the rest. The settings screen's labels followed on 2 January; its values, row actions and error messages did not.
 
 ## 2026-12-27 - the upgrade and reinstall path
 - The package name and signing certificate are pinned in `platforms/android/identity.txt` and checked against every built APK by `scripts/apk-identity.sh`, which the Android build runs after signing. Android installs an upgrade in place only when both match, so a change here would force an uninstall and take the person's settings, model and history with it.

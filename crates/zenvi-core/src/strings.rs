@@ -41,6 +41,12 @@ pub enum Key {
     HomeAskHint,
     HomeNotBuilt,
     HomeFooter,
+    SettingsEngineToggle,
+    SettingsAppearance,
+    SettingsTextSize,
+    SettingsHighContrast,
+    SettingsDiagnostics,
+    SettingsModels,
 }
 
 /// Every key, so a test can walk them all.
@@ -72,6 +78,12 @@ pub const ALL: &[Key] = &[
     Key::HomeAskHint,
     Key::HomeNotBuilt,
     Key::HomeFooter,
+    Key::SettingsEngineToggle,
+    Key::SettingsAppearance,
+    Key::SettingsTextSize,
+    Key::SettingsHighContrast,
+    Key::SettingsDiagnostics,
+    Key::SettingsModels,
 ];
 
 impl Key {
@@ -105,6 +117,12 @@ impl Key {
             Key::HomeAskHint => "home.ask_hint",
             Key::HomeNotBuilt => "home.not_built",
             Key::HomeFooter => "home.footer",
+            Key::SettingsEngineToggle => "settings.engine.toggle",
+            Key::SettingsAppearance => "settings.appearance",
+            Key::SettingsTextSize => "settings.text_size",
+            Key::SettingsHighContrast => "settings.high_contrast",
+            Key::SettingsDiagnostics => "settings.diagnostics",
+            Key::SettingsModels => "settings.models",
         }
     }
 
@@ -137,6 +155,12 @@ impl Key {
             Key::HomeAskHint => "Ask anything",
             Key::HomeNotBuilt => "Not built yet: voice, reading a PDF, and the Green Ledger.",
             Key::HomeFooter => "No account. No telemetry. Nothing leaves this phone unless you send it.",
+            Key::SettingsEngineToggle => "Use the local engine (experimental)",
+            Key::SettingsAppearance => "Appearance",
+            Key::SettingsTextSize => "Text size",
+            Key::SettingsHighContrast => "High contrast",
+            Key::SettingsDiagnostics => "Diagnostics and request log",
+            Key::SettingsModels => "Models",
         }
     }
 
@@ -170,6 +194,12 @@ impl Key {
             Key::HomeAskHint => "എന്തും ചോദിക്കാം",
             Key::HomeNotBuilt => "ഇനിയും ഉണ്ടാക്കിയിട്ടില്ല: ശബ്ദം, പി.ഡി.എഫ് വായന, ഗ്രീൻ ലെഡ്ജർ.",
             Key::HomeFooter => "അക്കൗണ്ട് ഇല്ല. ടെലിമെട്രി ഇല്ല. നിങ്ങൾ അയക്കാതെ ഒന്നും ഈ ഫോണിൽ നിന്ന് പുറത്തേക്ക് പോകുന്നില്ല.",
+            Key::SettingsEngineToggle => "ലോക്കൽ എൻജിൻ ഉപയോഗിക്കുക (പരീക്ഷണം)",
+            Key::SettingsAppearance => "രൂപം",
+            Key::SettingsTextSize => "അക്ഷര വലിപ്പം",
+            Key::SettingsHighContrast => "ഉയർന്ന കോൺട്രാസ്റ്റ്",
+            Key::SettingsDiagnostics => "ഡയഗ്നോസ്റ്റിക്സും അഭ്യർത്ഥന ലോഗും",
+            Key::SettingsModels => "മോഡലുകൾ",
         })
     }
 

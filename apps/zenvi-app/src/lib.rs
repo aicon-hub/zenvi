@@ -1129,7 +1129,7 @@ impl App {
                     engine::Backend::Off => "off".to_string(),
                 };
                 let mut on = self.engine_enabled;
-                if ui.checkbox(&mut on, "Use the local engine (experimental)").changed() {
+                if ui.checkbox(&mut on, zenvi_core::strings::Key::SettingsEngineToggle.text(self.language())).changed() {
                     self.engine_enabled = on;
                     match &self.settings_path {
                         Some(path) => match write_engine_setting(path, on) {
@@ -1163,7 +1163,7 @@ impl App {
                     ui.label(format!("Models folder: {}", dir.display()));
                 }
                 ui.separator();
-                ui.label("Appearance");
+                ui.label(zenvi_core::strings::Key::SettingsAppearance.text(self.language()));
                 ui.horizontal(|ui| {
                     for theme in Theme::ALL {
                         let selected = self.theme == theme;
@@ -1186,7 +1186,7 @@ impl App {
                     }
                 });
                 ui.add_space(4.0);
-                ui.label("Text size");
+                ui.label(zenvi_core::strings::Key::SettingsTextSize.text(self.language()));
                 ui.horizontal(|ui| {
                     for size in TextSize::ALL {
                         let selected = self.text_size == size;
@@ -1204,7 +1204,7 @@ impl App {
                     }
                 });
                 let mut contrast = self.high_contrast;
-                if ui.checkbox(&mut contrast, "High contrast").changed() {
+                if ui.checkbox(&mut contrast, zenvi_core::strings::Key::SettingsHighContrast.text(self.language())).changed() {
                     self.high_contrast = contrast;
                     if let Some(path) = &self.settings_path {
                         let value = if contrast { "high" } else { "normal" };
@@ -1216,11 +1216,11 @@ impl App {
                         d.log(&format!("high contrast {}", if contrast { "on" } else { "off" }));
                     }
                 }
-                if ui.button("Diagnostics and request log").clicked() {
+                if ui.button(zenvi_core::strings::Key::SettingsDiagnostics.text(self.language())).clicked() {
                     self.tab = Tab::Diagnostics;
                 }
                 ui.separator();
-                ui.label("Models");
+                ui.label(zenvi_core::strings::Key::SettingsModels.text(self.language()));
                 let models_dir = self.models_dir.clone();
                 let on_disk = |e: &models::ModelEntry| {
                     models_dir

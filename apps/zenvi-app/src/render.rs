@@ -61,6 +61,12 @@ pub fn render_all(out_dir: &Path, width: usize, height: usize) -> std::io::Resul
     let colours = distinct_colours(&image, width, height);
     std::fs::write(out_dir.join("home-malayalam.png"), encode_png(&image, width, height))?;
     shots.push(Shot { name: "home-malayalam".to_string(), width, height, colours });
+    // Settings in Malayalam too, because that screen's labels are read by key
+    // now and a file is the only way to see whether they arrived.
+    let image = render_screen(crate::Tab::Settings, width, height, false, "ml");
+    let colours = distinct_colours(&image, width, height);
+    std::fs::write(out_dir.join("settings-malayalam.png"), encode_png(&image, width, height))?;
+    shots.push(Shot { name: "settings-malayalam".to_string(), width, height, colours });
     Ok(shots)
 }
 
@@ -337,7 +343,7 @@ mod tests {
         // and that is exactly the failure a renderer can hide.
         let dir = out("all");
         let shots = render_all(&dir, 420, 780).unwrap();
-        assert_eq!(shots.len(), 9);
+        assert_eq!(shots.len(), 10);
         for shot in &shots {
             let bytes = std::fs::read(dir.join(format!("{}.png", shot.name))).unwrap();
             assert!(bytes.starts_with(&[0x89, b'P', b'N', b'G']), "{} is not a png", shot.name);
@@ -353,6 +359,23 @@ mod tests {
         assert_eq!(plain.len(), accessible.len());
         let differing = plain.iter().zip(&accessible).filter(|(a, b)| a != b).count();
         assert!(differing > plain.len() / 20, "the accessibility settings barely changed the image");
+    }
+
+    #[test]
+    fn the_settings_screen_follows_the_language() {
+        // The catalogue having Malayalam proves nothing about the screen. This
+        // compares the two images: if Settings still drew its English literals,
+        // the labels would be identical and only the navigation would differ,
+        // which is too few bytes to pass.
+        let english = render_screen(crate::Tab::Settings, 420, 780, false, "en");
+        let malayalam = render_screen(crate::Tab::Settings, 420, 780, false, "ml");
+        assert_eq!(english.len(), malayalam.len());
+        let differing = english.iter().zip(&malayalam).filter(|(a, b)| a != b).count();
+        assert!(
+            differing > english.len() / 200,
+            "only {differing} of {} bytes differ, so the settings labels are still English",
+            english.len()
+        );
     }
 
     #[test]

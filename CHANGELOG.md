@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.24 - the settings screen speaks the language too
+- Six labels on the settings screen read from the catalogue by key instead of English literals: the engine switch, Appearance, Text size, High contrast, Diagnostics and request log, and Models. They are in English and Malayalam, with English as the fallback for the other eleven languages, the same rule the home screen follows.
+- `renders/settings-malayalam.png` is that screen in Malayalam, drawn from the same widget tree the app draws.
+- A new test compares the English and Malayalam settings renders and fails if fewer than one byte in two hundred differs. That is the check that the labels reached the screen rather than only the catalogue: adding Malayalam to the catalogue passes a test that walks the keys and proves nothing about what is drawn.
+- Not moved yet: the values on that screen (the engine name, the model path, the models folder), the model row actions, and the messages that report a setting that could not be saved. They are still English.
+
 ## 0.9.23 - the install pin fails closed, and the changelog stops quoting the count
 - `scripts/apk-identity.sh` now refuses to run when `platforms/android/identity.txt` is missing. It used to write the pin from whatever APK it was given, which meant deleting the file re-established it from the next build: a pin that can be recreated by the thing it checks is not a pin. Checked both ways here: missing file fails, present file passes on the real APK.
 - The security audit now fails if the pin is missing or does not name both the package and the signer, so a deletion is caught before a build rather than on a phone.
