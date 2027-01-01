@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-28, 00:58. Every line below was checked against the tree and the releases on this date; the seven contradictions an independent review found in the previous version are corrected, and where a claim rests on inference it now says so.
+Updated 2027-01-02, 04:50. The file was last gone through line by line against the tree and the releases on 28 December 2026, and the seven contradictions an independent review found in the version before that are corrected there. What has changed since is the installable build: 0.9.23, version code 36, published on 28 December as the `v0.9.23-test` pre-release, and recorded in its own section below. Where a claim rests on inference it says so.
 
 ## Done
 - The engine switch is saved to `settings.txt` and read back at startup, so it is a real setting rather than a session flag.
@@ -10,6 +10,7 @@ Updated 2026-12-28, 00:58. Every line below was checked against the tree and the
 - llama.cpp linked behind a C shim. A real model answered through it on this machine.
 - Android app: home surface, chat, models with verified downloads, settings, diagnostics. Bisection proved the shell opens on his phone (0.6.1).
 - Linux desktop: same core, same UI, runs and answers here.
+- An installable build exists again: 0.9.23, version code 36, published on 28 December as the `v0.9.23-test` pre-release from `d4467f8`. Its numbers and the checks run on the file are in "The installable build, 0.9.23" below. It has not run on a phone.
 
 ## Failed
 - **His own result, 27 December 09:49, from the `v0.8.0-diagnosis` prerelease: "A is not opening but b is opening".** A is the build with llama.cpp inside it, B is the same app with the engine left out. So the engine build does not open on his phone and the build without it does. That is the fact. Everything since has been built around it.
