@@ -10,7 +10,7 @@ Updated 2027-01-02, 05:10. The file was last gone through line by line against t
 - llama.cpp linked behind a C shim. A real model answered through it on this machine.
 - Android app: home surface, chat, models with verified downloads, settings, diagnostics. Bisection proved the shell opens on his phone (0.6.1).
 - Linux desktop: same core, same UI, runs and answers here.
-- An installable build exists again: 0.9.23, version code 36, published on 28 December as the `v0.9.23-test` pre-release from `d4467f8`. Its numbers and the checks run on the file are in "The installable build, 0.9.23" below. It has not run on a phone.
+- An installable build exists again and tracks main: 0.9.24, version code 37, published on 2 January as the `v0.9.24-test` pre-release from `529c218`, with 0.9.23 kept at `v0.9.23-test`. Their numbers and the checks run on each file are in "The installable build" below. Neither has run on a phone.
 
 ## Failed
 - **His own result, 27 December 09:49, from the `v0.8.0-diagnosis` prerelease: "A is not opening but b is opening".** A is the build with llama.cpp inside it, B is the same app with the engine left out. So the engine build does not open on his phone and the build without it does. That is the fact. Everything since has been built around it.
@@ -166,11 +166,12 @@ Everything else is decided here and recorded in PLAN.md. These five go through t
 - `renders/settings-malayalam.png` is the settings screen in Malayalam, and `renders/home-malayalam.png` the home screen. Both are files, so a claim that a screen speaks the language can be looked at rather than believed.
 - Defect the renders found, since fixed: model rows in Settings were clipped at the right edge. They wrap now, the images were regenerated after the fix, and the renderer draws at twice the size and averages down so thin strokes survive.
 
-## The installable build, 0.9.23
-- Built from `d4467f8` on 28 December and published as a test pre-release, `v0.9.23-test`: https://github.com/aicon-hub/zenvi/releases/tag/v0.9.23-test. The asset is `Zenvi-0.9.23.apk`, 24,659,633 bytes, sha256 `8ff5a4ade364191fc03f146711eb61f03bb175d63b9dd6c4a31add79964df1c8`.
-- Version code 36, package `app.zenvi`, signed by the pinned key `da492cdd7bc3f360ebdf79f0e1838e7182dc6e31a6f7cf918deba66b8905d8b0`, native libraries stored uncompressed and 16 KB aligned, `libzenvi_app.so` stripped and needing only `liblog`, `libc++_shared` and `libandroid`. `scripts/apk-identity.sh` passes on it, which is what makes it install over 0.9.2 without uninstalling.
+## The installable build
+- 0.9.24, version code 37, built from `529c218` on 2 January and published as `v0.9.24-test`: https://github.com/aicon-hub/zenvi/releases/tag/v0.9.24-test. The asset is `Zenvi-0.9.24.apk`, 24,659,633 bytes, sha256 `cfc763fdf4d30ac61b9213647ab82bea3698091e9bcad66759e565be79bbb582`. Same package and pinned key as 0.9.23, libraries uncompressed and 16 KB aligned, `apk-identity.sh` PASS. Read back from its public URL after the upload: http 200, the same size, the same sha256, the same signer.
+- 0.9.23, version code 36, built from `d4467f8` on 28 December and published as a test pre-release, `v0.9.23-test`: https://github.com/aicon-hub/zenvi/releases/tag/v0.9.23-test. The asset is `Zenvi-0.9.23.apk`, 24,659,633 bytes, sha256 `8ff5a4ade364191fc03f146711eb61f03bb175d63b9dd6c4a31add79964df1c8`.
+- 0.9.23 was version code 36, package `app.zenvi`, signed by the pinned key `da492cdd7bc3f360ebdf79f0e1838e7182dc6e31a6f7cf918deba66b8905d8b0`, native libraries stored uncompressed and 16 KB aligned, `libzenvi_app.so` stripped and needing only `liblog`, `libc++_shared` and `libandroid`. `scripts/apk-identity.sh` passes on it, which is what makes it install over 0.9.2 without uninstalling.
 - Read back from its public URL after the upload: http 200, the same 24,659,633 bytes, the same sha256, the same signer. The file on the release page is the file that was checked here.
-- Unverified: it has not run on any phone. Nothing in it has been seen on a screen, and the engine inside it has not been loaded on a device.
+- Unverified: neither build has run on any phone. Nothing in either has been seen on a screen, and the engine has not been loaded on a device.
 - A fresh install opens on Home, and asking a question answers "Finish setting up: ..." with the question it is on, because the setup screens do not exist yet. A model downloaded from Settings is found after a reopen, and the engine is asked to load at that moment, which should show a load failure as a message rather than stopping the app from opening.
 - Nothing else changed: no public release, no change to the repository's visibility, no store, no new account or secret.
 
