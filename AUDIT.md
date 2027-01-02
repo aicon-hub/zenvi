@@ -1,5 +1,10 @@
 # Audit log
 
+## 2027-01-02 - the mode question
+- The fifth first-run question has a screen: local is offered and works, cloud is disabled with the reason beside it because there is nowhere to keep a service key yet.
+- `renders/setup-mode.png` was inspected as pixels: the question, the enabled row, the greyed row and the reason.
+- Limits: the model question has no screen. Cloud cannot be chosen in any build yet, and that is a limit of the build rather than of this screen. Nothing has run on a phone.
+
 ## 2027-01-02 - the currency question
 - The fourth first-run question has a screen: three letters, a hint, Continue disabled until it is three letters, uppercased before it is saved.
 - `a_currency_answer_must_be_three_letters` checks the same predicate the button uses for empty, two letters, three letters, four letters and digits.

@@ -764,6 +764,32 @@ impl App {
                     self.save_answers();
                 }
             }
+            zenvi_core::onboarding::Step::Mode => {
+                // Local is the only one that works in this build: there is no
+                // place to keep a service key yet, so cloud is offered as a
+                // disabled row with the reason beside it rather than a button
+                // that refuses after it is pressed.
+                if ui
+                    .add(egui::Button::new(egui::RichText::new(Key::ModeLocal.text(lang)).size(15.0)))
+                    .clicked()
+                {
+                    let _ = self.onboarding.choose_mode(zenvi_core::onboarding::Mode::Local, false);
+                    if let Some(d) = &self.diag {
+                        d.log("first run: mode set to local");
+                    }
+                    self.save_answers();
+                }
+                ui.add_space(8.0);
+                ui.add_enabled(
+                    false,
+                    egui::Button::new(egui::RichText::new(Key::ModeCloud.text(lang)).size(15.0)),
+                );
+                ui.label(
+                    egui::RichText::new(Key::CloudNeedsKey.text(lang))
+                        .color(MUTED)
+                        .size(12.5),
+                );
+            }
             _ => {
                 ui.label(
                     egui::RichText::new(Key::SetupNotBuilt.text(lang))

@@ -94,6 +94,11 @@ pub fn render_all(out_dir: &Path, width: usize, height: usize) -> std::io::Resul
     let colours = distinct_colours(&image, width, height);
     std::fs::write(out_dir.join("setup-currency.png"), encode_png(&image, width, height))?;
     shots.push(Shot { name: "setup-currency".to_string(), width, height, colours });
+    // And the mode question, the last of the four that need only answers.
+    let image = render_setup_step(width, height, "en", &["Salman", "IN", "INR", ""]);
+    let colours = distinct_colours(&image, width, height);
+    std::fs::write(out_dir.join("setup-mode.png"), encode_png(&image, width, height))?;
+    shots.push(Shot { name: "setup-mode".to_string(), width, height, colours });
     Ok(shots)
 }
 
@@ -163,6 +168,9 @@ fn render_with(
     }
     if let Some(currency) = answers.get(2) {
         app.onboarding.currency = currency.to_string();
+    }
+    if answers.get(3) == Some(&"local") {
+        app.onboarding.mode = Some(zenvi_core::onboarding::Mode::Local);
     }
     if accessible {
         app.text_size = crate::TextSize::Extra;
@@ -415,7 +423,7 @@ mod tests {
         // and that is exactly the failure a renderer can hide.
         let dir = out("all");
         let shots = render_all(&dir, 420, 780).unwrap();
-        assert_eq!(shots.len(), 15);
+        assert_eq!(shots.len(), 16);
         for shot in &shots {
             let bytes = std::fs::read(dir.join(format!("{}.png", shot.name))).unwrap();
             assert!(bytes.starts_with(&[0x89, b'P', b'N', b'G']), "{} is not a png", shot.name);

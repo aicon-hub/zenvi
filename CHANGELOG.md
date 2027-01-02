@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.30 - the fifth question: how it should answer
+- The mode question has a screen: local, which works, and cloud, which is greyed out with the reason beside it. There is nowhere to keep a service key yet, so cloud is a disabled row rather than a button that refuses after it is pressed.
+- Choosing local saves it and moves to the model question, which is the last one without a screen.
+- The renderer can now be given the answers so far, so each setup screen is a picture of the step a person is actually on rather than of the first one. `renders/setup-mode.png` is this one.
+- No new test: the order of the questions, and that a mode of local makes the model the next question, are covered by the seven core tests that landed in 0.9.15, and the screen only calls the same `choose_mode`.
+
 ## 0.9.29 - the fourth question: which currency
 - The currency question has a screen: three letters, the hint naming the rupee as the example, and Continue off until the answer is three letters. It is uppercased before it is saved, the same as the country.
 - A test walks empty, two letters, three letters, four letters and digits through the same check the button uses.

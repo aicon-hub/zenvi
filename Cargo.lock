@@ -3241,7 +3241,7 @@ dependencies = [
 
 [[package]]
 name = "zenvi-app"
-version = "0.9.29"
+version = "0.9.30"
 dependencies = [
  "eframe",
  "png",
@@ -3252,7 +3252,7 @@ dependencies = [
 
 [[package]]
 name = "zenvi-core"
-version = "0.9.29"
+version = "0.9.30"
 dependencies = [
  "aes-gcm",
  "sha2",
@@ -3261,7 +3261,7 @@ dependencies = [
 
 [[package]]
 name = "zenvi-infer"
-version = "0.9.29"
+version = "0.9.30"
 dependencies = [
  "cc",
 ]
