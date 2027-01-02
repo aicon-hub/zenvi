@@ -1,5 +1,11 @@
 # Audit log
 
+## 2027-01-02 - the model question, and the first run is whole
+- The model list is one method used by Settings and by the first run, so the two cannot drift. The first run's copy remembers the choice as the answer and saves it.
+- `choosing_a_model_finishes_the_first_run` answers all five questions through the app's save, reads them back through the settings file the app loads at startup, and asserts the first run is complete.
+- `renders/setup-model.png` was inspected as pixels: three rows, two downloads, one "does not fit" with both figures.
+- Limits: this proves the flow, not the engine. A downloaded model has still never been loaded on a phone, and the first question's list is still two languages because Hindi has no words yet.
+
 ## 2027-01-02 - Hindi withdrawn, and the harness answers the first run
 - The language question offered Hindi, whose script draws correctly but which has no strings in this build. A Hindi speaker would have tapped their own language and been given English. It is withdrawn from `i18n::DRAWABLE` until it has words; the line under the list now names both reasons a language can be missing.
 - The render harness built the app in first-run state and then drew whichever tab it was asked for. Since the gate landed in 0.9.26 the gate won, so every screen render drew the name question: `chat.png`, `chat-malayalam.png`, `settings.png` and the rest were pictures of a setup screen. The harness now answers the first run first, and `the_harness_answers_the_first_run` fails if it stops.

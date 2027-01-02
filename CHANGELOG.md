@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.32 - the last question: which model, with the list in front of you
+- The model question now has a screen, and it is the same list Settings draws rather than a second copy of it: `draw_model_list` is one method, called from both. A row offers what `zenvi_core::library::row_for` says it offers, so the two screens cannot disagree about what fits this device.
+- Choosing a model there is the answer to the question: the row is remembered in the first-run answers and saved, and with it the first run is finished. Downloading works from that screen as well as from Settings.
+- A test answers all five questions through the app's own save, reads them back through the settings file, and checks the first run reports itself complete. That is the whole flow, not one screen.
+- `renders/setup-model.png` is the screen: the three catalogue rows with their size, memory need and licence, the two that can be downloaded here, and the one that does not fit with the figures it compared.
+- This finishes the five setup screens. What it does not prove is that a downloaded model loads: the engine has still never run on a phone.
+
 ## 0.9.31 - two languages that work, and renders that show the screen they are named after
 - Hindi is no longer offered on the language question. Its script draws correctly, but there are no Hindi strings yet, so a Hindi speaker would tap their own language and get English with nothing saying why. The list is English and Malayalam until Hindi has words. The line under the list now gives both reasons a language can be missing: no words, or a script the interface cannot draw.
 - The render harness now answers the first run before drawing a real screen. It did not, so from the moment the first-run gate landed in 0.9.26 every screen render drew the name question: `renders/chat.png` and `renders/chat-malayalam.png` were pictures of a setup screen, and the two tests that compare an English render with a Malayalam one were comparing two setup screens rather than the screens they name.

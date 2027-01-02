@@ -645,6 +645,86 @@ impl App {
     }
 
     /// True until every first-run question has an answer that can be used.
+    /// The model list, drawn once and used by both Settings and the first run,
+    /// so the two cannot disagree about what a row offers. `remember` is true
+    /// when the first run is asking the question: choosing a model there is the
+    /// answer, and it is saved.
+    fn draw_model_list(&mut self, ui: &mut egui::Ui, remember: bool) {
+        let models_dir = self.models_dir.clone();
+        let on_disk = |e: &models::ModelEntry| {
+            models_dir
+                .as_ref()
+                .map(|d| d.join(e.local_name()).exists())
+                .unwrap_or(false)
+        };
+        for entry in models::CATALOGUE {
+            // One rule for what a row offers, in the core, so the list
+            // and any other interface cannot disagree about a fit.
+            let row = zenvi_core::library::row_for(entry, on_disk(entry), spare_memory_mb());
+            let name = format!(
+                "{} {}B {} - {} - needs {} MB of memory - {}",
+                row.family,
+                row.params_b,
+                row.quant,
+                human_bytes(row.bytes),
+                row.needed_mb,
+                row.licence
+            );
+            ui.horizontal_top(|ui| {
+                // The name wraps inside a column of its own. As one
+                // unwrapped label it was cut off mid-word at phone
+                // width, which the renders showed and the tests could
+                // not.
+                let action_width = 170.0;
+                let text_width = (ui.available_width() - action_width).max(120.0);
+                ui.allocate_ui_with_layout(
+                    egui::vec2(text_width, 0.0),
+                    egui::Layout::top_down(egui::Align::LEFT),
+                    |ui| {
+                        ui.add(egui::Label::new(name).wrap());
+                    },
+                );
+                match row.action {
+                    zenvi_core::library::Action::Use => {
+                        if ui.button("Use").clicked() {
+                            self.model_path = self.models_dir.as_ref().map(|d| d.join(entry.local_name()));
+                            self.error = None;
+                            if remember {
+                                // The first run is asking which model
+                                // to use, so the answer is the choice,
+                                // not only the file this session points
+                                // at.
+                                self.onboarding.model = Some(entry.id.to_string());
+                                self.save_answers();
+                            }
+                        }
+                    }
+                    zenvi_core::library::Action::Blocked => {
+                        let why = row.blocked_because().unwrap_or_default();
+                        ui.add(egui::Label::new(
+                            egui::RichText::new(format!("does not fit: {why}")).color(MUTED).size(12.0),
+                        ).wrap());
+                    }
+                    zenvi_core::library::Action::Download => {
+                        if self.downloads.running() {
+                            if self.downloads.id() == Some(entry.id) {
+                                let (done, total) = self.downloads.progress();
+                                let frac = if total == 0 { 0.0 } else { done as f32 / total as f32 };
+                                ui.add(egui::ProgressBar::new(frac).desired_width(160.0).text(format!(
+                                    "{} of {}",
+                                    human_bytes(done),
+                                    human_bytes(total)
+                                )));
+                            }
+                        } else if ui.button("Download").clicked() {
+                            self.start_download(entry);
+                        }
+                    }
+                }
+            });
+        }
+    }
+
     /// The first run's screen. One question at a time, in the language chosen
     /// so far. Only the language question is built; the others say so rather
     /// than showing a control that does nothing.
@@ -789,6 +869,14 @@ impl App {
                         .color(MUTED)
                         .size(12.5),
                 );
+            }
+            zenvi_core::onboarding::Step::Model => {
+                // The same list Settings draws, with the same rule about what
+                // fits. Choosing a row here is the answer to the question, so
+                // it is saved.
+                egui::ScrollArea::vertical().show(ui, |ui| {
+                    self.draw_model_list(ui, true);
+                });
             }
             _ => {
                 ui.label(
@@ -1458,71 +1546,7 @@ impl App {
                 }
                 ui.separator();
                 ui.label(zenvi_core::strings::Key::SettingsModels.text(self.language()));
-                let models_dir = self.models_dir.clone();
-                let on_disk = |e: &models::ModelEntry| {
-                    models_dir
-                        .as_ref()
-                        .map(|d| d.join(e.local_name()).exists())
-                        .unwrap_or(false)
-                };
-                for entry in models::CATALOGUE {
-                    // One rule for what a row offers, in the core, so the list
-                    // and any other interface cannot disagree about a fit.
-                    let row = zenvi_core::library::row_for(entry, on_disk(entry), spare_memory_mb());
-                    let name = format!(
-                        "{} {}B {} - {} - needs {} MB of memory - {}",
-                        row.family,
-                        row.params_b,
-                        row.quant,
-                        human_bytes(row.bytes),
-                        row.needed_mb,
-                        row.licence
-                    );
-                    ui.horizontal_top(|ui| {
-                        // The name wraps inside a column of its own. As one
-                        // unwrapped label it was cut off mid-word at phone
-                        // width, which the renders showed and the tests could
-                        // not.
-                        let action_width = 170.0;
-                        let text_width = (ui.available_width() - action_width).max(120.0);
-                        ui.allocate_ui_with_layout(
-                            egui::vec2(text_width, 0.0),
-                            egui::Layout::top_down(egui::Align::LEFT),
-                            |ui| {
-                                ui.add(egui::Label::new(name).wrap());
-                            },
-                        );
-                        match row.action {
-                            zenvi_core::library::Action::Use => {
-                                if ui.button("Use").clicked() {
-                                    self.model_path = self.models_dir.as_ref().map(|d| d.join(entry.local_name()));
-                                    self.error = None;
-                                }
-                            }
-                            zenvi_core::library::Action::Blocked => {
-                                let why = row.blocked_because().unwrap_or_default();
-                                ui.add(egui::Label::new(
-                                    egui::RichText::new(format!("does not fit: {why}")).color(MUTED).size(12.0),
-                                ).wrap());
-                            }
-                            zenvi_core::library::Action::Download => {
-                                if self.downloads.running() {
-                                    if self.downloads.id() == Some(entry.id) {
-                                        let (done, total) = self.downloads.progress();
-                                        let frac = if total == 0 { 0.0 } else { done as f32 / total as f32 };
-                                        ui.add(egui::ProgressBar::new(frac).desired_width(160.0).text(format!(
-                                            "{} of {}",
-                                            human_bytes(done),
-                                            human_bytes(total)
-                                        )));
-                                    }
-                                } else if ui.button("Download").clicked() {
-                                    self.start_download(entry);
-                                }
-                            }
-                        }
-                    });
-                }
+                self.draw_model_list(ui, false);
             }
             }
         });
@@ -1736,6 +1760,27 @@ mod settings_tests {
         let small = "MemTotal:         900000 kB\n";
         assert!(memory_budget_mb(small).unwrap() >= 300);
         assert_eq!(memory_budget_mb("nothing here"), None);
+    }
+
+    #[test]
+    fn choosing_a_model_finishes_the_first_run() {
+        // The model question is the last one, so the answer to it is what turns
+        // the gate off. This checks it through the settings file, the same way
+        // the app reads it at startup.
+        let dir = std::env::temp_dir().join("zenvi-first-run-model");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut app = App::with_paths(Some(dir.clone()), None);
+        app.onboarding.language = "en".to_string();
+        app.onboarding.name = "Salman".to_string();
+        app.onboarding.country = "IN".to_string();
+        app.onboarding.currency = "INR".to_string();
+        app.onboarding.mode = Some(zenvi_core::onboarding::Mode::Local);
+        app.onboarding.model = Some("qwen2.5-1.5b-instruct-q4_k_m".to_string());
+        app.save_answers();
+        let back = settings::load_onboarding(&dir.join("settings.txt"));
+        assert_eq!(back.model.as_deref(), Some("qwen2.5-1.5b-instruct-q4_k_m"));
+        assert!(back.complete(), "the first run should be finished after the model question");
     }
 
     #[test]
