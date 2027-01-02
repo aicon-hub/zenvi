@@ -1,5 +1,17 @@
 # Audit log
 
+## 2027-01-02 - the six-hourly review, run at 12:25
+- Checked STATUS, AUDIT, CHANGELOG and ORCHESTRATOR against the tree and the releases. Found six stale claims, all corrected in one commit:
+  - The STATUS header pinned 0.9.23 as the current build. It now names no version and points at the section that owns it, because a version in the header goes stale every cycle.
+  - The Done bullet said the current build was 0.9.24.
+  - The onboarding row held three generations of edits in one cell, one of which said "It is not a screen. A fresh install still opens on Home" while the five screens existed.
+  - The Next section said the 0.9.23 build was the one waiting on his phone.
+  - The installable-build section said a fresh install opens on Home because the setup screens do not exist, and carried an orphaned read-back bullet with 0.9.23's numbers.
+  - The CPU-features paragraph quoted 2225, which is the count from before the script's own regex fix recorded in this file; the number is now left to the script.
+- The per-release list in STATUS had grown to eight entries of size and sha256, one per hour. It is now the current build in full plus a line pointing at the release tags for the rest, because the release page already owns those numbers.
+- The render count in this file said eight screens; the test asserts sixteen. Both the count and the fact that it is asserted now say so.
+- Checked and found sound: the release page's newest prerelease is `v0.9.30-test` with its APK attached, matching STATUS; `cpu-features.sh` is informational by design and that is written down here; no other document claims a fresh install opens on Home.
+
 ## 2027-01-02 - the mode question
 - The fifth first-run question has a screen: local is offered and works, cloud is disabled with the reason beside it because there is nowhere to keep a service key yet.
 - `renders/setup-mode.png` was inspected as pixels: the question, the enabled row, the greyed row and the reason.
@@ -144,7 +156,7 @@
 
 ## 2026-12-27 - offscreen renderer
 - The renderer draws the app's own widget tree: `eframe::App::update` was reduced to a single call to `App::draw`, and the renderer calls that same method. There is no second interface to drift.
-- It runs in the test suite: eight screens must produce a PNG with more than one colour, and the accessibility render must differ from the plain one in at least a twentieth of its bytes. A blank render fails rather than passing quietly.
+- It runs in the test suite: every render must produce a PNG with more than one colour, and the accessibility render must differ from the plain one in at least a twentieth of its bytes. A blank render fails rather than passing quietly. The count is asserted rather than left to the loop, so a render that quietly stopped being written fails the test: it was eight when this was written and is sixteen now, and that number lives in the test where it is checked.
 - The `png` crate is already in the dependency tree through eframe, so the encoder adds no new code to build and keeps each image in the tens of kilobytes instead of 1.3 MB.
 - The renderer touches no network, no permissions and nothing outside a temporary folder and the output directory.
 
