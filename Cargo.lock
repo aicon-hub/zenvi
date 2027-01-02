@@ -3244,6 +3244,7 @@ name = "zenvi-app"
 version = "0.9.43"
 dependencies = [
  "eframe",
+ "jni",
  "png",
  "winit",
  "zenvi-core",

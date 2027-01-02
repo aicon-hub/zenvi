@@ -24,3 +24,6 @@ eframe = { version = "0.32", default-features = false, features = ["default_font
 
 [target.'cfg(target_os = "android")'.dependencies]
 winit = "0.30"
+# Already in the tree through winit's activity layer, so this adds no new code to
+# build. Used to reach the Android Keystore from the app's own Rust.
+jni = "0.22"

@@ -4,13 +4,21 @@
 //! a file sealed with AES-256-GCM, and a write that leaves either the old file
 //! or the new one. This is that, once.
 //!
-//! The key is 32 random bytes in `data.key` beside the data, created with
-//! owner-only permissions. On Android the app's private directory is sandboxed
-//! and the manifest sets `allowBackup="false"`, so another app cannot read the
-//! key and a cloud backup does not carry it. What that does not cover: a rooted
-//! device, or anyone who extracts the app's data, can read the key and then the
-//! files. The Android Keystore is where this key belongs and is not wired yet;
-//! PLAN.md §14 and AUDIT.md say so.
+//! The key is 32 random bytes. Where it lives depends on the platform:
+//!
+//! - On Android it is written only as `data.key.enc`, wrapped by an AES key that
+//!   the Android Keystore holds and the app can use but never read. A rooted
+//!   device or a copy of the data directory then yields a blob that cannot be
+//!   opened anywhere else.
+//! - If the Keystore cannot be used, the key falls back to `data.key` beside the
+//!   data with owner-only permissions, and the app says which one it used. A
+//!   phone that cannot open its own data would be worse than the weakness.
+//! - On desktop the key file is the only option, because there is no Keystore.
+//!
+//! A key written by an earlier version in `data.key` is wrapped on first open,
+//! and the plaintext file is removed only after the wrapped copy has been read
+//! back and compared, so a Keystore that misbehaves leaves the old key in place.
+//! AUDIT.md records that none of this has run on a device.
 
 use std::fs;
 use std::io::Write;
@@ -19,6 +27,20 @@ use std::path::{Path, PathBuf};
 use zenvi_core::store;
 
 const KEY_FILE: &str = "data.key";
+const WRAPPED_KEY_FILE: &str = "data.key.enc";
+
+/// Which key store the last open used, in words for the diagnostics log.
+static PROVIDER: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+/// Where the data key is kept, for the diagnostics log. Empty until a file has
+/// been opened, because before that there is nothing to say.
+pub fn key_provider() -> &'static str {
+    PROVIDER.get().map(|s| s.as_str()).unwrap_or("")
+}
+
+fn note_provider(text: &str) {
+    let _ = PROVIDER.set(text.to_string());
+}
 
 pub struct SealedFile {
     path: PathBuf,
@@ -32,7 +54,7 @@ impl SealedFile {
     /// so.
     pub fn open(dir: &Path, name: &str) -> Result<SealedFile, String> {
         fs::create_dir_all(dir).map_err(|e| format!("no folder for {name}: {e}"))?;
-        let key = load_or_create_key(&dir.join(KEY_FILE))?;
+        let key = load_or_create_key(dir)?;
         Ok(SealedFile { path: dir.join(name), key })
     }
 
@@ -70,37 +92,137 @@ impl SealedFile {
     }
 }
 
-/// The key, or a new one written with the tightest permissions this platform
-/// offers. A file of the wrong length is refused rather than padded: a
-/// half-written key would silently make the saved data unreadable.
-fn load_or_create_key(path: &Path) -> Result<[u8; 32], String> {
+/// The key, from the Keystore-wrapped file where it can be, and from the key
+/// file where it cannot. The order matters: a wrapped key that exists and will
+/// not open is reported rather than replaced, because replacing it would make
+/// the saved data unreadable.
+fn load_or_create_key(dir: &Path) -> Result<[u8; 32], String> {
+    let wrapped = dir.join(WRAPPED_KEY_FILE);
+    let plain = dir.join(KEY_FILE);
+
+    if wrapped.exists() {
+        match read_wrapped(&wrapped) {
+            Ok(key) => {
+                note_provider("the Android Keystore holds the key that wraps the data key");
+                return Ok(key);
+            }
+            Err(e) if plain.exists() => {
+                // The wrapped copy cannot be opened but the file is still here:
+                // use the file and say why, rather than lose the data.
+                note_provider("the data key is a file beside the data; the Keystore copy could not be opened");
+                crate::record(&format!("data key: {e}; using the key file instead"));
+            }
+            Err(e) => return Err(e),
+        }
+    }
+
+    if let Some(key) = read_plain(&plain)? {
+        migrate_to_wrapped(&plain, &wrapped, &key);
+        if PROVIDER.get().is_none() {
+            note_provider("the data key is a file beside the data");
+        }
+        return Ok(key);
+    }
+
+    // A fresh install: make a key and keep it wrapped where the platform has a
+    // Keystore, and in a file where it does not.
+    let key = store::random_key();
+    if crate::keyring::available() {
+        match crate::keyring::wrap(&key) {
+            Ok(blob) => match write_wrapped(&wrapped, &blob) {
+                Ok(()) => {
+                    note_provider("the Android Keystore holds the key that wraps the data key");
+                    return Ok(key);
+                }
+                Err(e) => crate::record(&format!("data key: {e}; writing a key file instead")),
+            },
+            Err(e) => crate::record(&format!("data key: {e}; writing a key file instead")),
+        }
+    }
+    write_plain(&plain, &key)?;
+    note_provider("the data key is a file beside the data");
+    Ok(key)
+}
+
+fn read_wrapped(path: &Path) -> Result<[u8; 32], String> {
+    let blob = fs::read(path).map_err(|e| format!("the wrapped key could not be read: {e}"))?;
+    let key = crate::keyring::unwrap(&blob)?;
+    if key.len() != 32 {
+        return Err("the wrapped key is the wrong length, so the saved data cannot be opened".to_string());
+    }
+    let mut out = [0u8; 32];
+    out.copy_from_slice(&key);
+    Ok(out)
+}
+
+fn write_wrapped(path: &Path, blob: &[u8]) -> Result<(), String> {
+    let temp = path.with_extension("enc.tmp");
+    fs::write(&temp, blob).map_err(|e| format!("the wrapped key could not be written: {e}"))?;
+    fs::rename(&temp, path).map_err(|e| format!("the wrapped key could not be put in place: {e}"))
+}
+
+/// Reads the key file. None means there is none, which is a fresh install and
+/// not an error; a file of the wrong length is an error, because a half-written
+/// key would silently make the saved data unreadable.
+fn read_plain(path: &Path) -> Result<Option<[u8; 32]>, String> {
     match fs::read(path) {
         Ok(bytes) if bytes.len() == 32 => {
             let mut key = [0u8; 32];
             key.copy_from_slice(&bytes);
-            Ok(key)
+            Ok(Some(key))
         }
         Ok(_) => Err("the key is the wrong length, so the saved data cannot be opened".to_string()),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            let key = store::random_key();
-            let mut options = fs::OpenOptions::new();
-            options.write(true).create_new(true);
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::OpenOptionsExt;
-                options.mode(0o600);
-            }
-            let mut file = options
-                .open(path)
-                .map_err(|e| format!("the key could not be created: {e}"))?;
-            file.write_all(&key)
-                .map_err(|e| format!("the key could not be written: {e}"))?;
-            file.sync_all()
-                .map_err(|e| format!("the key could not be flushed: {e}"))?;
-            Ok(key)
-        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(e) => Err(format!("the key could not be read: {e}")),
     }
+}
+
+fn write_plain(path: &Path, key: &[u8; 32]) -> Result<(), String> {
+    let mut options = fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    let mut file = options
+        .open(path)
+        .map_err(|e| format!("the key could not be created: {e}"))?;
+    file.write_all(key)
+        .map_err(|e| format!("the key could not be written: {e}"))?;
+    file.sync_all()
+        .map_err(|e| format!("the key could not be flushed: {e}"))?;
+    Ok(())
+}
+
+/// Wraps an existing key file and removes it, but only once the wrapped copy has
+/// been opened again and compared. A Keystore that returns something else, or
+/// nothing, leaves the plaintext file exactly where it was.
+fn migrate_to_wrapped(plain: &Path, wrapped: &Path, key: &[u8; 32]) {
+    if !crate::keyring::available() || wrapped.exists() {
+        return;
+    }
+    let blob = match crate::keyring::wrap(key) {
+        Ok(blob) => blob,
+        Err(e) => {
+            crate::record(&format!("data key: {e}; the key file stays"));
+            return;
+        }
+    };
+    if crate::keyring::unwrap(&blob).map(|back| back == key).unwrap_or(false) == false {
+        crate::record("data key: the wrapped copy did not read back the same; the key file stays");
+        return;
+    }
+    if let Err(e) = write_wrapped(wrapped, &blob) {
+        crate::record(&format!("data key: {e}; the key file stays"));
+        return;
+    }
+    if let Err(e) = fs::remove_file(plain) {
+        crate::record(&format!("data key: the wrapped copy is in place but the key file could not be removed: {e}"));
+        return;
+    }
+    note_provider("the Android Keystore holds the key that wraps the data key");
+    crate::record("data key: moved from a plaintext file to a Keystore-wrapped one");
 }
 
 /// Escapes the separator and the line break, so a saved line with a line break

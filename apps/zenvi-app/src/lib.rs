@@ -21,6 +21,7 @@ mod downloads;
 /// The engine's life, also outside the interface.
 mod engine;
 mod fit;
+mod keyring;
 /// What the assistant is allowed to recall, in one encrypted file.
 mod memory;
 /// The list of things to do, in another.
@@ -102,6 +103,12 @@ fn mark(step: &str) {
 }
 
 /// Where the log lives, so a panic can be written down before the process dies.
+// The activity's handle, kept so the Keystore can be reached from anywhere.
+// Android only: nothing else has a JavaVM to attach to.
+#[cfg(target_os = "android")]
+static ANDROID_APP: std::sync::OnceLock<winit::platform::android::activity::AndroidApp> =
+    std::sync::OnceLock::new();
+
 static LOG_PATH: OnceLock<PathBuf> = OnceLock::new();
 
 /// Appends one line to the log without going through the Diagnostics object.
@@ -2104,6 +2111,9 @@ fn android_main(app: winit::platform::android::activity::AndroidApp) {
         let _ = PREVIOUS_RUN.set(marks.last());
         let _ = MARKS.set(marks);
     }
+    // Kept before anything is built: the data key is wrapped by a key the
+    // Keystore holds, and that needs this handle.
+    let _ = ANDROID_APP.set(app.clone());
     install_panic_hook();
     mark("process start");
     if zenvi_infer::PROBE {
