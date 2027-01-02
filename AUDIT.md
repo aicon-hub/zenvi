@@ -1,5 +1,11 @@
 # Audit log
 
+## 2027-01-02 - SECURITY.md corrected, and the per-release list removed again
+- SECURITY.md rules 2 and 3 described a keystore that is not wired and encryption without its limit. Both now carry the same sentence as PLAN.md §14 and this file: the key is 32 random bytes in `data.key` at owner-only permissions, sandboxed by Android with `allowBackup` false, and a rooted device or an extracted app folder can read it. Rule 3 also says what "view, export and delete all of it" means today: view and delete exist on memory and tasks, export does not exist, and notes do not exist.
+- A privacy document that describes something the code does not do is worse than one that says less, so the rule text and the code now say the same thing.
+- The per-release size-and-sha256 list had grown back in STATUS.md to fourteen entries after being removed in 2f4f611 for going stale hourly. The section now states how every build is checked and points at the release pages, which own those numbers, and repeats none of them.
+- Who ran what: the memory, tasks and sealed-file suites are run by `scripts/test.sh` in this loop's own gate on every cycle, and were green on the cycle that added each of them. The independent review has not completed a test run in its last two windows.
+
 ## 2027-01-02 - the Green Ledger screen
 - The screen draws `zenvi_core::ledger::ledger_lines` with every input absent, so all three lines are unknown with their reasons, each with its formula and provenance.
 - `the_ledger_says_unknown_rather_than_zero` asserts three lines, each unknown, each rendering as "unknown". That is the property this screen exists to keep.
