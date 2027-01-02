@@ -26,6 +26,8 @@ mod memory;
 mod tasks;
 /// The sealed file both of them use.
 mod sealed;
+/// The Green Ledger's constants, which only a person can supply.
+mod constants;
 use settings::{
     read_engine_setting, read_setting, read_theme_setting, update_setting, write_engine_setting,
     write_theme_setting,
@@ -517,6 +519,9 @@ struct App {
     tasks: Option<tasks::Tasks>,
     tasks_error: Option<String>,
     tasks_input: String,
+    constants: Option<constants::Constants>,
+    constants_input: Vec<String>,
+    constants_note: Option<String>,
     platform_note: String,
     /// What the last engine probe said, if one was run this session.
     engine_probe: Option<String>,
@@ -563,6 +568,19 @@ impl App {
             Some(Ok(t)) => (Some(t), None),
             Some(Err(e)) => (None, Some(e)),
         };
+        let constants = log_dir
+            .as_deref()
+            .and_then(|d| constants::Constants::open(d).ok());
+        let constants_input = constants::FIELDS
+            .iter()
+            .map(|(name, _, _)| {
+                constants
+                    .as_ref()
+                    .and_then(|c| c.get(name))
+                    .map(|v| format!("{v}"))
+                    .unwrap_or_default()
+            })
+            .collect();
         let diag = log_dir.as_ref().and_then(|d| Diagnostics::new(d).ok());
         if let Some(d) = &diag {
             d.log("app starting");
@@ -650,6 +668,9 @@ impl App {
             tasks,
             tasks_error,
             tasks_input: String::new(),
+            constants,
+            constants_input,
+            constants_note: None,
             platform_note: format!("{} {}", std::env::consts::OS, std::env::consts::ARCH),
         }
     }
@@ -1580,19 +1601,20 @@ impl App {
                 } else {
                     self.onboarding.currency.clone()
                 };
+                let get = |name: &str| self.constants.as_ref().and_then(|c| c.get(name));
                 let inputs = zenvi_core::ledger::LedgerInputs {
                     input_tokens: 0,
                     output_tokens: 0,
-                    server_tokens_per_second: None,
-                    server_power_w: None,
-                    pue: None,
+                    server_tokens_per_second: get("server_tps"),
+                    server_power_w: get("server_w"),
+                    pue: get("pue"),
                     local_wh: None,
                     local_provenance: zenvi_core::ledger::Provenance::Unknown,
-                    datacentre_litres_per_kwh: None,
-                    grid_litres_per_kwh: None,
-                    rupees_per_kwh: None,
-                    cloud_price_in_per_mtok: None,
-                    cloud_price_out_per_mtok: None,
+                    datacentre_litres_per_kwh: get("dc_l_per_kwh"),
+                    grid_litres_per_kwh: get("grid_l_per_kwh"),
+                    rupees_per_kwh: get("tariff"),
+                    cloud_price_in_per_mtok: get("api_in"),
+                    cloud_price_out_per_mtok: get("api_out"),
                     money: zenvi_core::ledger::MoneyFormat::for_locale(lang, &currency),
                 };
                 ui.label(
@@ -1645,6 +1667,49 @@ impl App {
                         .size(11.5),
                     );
                     ui.separator();
+                }
+                ui.add_space(6.0);
+                ui.label(
+                    egui::RichText::new("The figures above use these, and nothing else:").size(12.5),
+                );
+                let mut save = false;
+                for (index, (name, label, unit)) in constants::FIELDS.iter().enumerate() {
+                    ui.horizontal(|ui| {
+                        ui.add(egui::Label::new(
+                            egui::RichText::new(format!("{label} ({unit})")).size(12.5),
+                        ));
+                        if let Some(field) = self.constants_input.get_mut(index) {
+                            let response = ui.add(
+                                egui::TextEdit::singleline(field)
+                                    .desired_width(90.0)
+                                    .hint_text("not set"),
+                            );
+                            if response.lost_focus() {
+                                save = true;
+                            }
+                        }
+                        if self.constants.as_ref().and_then(|c| c.get(name)).is_some() {
+                            ui.label(egui::RichText::new("set").color(MUTED).size(11.5));
+                        }
+                    });
+                }
+                if save {
+                    let mut failure = None;
+                    for (index, (name, _, _)) in constants::FIELDS.iter().enumerate() {
+                        let text = self.constants_input.get(index).cloned().unwrap_or_default();
+                        if let Some(c) = self.constants.as_mut() {
+                            if let Err(e) = c.set(name, &text) {
+                                failure = Some(e);
+                            }
+                        }
+                    }
+                    self.constants_note = Some(match failure {
+                        Some(e) => e,
+                        None => "Saved.".to_string(),
+                    });
+                }
+                if let Some(note) = &self.constants_note {
+                    ui.label(egui::RichText::new(note).color(MUTED).size(11.5));
                 }
             }
             Tab::Diagnostics => {
@@ -2049,6 +2114,40 @@ mod settings_tests {
         let small = "MemTotal:         900000 kB\n";
         assert!(memory_budget_mb(small).unwrap() >= 300);
         assert_eq!(memory_budget_mb("nothing here"), None);
+    }
+
+    #[test]
+    fn the_ledger_asks_for_the_next_missing_figure() {
+        // With the constants entered, the reason changes from "no server speed
+        // set" to "no local energy measurement". That is the whole point of the
+        // form: the screen says what to do next rather than only that it cannot
+        // answer.
+        let inputs = zenvi_core::ledger::LedgerInputs {
+            input_tokens: 100,
+            output_tokens: 200,
+            server_tokens_per_second: Some(40.0),
+            server_power_w: Some(400.0),
+            pue: Some(1.2),
+            local_wh: None,
+            local_provenance: zenvi_core::ledger::Provenance::Unknown,
+            datacentre_litres_per_kwh: Some(1.8),
+            grid_litres_per_kwh: Some(3.1),
+            rupees_per_kwh: Some(8.0),
+            cloud_price_in_per_mtok: Some(0.4),
+            cloud_price_out_per_mtok: Some(1.2),
+            money: zenvi_core::ledger::MoneyFormat::for_locale("en", "INR"),
+        };
+        let lines = zenvi_core::ledger::ledger_lines(&inputs);
+        for line in &lines {
+            match &line.figure {
+                zenvi_core::ledger::Figure::Unknown(reason) => {
+                    assert_eq!(*reason, "no local energy measurement", "{}", line.label)
+                }
+                zenvi_core::ledger::Figure::Known(_) => {
+                    panic!("{} was known without a local measurement", line.label)
+                }
+            }
+        }
     }
 
     #[test]

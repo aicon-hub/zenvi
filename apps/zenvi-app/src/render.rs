@@ -121,6 +121,10 @@ pub fn render_all(out_dir: &Path, width: usize, height: usize) -> std::io::Resul
     let colours = distinct_colours(&image, width, height);
     std::fs::write(out_dir.join("tasks.png"), encode_png(&image, width, height))?;
     shots.push(Shot { name: "tasks".to_string(), width, height, colours });
+    let image = render_ledger_with_constants(width, height, "en");
+    let colours = distinct_colours(&image, width, height);
+    std::fs::write(out_dir.join("ledger-constants.png"), encode_png(&image, width, height))?;
+    shots.push(Shot { name: "ledger-constants".to_string(), width, height, colours });
     Ok(shots)
 }
 
@@ -208,6 +212,52 @@ pub fn render_tasks_with_items(width: usize, height: usize, language: &str) -> V
     }
     complete_first_run(&mut app);
     app.tab = crate::Tab::Tasks;
+    app.onboarding.language = language.to_string();
+    crate::install_fonts(&ctx);
+    let input = egui::RawInput {
+        screen_rect: Some(egui::Rect::from_min_size(
+            egui::Pos2::ZERO,
+            egui::vec2(width as f32, height as f32),
+        )),
+        max_texture_side: Some(4096),
+        ..Default::default()
+    };
+    let first = ctx.run(input.clone(), |ctx| app.draw(ctx));
+    let output = ctx.run(input, |ctx| app.draw(ctx));
+    rasterise(&ctx, &output, &first.textures_delta, width, height, false)
+}
+
+/// The ledger with its constants entered and still no local measurement, which
+/// is the state the form is for: the reasons change from "no server speed set"
+/// to "no local energy measurement".
+pub fn render_ledger_with_constants(width: usize, height: usize, language: &str) -> Vec<u8> {
+    let ctx = egui::Context::default();
+    let data = std::env::temp_dir().join("zenvi-render-ledger");
+    let _ = std::fs::remove_dir_all(&data);
+    let _ = std::fs::create_dir_all(&data);
+    let mut app = crate::App::with_paths(Some(data), None);
+    if let Some(c) = app.constants.as_mut() {
+        let _ = c.set("server_tps", "40");
+        let _ = c.set("server_w", "400");
+        let _ = c.set("pue", "1.2");
+        let _ = c.set("dc_l_per_kwh", "1.8");
+        let _ = c.set("grid_l_per_kwh", "3.1");
+        let _ = c.set("tariff", "8");
+        let _ = c.set("api_in", "0.4");
+        let _ = c.set("api_out", "1.2");
+    }
+    app.constants_input = crate::constants::FIELDS
+        .iter()
+        .map(|(name, _, _)| {
+            app.constants
+                .as_ref()
+                .and_then(|c| c.get(name))
+                .map(|v| format!("{v}"))
+                .unwrap_or_default()
+        })
+        .collect();
+    complete_first_run(&mut app);
+    app.tab = crate::Tab::Ledger;
     app.onboarding.language = language.to_string();
     crate::install_fonts(&ctx);
     let input = egui::RawInput {
@@ -553,7 +603,7 @@ mod tests {
         // and that is exactly the failure a renderer can hide.
         let dir = out("all");
         let shots = render_all(&dir, 420, 780).unwrap();
-        assert_eq!(shots.len(), 20);
+        assert_eq!(shots.len(), 21);
         for shot in &shots {
             let bytes = std::fs::read(dir.join(format!("{}.png", shot.name))).unwrap();
             assert!(bytes.starts_with(&[0x89, b'P', b'N', b'G']), "{} is not a png", shot.name);

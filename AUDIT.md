@@ -1,5 +1,12 @@
 # Audit log
 
+## 2027-01-02 - the ledger's constants
+- Eight figures are stored in their own sealed file: server speed, server power, PUE, data-centre and grid water, electricity price, and the two API prices. Four tests cover the round trip, clearing an empty field, refusing text that is not a number without losing the old value, and refusing a negative number.
+- `the_ledger_asks_for_the_next_missing_figure` asserts that with all eight entered and no local measurement, every line's reason is "no local energy measurement". That is the property that makes the form useful: the screen names the next thing to do.
+- The line above the ledger no longer says nothing is set, because after this it can be false; it states the requirement instead.
+- `renders/ledger-constants.png` was inspected as pixels: the reasons moved on and each field shows its value and "set".
+- Limits: the eight field labels are English, because they name figures in the formulas. Nothing measures local energy yet, so the ledger still cannot show a saving. Nothing has run on a phone.
+
 ## 2027-01-02 - SECURITY.md corrected, and the per-release list removed again
 - SECURITY.md rules 2 and 3 described a keystore that is not wired and encryption without its limit. Both now carry the same sentence as PLAN.md §14 and this file: the key is 32 random bytes in `data.key` at owner-only permissions, sandboxed by Android with `allowBackup` false, and a rooted device or an extracted app folder can read it. Rule 3 also says what "view, export and delete all of it" means today: view and delete exist on memory and tasks, export does not exist, and notes do not exist.
 - A privacy document that describes something the code does not do is worse than one that says less, so the rule text and the code now say the same thing.

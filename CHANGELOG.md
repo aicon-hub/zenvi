@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.37 - the ledger's figures can be entered, and the reasons move on
+- Eight figures under the three ledger lines: server speed, server power, PUE, the data-centre and grid water constants, the electricity price, and the two API prices. Each is stored in the sealed file, shows set or not set, and is written when a field loses focus. An empty field clears it, text that is not a number is refused, and a negative number is refused.
+- The three lines now use whatever has been entered. With all eight set, each line's reason changes from "no server speed set" to "no local energy measurement", which is the figure only a real run on the phone can give. A test asserts exactly that.
+- The sentence above the lines no longer claims nothing is set, because after this it can be wrong. It now says what the figures need and that every line says unknown until all of it is there.
+- Four tests cover the constants with real files and no network: a value survives a reopen, an empty field clears, text that is not a number is refused and keeps the old value, and a negative number is refused.
+- `renders/ledger-constants.png` is the screen with all eight entered and still no local measurement.
+- The eight field labels are English on purpose: they are the names of the figures in the formula above them, and inventing Malayalam for "PUE" would be worse than leaving it. They are the only English left on that screen.
+
 ## 0.9.36 - the Green Ledger screen, saying unknown instead of zero
 - The Green Ledger tab is no longer a placeholder. It draws the three lines the core computes, electricity, water and money, each with its formula and its provenance, and a line above them naming what the figures need: a run with a model on this phone, a server speed and power for the comparison, the water and grid constants, and the electricity price.
 - With none of those set, every line says unknown and why. A zero would read as a measurement, which is the one thing this screen must not do. A test asserts that with no inputs all three lines are unknown and render as such.
