@@ -28,6 +28,8 @@ mod tasks;
 mod sealed;
 /// The Green Ledger's constants, which only a person can supply.
 mod constants;
+/// Plain JSON of everything stored, written where a person can reach it.
+mod export;
 use settings::{
     read_engine_setting, read_setting, read_theme_setting, update_setting, write_engine_setting,
     write_theme_setting,
@@ -1987,6 +1989,52 @@ impl App {
                         }
                     }
                 }
+                if ui
+                    .button(zenvi_core::strings::Key::DataExport.text(self.language()))
+                    .clicked()
+                {
+                    let memories: Vec<_> = self
+                        .memory
+                        .as_ref()
+                        .map(|m| m.items().to_vec())
+                        .unwrap_or_default();
+                    let tasks: Vec<_> = self
+                        .tasks
+                        .as_ref()
+                        .map(|t| t.items().to_vec())
+                        .unwrap_or_default();
+                    let figures: Vec<(&str, Option<f64>)> = constants::FIELDS
+                        .iter()
+                        .map(|(name, _, _)| {
+                            (*name, self.constants.as_ref().and_then(|c| c.get(name)))
+                        })
+                        .collect();
+                    let now = now_ms();
+                    let json = export::to_json(&memories, &tasks, &figures, now);
+                    match self.log_dir.as_deref() {
+                        Some(dir) => match export::write(dir, &json, now) {
+                            Ok(path) => {
+                                self.data_note = Some(
+                                    zenvi_core::strings::Key::DataExported
+                                        .text(self.language())
+                                        .replace("{}", &path.display().to_string()),
+                                );
+                                if let Some(d) = &self.diag {
+                                    d.log("data: exported to a plain file");
+                                }
+                            }
+                            Err(e) => self.data_note = Some(e),
+                        },
+                        None => self.data_note = Some("There is no folder to export into.".to_string()),
+                    }
+                }
+                ui.label(
+                    egui::RichText::new(
+                        zenvi_core::strings::Key::DataExportWarning.text(self.language()),
+                    )
+                    .color(MUTED)
+                    .size(11.5),
+                );
                 if let Some(note) = &self.data_note {
                     ui.label(egui::RichText::new(note).color(MUTED).size(11.5));
                 }

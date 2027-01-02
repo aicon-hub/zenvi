@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.40 - export, in plain text, with the warning it needs
+- Settings can now export everything it stores as a JSON file beside the data: the memories, the tasks with their state, and the ledger figures that are set. An unset figure is left out rather than written as zero, because zero is a value and this is the absence of one.
+- The button says "Export as plain text" and the line under it says the file is not encrypted and anyone who can read it can read everything in it. An export sealed with the same key as the data would be no export at all, so the warning is the honest part of the feature rather than a footnote.
+- The JSON is written by hand, because this is the only place the app writes JSON and one document is not worth a dependency. The escaping is the part that can go wrong, so it has its own test: a memory containing quotes, a backslash and a line break cannot break the document, and the test counts the unescaped quotes to prove it.
+- Three tests: the export contains what was stored and leaves unset figures out, escaping survives hostile text, and the file is written where the screen says it is and reads back identical.
+- `renders/settings-data.png` shows the button and the warning under the counts.
+- Not built: importing an export. It is a file for a person to read, not a backup that can be restored.
+
 ## 0.9.39 - your data, where it is, and one way to delete all of it
 - Settings ends with a "Your data" section: how many memories, tasks and ledger figures are stored, the folder they are in, and Delete everything.
 - Deleting takes two taps. The first arms it and shows "Tap again to delete everything. This cannot be undone." The second clears memory, tasks and the ledger figures, empties the fields on the ledger screen, writes each file empty and says "Deleted." in the language chosen. Nothing is deleted by a single stray tap.

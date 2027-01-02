@@ -82,6 +82,9 @@ pub enum Key {
     DataDelete,
     DataConfirm,
     DataDeleted,
+    DataExport,
+    DataExportWarning,
+    DataExported,
 }
 
 /// Every key, so a test can walk them all.
@@ -154,6 +157,9 @@ pub const ALL: &[Key] = &[
     Key::DataDelete,
     Key::DataConfirm,
     Key::DataDeleted,
+    Key::DataExport,
+    Key::DataExportWarning,
+    Key::DataExported,
 ];
 
 impl Key {
@@ -228,6 +234,9 @@ impl Key {
             Key::DataDelete => "data.delete",
             Key::DataConfirm => "data.confirm",
             Key::DataDeleted => "data.deleted",
+            Key::DataExport => "data.export",
+            Key::DataExportWarning => "data.export_warning",
+            Key::DataExported => "data.exported",
         }
     }
 
@@ -301,6 +310,9 @@ impl Key {
             Key::DataDelete => "Delete everything",
             Key::DataConfirm => "Tap again to delete everything. This cannot be undone.",
             Key::DataDeleted => "Deleted.",
+            Key::DataExport => "Export as plain text",
+            Key::DataExportWarning => "The export is not encrypted. Anyone who can read the file can read everything in it.",
+            Key::DataExported => "Exported to {}",
         }
     }
 
@@ -375,6 +387,9 @@ impl Key {
             Key::DataDelete => "എല്ലാം നീക്കുക",
             Key::DataConfirm => "എല്ലാം നീക്കാൻ വീണ്ടും തൊടുക. ഇത് തിരികെ കൊണ്ടുവരാനാകില്ല.",
             Key::DataDeleted => "നീക്കി.",
+            Key::DataExport => "വെറും ടെക്സ്റ്റായി പുറത്തെടുക്കുക",
+            Key::DataExportWarning => "പുറത്തെടുക്കുന്ന ഫയൽ എൻക്രിപ്റ്റ് ചെയ്തിട്ടില്ല. ആ ഫയൽ വായിക്കാൻ കഴിയുന്ന ആർക്കും അതിലുള്ളതെല്ലാം വായിക്കാം.",
+            Key::DataExported => "{} എന്ന ഫയലിലേക്ക് പുറത്തെടുത്തു",
         })
     }
 

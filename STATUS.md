@@ -1,6 +1,6 @@
 # Status
 
-Updated 2027-01-02, 19:20. The file was last gone through line by line against the tree and the releases on 28 December 2026, and the seven contradictions an independent review found in the version before that are corrected there. The current build and its numbers are in "The installable build" below, which is the only place here that pins them; the header does not, because a version written here goes stale every cycle. Where a claim rests on inference it says so.
+Updated 2027-01-02, 20:20. The file was last gone through line by line against the tree and the releases on 28 December 2026, and the seven contradictions an independent review found in the version before that are corrected there. The current build and its numbers are in "The installable build" below, which is the only place here that pins them; the header does not, because a version written here goes stale every cycle. Where a claim rests on inference it says so.
 
 ## Done
 - The engine switch is saved to `settings.txt` and read back at startup, so it is a real setting rather than a session flag.
@@ -12,7 +12,7 @@ Updated 2027-01-02, 19:20. The file was last gone through line by line against t
 - Linux desktop: same core, same UI, runs and answers here.
 - Memory: the screen lists, adds and deletes, and the file is sealed with AES-256-GCM under a key file in the app's own folder. The key is a file, not the Android Keystore; the limit is in PLAN.md §14 and AUDIT.md.
 - Tasks: the screen lists, adds, marks done, puts back and deletes, in its own sealed file on the same key. Due dates and reminders are not stored yet, because no screen can set them.
-- Your data: Settings shows how many memories, tasks and ledger figures are stored, where they are, and deletes all of them behind two taps. Export does not exist.
+- Your data: Settings shows how many memories, tasks and ledger figures are stored, where they are, deletes all of them behind two taps, and exports them as a plain JSON file with the warning that it is not encrypted. Import does not exist.
 - Green Ledger: the screen draws the three lines with their formulas and provenance, and says unknown with a reason where it cannot compute. The eight figures it needs can be entered under the lines and are kept in a sealed file, so the reasons move on to the one figure only a real run can give.
 - An installable build exists and tracks main: every cycle since 2 January ends with an APK published as a test pre-release. Which one is current, and the numbers and checks for it, are in "The installable build" below. None of them has run on a phone.
 

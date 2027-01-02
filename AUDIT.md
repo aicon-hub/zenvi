@@ -1,5 +1,12 @@
 # Audit log
 
+## 2027-01-02 - export, and the warning that makes it honest
+- Settings exports memories, tasks and the set ledger figures as a JSON file beside the data. Unset figures are omitted rather than written as zero.
+- The screen states that the file is not encrypted, in both languages, because an export readable only with the app's key would not be an export.
+- The JSON is hand-written and its escaping is tested: quotes, a backslash and a line break in a memory stay inside one string, and the test counts unescaped quotes so an unbalanced document fails. Two more tests cover the content and that the file is written where the screen says.
+- `renders/settings-data.png` was inspected as pixels: the button and the warning.
+- Limits: there is no import, so this is a file to read rather than a backup to restore. Nothing has run on a phone.
+
 ## 2027-01-02 - your data, and deleting all of it
 - Settings shows what is stored and where, and deletes all of it behind two taps: the first arms the button and states that it cannot be undone, the second clears memory, tasks and the ledger figures and writes each file empty.
 - `clearing_leaves_nothing_behind` covers memory and tasks, both through a reopen, so a clear that only emptied the struct and not the file would fail.
