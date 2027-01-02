@@ -77,6 +77,11 @@ pub enum Key {
     TasksDelete,
     LedgerNeeds,
     LedgerProvenance,
+    DataTitle,
+    DataCounts,
+    DataDelete,
+    DataConfirm,
+    DataDeleted,
 }
 
 /// Every key, so a test can walk them all.
@@ -144,6 +149,11 @@ pub const ALL: &[Key] = &[
     Key::TasksDelete,
     Key::LedgerNeeds,
     Key::LedgerProvenance,
+    Key::DataTitle,
+    Key::DataCounts,
+    Key::DataDelete,
+    Key::DataConfirm,
+    Key::DataDeleted,
 ];
 
 impl Key {
@@ -213,6 +223,11 @@ impl Key {
             Key::TasksDelete => "tasks.delete",
             Key::LedgerNeeds => "ledger.needs",
             Key::LedgerProvenance => "ledger.provenance",
+            Key::DataTitle => "data.title",
+            Key::DataCounts => "data.counts",
+            Key::DataDelete => "data.delete",
+            Key::DataConfirm => "data.confirm",
+            Key::DataDeleted => "data.deleted",
         }
     }
 
@@ -281,6 +296,11 @@ impl Key {
             Key::TasksDelete => "Delete",
             Key::LedgerNeeds => "What this needs: a run with a model on this phone, a server speed and power for the comparison, the water and grid constants, and your electricity price. Every line says unknown and why until all of it is there.",
             Key::LedgerProvenance => "Provenance:",
+            Key::DataTitle => "Your data",
+            Key::DataCounts => "Memories: {}   Tasks: {}   Ledger figures: {}",
+            Key::DataDelete => "Delete everything",
+            Key::DataConfirm => "Tap again to delete everything. This cannot be undone.",
+            Key::DataDeleted => "Deleted.",
         }
     }
 
@@ -350,6 +370,11 @@ impl Key {
             Key::TasksDelete => "നീക്കുക",
             Key::LedgerNeeds => "ഇതിന് വേണ്ടത്: ഈ ഫോണിൽ ഒരു മോഡലിനെ ഓടിച്ചുള്ള ഒരു ഉത്തരം, താരതമ്യത്തിന് സെർവറിന്റെ വേഗതയും വൈദ്യുതിയും, വെള്ളത്തിന്റെയും ഗ്രിഡിന്റെയും സ്ഥിരാങ്കങ്ങൾ, നിങ്ങളുടെ വൈദ്യുതി നിരക്ക്. ഇവയെല്ലാം ഉണ്ടാകുന്നതുവരെ ഓരോ വരിയും unknown എന്നും കാരണവും പറയും.",
             Key::LedgerProvenance => "ഉറവിടം:",
+            Key::DataTitle => "നിങ്ങളുടെ ഡാറ്റ",
+            Key::DataCounts => "ഓർമ്മകൾ: {}   ജോലികൾ: {}   ലെഡ്ജർ കണക്കുകൾ: {}",
+            Key::DataDelete => "എല്ലാം നീക്കുക",
+            Key::DataConfirm => "എല്ലാം നീക്കാൻ വീണ്ടും തൊടുക. ഇത് തിരികെ കൊണ്ടുവരാനാകില്ല.",
+            Key::DataDeleted => "നീക്കി.",
         })
     }
 

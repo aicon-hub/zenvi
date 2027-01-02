@@ -69,6 +69,12 @@ impl Tasks {
         self.save()
     }
 
+    /// Removes every task and writes the empty file.
+    pub fn clear(&mut self) -> Result<(), String> {
+        self.items.clear();
+        self.save()
+    }
+
     fn save(&self) -> Result<(), String> {
         let lines: Vec<String> = self
             .items
@@ -150,6 +156,16 @@ mod tests {
         let reopened = Tasks::open(&d).unwrap();
         assert_eq!(reopened.items().len(), 1);
         assert_eq!(reopened.items()[0].title, "two");
+    }
+
+    #[test]
+    fn clearing_leaves_nothing_behind() {
+        let d = dir("clear");
+        let mut tasks = Tasks::open(&d).unwrap();
+        tasks.add("one").unwrap();
+        tasks.add("two").unwrap();
+        tasks.clear().unwrap();
+        assert!(Tasks::open(&d).unwrap().items().is_empty());
     }
 
     #[test]

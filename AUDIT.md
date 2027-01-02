@@ -1,5 +1,12 @@
 # Audit log
 
+## 2027-01-02 - your data, and deleting all of it
+- Settings shows what is stored and where, and deletes all of it behind two taps: the first arms the button and states that it cannot be undone, the second clears memory, tasks and the ledger figures and writes each file empty.
+- `clearing_leaves_nothing_behind` covers memory and tasks, both through a reopen, so a clear that only emptied the struct and not the file would fail.
+- The counts sentence comes from the catalogue with its numbers substituted, so it exists in both languages rather than being assembled in English in the interface.
+- `renders/settings-data.png` was inspected as pixels: the counts, the folder and the button.
+- Limits: there is no export, so "view, export and delete" in SECURITY.md rule 3 is now view and delete. Nothing has run on a phone.
+
 ## 2027-01-02 - the six-hourly review, run at 18:25
 - The app told the person that a screen which exists does not: the home line still listed the Green Ledger as not built, four versions after it was built. Fixed, with the two that are genuinely missing, voice and PDF reading, kept.
 - Five stale claims in STATUS: the home screen's list, "voice, memory, tasks and the Green Ledger: not built", the appearance paragraph calling themes, text size and high contrast unbuilt when all three ship, the strings row still saying Chat, Memory and Diagnostics carry English literals, and the Next line naming the appearance settings as the next stage when most of them are built.

@@ -493,6 +493,7 @@ struct App {
     engine_enabled: bool,
     /// Where the saved setting lives, so the switch survives the process.
     settings_path: Option<PathBuf>,
+    log_dir: Option<PathBuf>,
     /// The first run's answers, loaded at startup and saved as they are given.
     onboarding: zenvi_core::onboarding::Onboarding,
     theme: Theme,
@@ -522,6 +523,8 @@ struct App {
     constants: Option<constants::Constants>,
     constants_input: Vec<String>,
     constants_note: Option<String>,
+    delete_armed: bool,
+    data_note: Option<String>,
     platform_note: String,
     /// What the last engine probe said, if one was run this session.
     engine_probe: Option<String>,
@@ -657,6 +660,7 @@ impl App {
                 .unwrap_or(false),
             applied_contrast: false,
             settings_path: log_dir.as_ref().map(|d| d.join("settings.txt")),
+            log_dir: log_dir.clone(),
             local_answers: 0,
             model_path,
             demo_ask: std::env::var("ZENVI_DEMO_ASK").ok(),
@@ -671,6 +675,8 @@ impl App {
             constants,
             constants_input,
             constants_note: None,
+            delete_armed: false,
+            data_note: None,
             platform_note: format!("{} {}", std::env::consts::OS, std::env::consts::ARCH),
         }
     }
@@ -1901,6 +1907,89 @@ impl App {
                 ui.separator();
                 ui.label(zenvi_core::strings::Key::SettingsModels.text(self.language()));
                 self.draw_model_list(ui, false);
+                ui.separator();
+                // Your data: what is stored, where, and one way to remove all
+                // of it. The second tap is the confirmation, and there is no
+                // third state to get lost in.
+                ui.label(zenvi_core::strings::Key::DataTitle.text(self.language()));
+                let memories = self.memory.as_ref().map(|m| m.items().len()).unwrap_or(0);
+                let tasks = self.tasks.as_ref().map(|t| t.items().len()).unwrap_or(0);
+                let figures = self
+                    .constants
+                    .as_ref()
+                    .map(|c| constants::FIELDS.iter().filter(|(n, _, _)| c.get(n).is_some()).count())
+                    .unwrap_or(0);
+                // The pattern comes from the catalogue, so the numbers are
+                // filled in rather than the line being rebuilt here.
+                let mut counts = zenvi_core::strings::Key::DataCounts
+                    .text(self.language())
+                    .to_string();
+                for number in [memories, tasks, figures] {
+                    counts = counts.replacen("{}", &number.to_string(), 1);
+                }
+                ui.label(egui::RichText::new(counts).size(12.5));
+                if let Some(dir) = &self.log_dir {
+                    ui.label(
+                        egui::RichText::new(dir.display().to_string())
+                            .color(MUTED)
+                            .size(11.5),
+                    );
+                }
+                if self.delete_armed {
+                    ui.label(
+                        egui::RichText::new(
+                            zenvi_core::strings::Key::DataConfirm.text(self.language()),
+                        )
+                        .color(egui::Color32::from_rgb(220, 160, 120))
+                        .size(12.5),
+                    );
+                }
+                let button = if self.delete_armed {
+                    egui::Button::new(
+                        egui::RichText::new(zenvi_core::strings::Key::DataDelete.text(self.language()))
+                            .color(egui::Color32::from_rgb(230, 120, 120)),
+                    )
+                } else {
+                    egui::Button::new(
+                        egui::RichText::new(zenvi_core::strings::Key::DataDelete.text(self.language())),
+                    )
+                };
+                if ui.add(button).clicked() {
+                    if !self.delete_armed {
+                        self.delete_armed = true;
+                    } else {
+                        self.delete_armed = false;
+                        let mut failure = None;
+                        if let Some(m) = self.memory.as_mut() {
+                            if let Err(e) = m.clear() {
+                                failure = Some(e);
+                            }
+                        }
+                        if let Some(t) = self.tasks.as_mut() {
+                            if let Err(e) = t.clear() {
+                                failure = Some(e);
+                            }
+                        }
+                        if let Some(c) = self.constants.as_mut() {
+                            if let Err(e) = c.clear() {
+                                failure = Some(e);
+                            }
+                        }
+                        self.constants_input = vec![String::new(); constants::FIELDS.len()];
+                        self.data_note = Some(match failure {
+                            Some(e) => e,
+                            None => zenvi_core::strings::Key::DataDeleted
+                                .text(self.language())
+                                .to_string(),
+                        });
+                        if let Some(d) = &self.diag {
+                            d.log("data: memory, tasks and ledger figures deleted by the person");
+                        }
+                    }
+                }
+                if let Some(note) = &self.data_note {
+                    ui.label(egui::RichText::new(note).color(MUTED).size(11.5));
+                }
             }
             }
         });

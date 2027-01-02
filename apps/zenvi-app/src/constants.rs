@@ -72,6 +72,12 @@ impl Constants {
         self.save()
     }
 
+    /// Removes every figure and writes the empty file.
+    pub fn clear(&mut self) -> Result<(), String> {
+        self.values.clear();
+        self.save()
+    }
+
     fn save(&self) -> Result<(), String> {
         let lines: Vec<String> = self
             .values

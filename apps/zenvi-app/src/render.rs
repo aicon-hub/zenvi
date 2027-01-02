@@ -125,6 +125,12 @@ pub fn render_all(out_dir: &Path, width: usize, height: usize) -> std::io::Resul
     let colours = distinct_colours(&image, width, height);
     std::fs::write(out_dir.join("ledger-constants.png"), encode_png(&image, width, height))?;
     shots.push(Shot { name: "ledger-constants".to_string(), width, height, colours });
+    // Settings with data in it, because the "Your data" section is at the
+    // bottom and a fresh folder would show three zeroes.
+    let image = render_settings_with_data(width, height, "en");
+    let colours = distinct_colours(&image, width, height);
+    std::fs::write(out_dir.join("settings-data.png"), encode_png(&image, width, height))?;
+    shots.push(Shot { name: "settings-data".to_string(), width, height, colours });
     Ok(shots)
 }
 
@@ -212,6 +218,41 @@ pub fn render_tasks_with_items(width: usize, height: usize, language: &str) -> V
     }
     complete_first_run(&mut app);
     app.tab = crate::Tab::Tasks;
+    app.onboarding.language = language.to_string();
+    crate::install_fonts(&ctx);
+    let input = egui::RawInput {
+        screen_rect: Some(egui::Rect::from_min_size(
+            egui::Pos2::ZERO,
+            egui::vec2(width as f32, height as f32),
+        )),
+        max_texture_side: Some(4096),
+        ..Default::default()
+    };
+    let first = ctx.run(input.clone(), |ctx| app.draw(ctx));
+    let output = ctx.run(input, |ctx| app.draw(ctx));
+    rasterise(&ctx, &output, &first.textures_delta, width, height, false)
+}
+
+/// Settings with memories and tasks saved, so the data section shows figures
+/// rather than three zeroes.
+pub fn render_settings_with_data(width: usize, height: usize, language: &str) -> Vec<u8> {
+    let ctx = egui::Context::default();
+    let data = std::env::temp_dir().join("zenvi-render-settings-data");
+    let _ = std::fs::remove_dir_all(&data);
+    let _ = std::fs::create_dir_all(&data);
+    let mut app = crate::App::with_paths(Some(data), None);
+    if let Some(m) = app.memory.as_mut() {
+        let _ = m.add("He reads Malayalam before English.", 1);
+        let _ = m.add("The phone is a Pixel.", 2);
+    }
+    if let Some(t) = app.tasks.as_mut() {
+        let _ = t.add("Ring the bank");
+    }
+    if let Some(c) = app.constants.as_mut() {
+        let _ = c.set("tariff", "8");
+    }
+    complete_first_run(&mut app);
+    app.tab = crate::Tab::Settings;
     app.onboarding.language = language.to_string();
     crate::install_fonts(&ctx);
     let input = egui::RawInput {
@@ -603,7 +644,7 @@ mod tests {
         // and that is exactly the failure a renderer can hide.
         let dir = out("all");
         let shots = render_all(&dir, 420, 780).unwrap();
-        assert_eq!(shots.len(), 21);
+        assert_eq!(shots.len(), 22);
         for shot in &shots {
             let bytes = std::fs::read(dir.join(format!("{}.png", shot.name))).unwrap();
             assert!(bytes.starts_with(&[0x89, b'P', b'N', b'G']), "{} is not a png", shot.name);

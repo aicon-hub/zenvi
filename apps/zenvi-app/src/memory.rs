@@ -52,6 +52,13 @@ impl Memory {
         self.save()
     }
 
+    /// Removes every memory and writes the empty file. The file stays, so the
+    /// next start does not have to recreate it.
+    pub fn clear(&mut self) -> Result<(), String> {
+        self.items.clear();
+        self.save()
+    }
+
     fn save(&self) -> Result<(), String> {
         let lines: Vec<String> = self
             .items
@@ -142,6 +149,16 @@ mod tests {
         let reopened = Memory::open(&d).unwrap();
         assert_eq!(reopened.items().len(), 1);
         assert_eq!(reopened.items()[0].text, "first line\nsecond line");
+    }
+
+    #[test]
+    fn clearing_leaves_nothing_behind() {
+        let d = dir("clear");
+        let mut memory = Memory::open(&d).unwrap();
+        memory.add("first", 1).unwrap();
+        memory.add("second", 2).unwrap();
+        memory.clear().unwrap();
+        assert!(Memory::open(&d).unwrap().items().is_empty());
     }
 
     #[test]

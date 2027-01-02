@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.39 - your data, where it is, and one way to delete all of it
+- Settings ends with a "Your data" section: how many memories, tasks and ledger figures are stored, the folder they are in, and Delete everything.
+- Deleting takes two taps. The first arms it and shows "Tap again to delete everything. This cannot be undone." The second clears memory, tasks and the ledger figures, empties the fields on the ledger screen, writes each file empty and says "Deleted." in the language chosen. Nothing is deleted by a single stray tap.
+- Each store gained a `clear` and a test that clearing leaves nothing behind: memory and tasks both, through a reopen.
+- The counts line is built from a catalogue pattern with its numbers filled in, rather than by a format string the interface invents, so the same sentence exists in both languages.
+- `renders/settings-data.png` is the section with two memories, one task and one figure in it.
+- Not built: export. The section says where the files are instead, which is true and useful today; an export button that wrote an unencrypted file would need its own warning.
+
 ## 0.9.38 - the home screen stops naming a screen that exists
 - The home screen said "Not built yet: voice, reading a PDF, and the Green Ledger." The Green Ledger has had a screen since 0.9.36, so that line was telling the person a screen they could tap did not exist. It now says voice and reading a PDF, which are the two that are still missing.
 - Found by the six-hourly review, which read STATUS against the tree. Five stale claims in STATUS came out with it: the home screen's list, "voice, memory, tasks and the Green Ledger: not built", the appearance line that called themes and high contrast unbuilt, the strings row that still said Chat, Memory and Diagnostics were English, and the Next line pointing at appearance settings as the next stage.
