@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.36 - the Green Ledger screen, saying unknown instead of zero
+- The Green Ledger tab is no longer a placeholder. It draws the three lines the core computes, electricity, water and money, each with its formula and its provenance, and a line above them naming what the figures need: a run with a model on this phone, a server speed and power for the comparison, the water and grid constants, and the electricity price.
+- With none of those set, every line says unknown and why. A zero would read as a measurement, which is the one thing this screen must not do. A test asserts that with no inputs all three lines are unknown and render as such.
+- A figure that could not be computed now shows its provenance as unknown rather than "estimated from a stated constant". The core marks the water line as estimated because that is how it would be computed; next to "unknown" that described a number that is not there. The screen decides this, not the core.
+- `renders/ledger.png` is the screen as it stands: three unknown lines with their formulas and reasons.
+- Not built: entering the constants, and a run that measures local energy. Until both exist the ledger cannot show a saving, and it says so rather than guessing one.
+
 ## 0.9.35 - tasks, on the same sealed store as memory
 - The Tasks screen is real: a list, an Add that stays off until something is typed, a Done that marks a task finished and a Put back that undoes it, and Delete. A finished task stays on the list, drawn quiet and struck through, so putting it back is one tap rather than a search.
 - The sealing moved out of memory into `apps/zenvi-app/src/sealed.rs`: one key, one read, one write, used by both. The key file is now `data.key` rather than `memory.key`, because there is one key for both files; nothing has been installed yet, so nothing had to be migrated, and a later change to this will need one.

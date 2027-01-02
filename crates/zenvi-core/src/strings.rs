@@ -75,6 +75,8 @@ pub enum Key {
     TasksDone,
     TasksReopen,
     TasksDelete,
+    LedgerNeeds,
+    LedgerProvenance,
 }
 
 /// Every key, so a test can walk them all.
@@ -140,6 +142,8 @@ pub const ALL: &[Key] = &[
     Key::TasksDone,
     Key::TasksReopen,
     Key::TasksDelete,
+    Key::LedgerNeeds,
+    Key::LedgerProvenance,
 ];
 
 impl Key {
@@ -207,6 +211,8 @@ impl Key {
             Key::TasksDone => "tasks.done",
             Key::TasksReopen => "tasks.reopen",
             Key::TasksDelete => "tasks.delete",
+            Key::LedgerNeeds => "ledger.needs",
+            Key::LedgerProvenance => "ledger.provenance",
         }
     }
 
@@ -273,6 +279,8 @@ impl Key {
             Key::TasksDone => "Done",
             Key::TasksReopen => "Put back",
             Key::TasksDelete => "Delete",
+            Key::LedgerNeeds => "What this needs: a run with a model on this phone, a server speed and power for the comparison, the water and grid constants, and your electricity price. None of them are set yet, so every line below says unknown and why.",
+            Key::LedgerProvenance => "Provenance:",
         }
     }
 
@@ -340,6 +348,8 @@ impl Key {
             Key::TasksDone => "കഴിഞ്ഞു",
             Key::TasksReopen => "തിരികെ ചേർക്കുക",
             Key::TasksDelete => "നീക്കുക",
+            Key::LedgerNeeds => "ഇതിന് വേണ്ടത്: ഈ ഫോണിൽ ഒരു മോഡലിനെ ഓടിച്ചുള്ള ഒരു ഉത്തരം, താരതമ്യത്തിന് സെർവറിന്റെ വേഗതയും വൈദ്യുതിയും, വെള്ളത്തിന്റെയും ഗ്രിഡിന്റെയും സ്ഥിരാങ്കങ്ങൾ, നിങ്ങളുടെ വൈദ്യുതി നിരക്ക്. ഇവയൊന്നും ഇനിയും നൽകിയിട്ടില്ല, അതിനാൽ താഴെയുള്ള ഓരോ വരിയും unknown എന്നും കാരണവും പറയുന്നു.",
+            Key::LedgerProvenance => "ഉറവിടം:",
         })
     }
 

@@ -1569,7 +1569,83 @@ impl App {
                 }
             }
             Tab::Ledger => {
-                ui.label(zenvi_core::strings::Key::LedgerNotBuilt.text(self.language()));
+                let lang = self.language().to_string();
+                let lang = lang.as_str();
+                // Every input is unknown until something measures it. The
+                // arithmetic is tested in the core; this screen shows the three
+                // lines with their reasons rather than a zero that would read
+                // as a measurement.
+                let currency = if self.onboarding.currency.is_empty() {
+                    "INR".to_string()
+                } else {
+                    self.onboarding.currency.clone()
+                };
+                let inputs = zenvi_core::ledger::LedgerInputs {
+                    input_tokens: 0,
+                    output_tokens: 0,
+                    server_tokens_per_second: None,
+                    server_power_w: None,
+                    pue: None,
+                    local_wh: None,
+                    local_provenance: zenvi_core::ledger::Provenance::Unknown,
+                    datacentre_litres_per_kwh: None,
+                    grid_litres_per_kwh: None,
+                    rupees_per_kwh: None,
+                    cloud_price_in_per_mtok: None,
+                    cloud_price_out_per_mtok: None,
+                    money: zenvi_core::ledger::MoneyFormat::for_locale(lang, &currency),
+                };
+                ui.label(
+                    egui::RichText::new(zenvi_core::strings::Key::LedgerNeeds.text(lang))
+                        .color(MUTED)
+                        .size(12.5),
+                );
+                ui.add_space(10.0);
+                for line in zenvi_core::ledger::ledger_lines(&inputs) {
+                    ui.horizontal_top(|ui| {
+                        let width = (ui.available_width() - 150.0).max(120.0);
+                        ui.allocate_ui_with_layout(
+                            egui::vec2(width, 0.0),
+                            egui::Layout::top_down(egui::Align::LEFT),
+                            |ui| {
+                                ui.add(egui::Label::new(egui::RichText::new(line.label).strong()).wrap());
+                                ui.add(
+                                    egui::Label::new(
+                                        egui::RichText::new(line.formula).color(MUTED).size(11.5),
+                                    )
+                                    .wrap(),
+                                );
+                            },
+                        );
+                        let value = if line.unit == "money" {
+                            line.render_money(&inputs.money)
+                        } else {
+                            line.render()
+                        };
+                        ui.add(egui::Label::new(value).wrap());
+                    });
+                    // A figure that could not be computed has no provenance:
+                    // saying "estimated from a stated constant" next to
+                    // "unknown" would describe a number that is not there.
+                    let provenance = match (&line.figure, line.provenance) {
+                        (zenvi_core::ledger::Figure::Unknown(_), _) => "unknown",
+                        (_, zenvi_core::ledger::Provenance::Measured) => "measured on this device",
+                        (_, zenvi_core::ledger::Provenance::Estimated) => {
+                            "estimated from a stated constant"
+                        }
+                        (_, zenvi_core::ledger::Provenance::Unknown) => "unknown",
+                    };
+                    ui.label(
+                        egui::RichText::new(format!(
+                            "{} {}",
+                            zenvi_core::strings::Key::LedgerProvenance.text(lang),
+                            provenance
+                        ))
+                        .color(MUTED)
+                        .size(11.5),
+                    );
+                    ui.separator();
+                }
             }
             Tab::Diagnostics => {
                 let model = self
@@ -1973,6 +2049,37 @@ mod settings_tests {
         let small = "MemTotal:         900000 kB\n";
         assert!(memory_budget_mb(small).unwrap() >= 300);
         assert_eq!(memory_budget_mb("nothing here"), None);
+    }
+
+    #[test]
+    fn the_ledger_says_unknown_rather_than_zero() {
+        // A zero would read as a measurement. With nothing set, every line must
+        // be unknown and carry its reason.
+        let inputs = zenvi_core::ledger::LedgerInputs {
+            input_tokens: 0,
+            output_tokens: 0,
+            server_tokens_per_second: None,
+            server_power_w: None,
+            pue: None,
+            local_wh: None,
+            local_provenance: zenvi_core::ledger::Provenance::Unknown,
+            datacentre_litres_per_kwh: None,
+            grid_litres_per_kwh: None,
+            rupees_per_kwh: None,
+            cloud_price_in_per_mtok: None,
+            cloud_price_out_per_mtok: None,
+            money: zenvi_core::ledger::MoneyFormat::for_locale("en", "INR"),
+        };
+        let lines = zenvi_core::ledger::ledger_lines(&inputs);
+        assert_eq!(lines.len(), 3);
+        for line in &lines {
+            assert!(
+                matches!(line.figure, zenvi_core::ledger::Figure::Unknown(_)),
+                "{} was not unknown with no inputs",
+                line.label
+            );
+            assert!(line.render().starts_with("unknown"));
+        }
     }
 
     #[test]

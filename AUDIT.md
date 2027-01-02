@@ -1,5 +1,12 @@
 # Audit log
 
+## 2027-01-02 - the Green Ledger screen
+- The screen draws `zenvi_core::ledger::ledger_lines` with every input absent, so all three lines are unknown with their reasons, each with its formula and provenance.
+- `the_ledger_says_unknown_rather_than_zero` asserts three lines, each unknown, each rendering as "unknown". That is the property this screen exists to keep.
+- Provenance is decided on the screen: an unknown figure shows "unknown" rather than the provenance its formula would have had, because "estimated from a stated constant" beside "unknown" describes a number that is not there.
+- `renders/ledger.png` was inspected as pixels.
+- Limits: no way to enter the constants, and nothing measures local energy yet, so the ledger cannot show a saving. Nothing has run on a phone.
+
 ## 2027-01-02 - tasks, and the sealed file moved out of memory
 - Tasks are stored in their own sealed file, through the same `sealed.rs` that memory now uses, so there is one key, one seal and one atomic write rather than two copies.
 - Four tests cover the round trip, done and undone, delete with an empty title refused, and the file on disk not containing the words. `sealed.rs` adds three: lines round trip and are unreadable on disk, a key of the wrong length is refused, and escaping survives a line break and a backslash.
