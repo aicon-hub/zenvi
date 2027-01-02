@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.42 - a load that runs out of memory says what to do
+- The third failure the app can name, after no model and a model too big to fit: the load starts, passes the size check, and runs out of memory anyway. The engine's own words for that ("llama_model_load: error loading model: failed to allocate buffer", `std::bad_alloc`, and the like) name no next step, so the chat now shows "The device ran out of memory while loading this model. Choose a smaller model and try again." in the language the interface is speaking. The original message stays in the diagnostics log, which is where it is evidence.
+- Only messages that are about memory are replaced. A failure this app cannot name is shown in the engine's words rather than in a guess, and a test asserts that: "model file not found" and "unsupported model architecture" pass through untouched.
+- Two tests on the wording, one on the mapping. The memory messages are the four shapes llama.cpp and its allocator actually produce, and each has to come back as a sentence; the Malayalam line has to differ from the English one.
+- `renders/chat-out-of-memory.png` and `renders/chat-out-of-memory-malayalam.png` are the chat in both languages after such a load. The Malayalam shot was cropped and enlarged to check the three wrapped lines and the navigation row under them, because a longer line is where the bottom of that screen has broken before.
+- Found in the first version of those shots: the header chip read "No model" beside a message about loading a model. The render harness now stands up the model and engine a failed load implies, and both shots were looked at again.
+- Not built: naming anything else the engine can fail at. Every other message is the library's.
+
 ## 0.9.41 - the app says what it is doing while it loads, and refuses a model that cannot fit
 - A question on a phone spends its longest silent stretch inside the model load, and until now the chat showed nothing during it. The worker now reports the step it is on, "Loading the engine and the model. This can take a minute on a phone." and then "Asking the model.", and the chat draws the current one under the composer. A screen that has stopped moving is then a sentence he can send back rather than a blank.
 - Each step is written to the diagnostics log with a code (`engine.stage.loading`, `engine.stage.asking`) before the work starts, so a run that dies in the load has already recorded which step it died in.

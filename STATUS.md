@@ -1,8 +1,9 @@
 # Status
 
-Updated 2027-01-02, 20:40. The file was last gone through line by line against the tree and the releases on 28 December 2026, and the seven contradictions an independent review found in the version before that are corrected there. The current build and its numbers are in "The installable build" below, which is the only place here that pins them; the header does not, because a version written here goes stale every cycle. Where a claim rests on inference it says so.
+Updated 2027-01-02, 21:20. The file was last gone through line by line against the tree and the releases on 28 December 2026, and the seven contradictions an independent review found in the version before that are corrected there. The current build and its numbers are in "The installable build" below, which is the only place here that pins them; the header does not, because a version written here goes stale every cycle. Where a claim rests on inference it says so.
 
 ## Done
+- The three failures a question can meet before it answers are now named on the screen in the interface's language: no model, a model too big for the memory the device can free (refused before the load, with its size), and a load that runs out of memory anyway (the engine's allocation messages turned into a sentence, with the original kept in the log). Anything else the engine fails at is shown in its own words rather than in a guess.
 - The chat says what the engine is doing while it loads: "Loading the engine and the model" then "Asking the model", with the step in the diagnostics log before it happens. A model larger than the memory the device can free is refused before the load, with its size in the sentence, in the language the interface is speaking.
 - The engine switch is saved to `settings.txt` and read back at startup, so it is a real setting rather than a session flag.
 - The home screen no longer offers work that does not exist: no "hold to talk", no PDF card, no ledger card, and one header instead of two.
@@ -172,7 +173,7 @@ Everything else is decided here and recorded in PLAN.md. These five go through t
 - The harness answers the first run before drawing a real screen, which it did not between 0.9.26 and 0.9.30: those five cycles' screen renders were pictures of the name question. Fixed in 0.9.31, with a test that fails if it happens again, and every render was looked at again afterwards.
 - `renders/setup-language.png` is the first-run language question, which a fresh install now opens on. `renders/setup-name.png`, `renders/setup-country.png`, `renders/setup-currency.png` and `renders/setup-mode.png` are the four questions after it, in order.
 - `renders/settings-data.png` is the Your data section with figures in it. `renders/ledger.png` is the Green Ledger with every line unknown, which is its honest state today, and `renders/ledger-constants.png` is it with the eight figures entered. `renders/tasks.png` is the tasks screen with three tasks, one finished. `renders/memory.png` is the memory screen with two items saved, and `renders/memory-malayalam.png` is it empty in Malayalam.
-- `renders/chat-malayalam.png` is the chat screen in Malayalam, with the startup box left out because that box draws a live log line.
+- `renders/chat-malayalam.png` is the chat screen in Malayalam, with the startup box left out because that box draws a live log line. `renders/chat-loading.png` is the chat while the engine loads, and `renders/chat-out-of-memory.png` and `renders/chat-out-of-memory-malayalam.png` are it after a load that ran out of memory, in both languages.
 - `renders/settings-malayalam.png` is the settings screen in Malayalam, and `renders/home-malayalam.png` the home screen. Both are files, so a claim that a screen speaks the language can be looked at rather than believed.
 - Defect the renders found, since fixed: model rows in Settings were clipped at the right edge. They wrap now, the images were regenerated after the fix, and the renderer draws at twice the size and averages down so thin strokes survive.
 
@@ -185,7 +186,7 @@ Everything else is decided here and recorded in PLAN.md. These five go through t
 - Nothing else changed by publishing: no public release, no change to the repository's visibility, no store, no new account or secret.
 
 ## Next
-- The one thing left that only his phone can answer: press send with a model downloaded and read the line the chat shows while it loads. If it stops, the line names the step and the log has the code, which is a sentence he can send back.
+- The one thing left that only his phone can answer: press send with a model downloaded and read the line the chat shows while it loads. The three failure paths it can land on are named on the screen and in the log. If it stops, the line names the step and the log has the code, which is a sentence he can send back.
 - Notes have no place in the navigation yet, and the Keystore for the memory key is the piece of platform work that makes the encryption claim whole.
 - The language question offers English and Malayalam only, because those are the two with words and a script the interface draws. Hindi comes back when its strings exist; that is a condition, not a date.
 - The install route is a GitHub prerelease with the APK attached, not Telegram. Telegram was dropped at 09:42 on 27 December; the diagnosis builds, 0.9.2, the interface test and 0.9.23 all went out as release assets. Every build since 0.9.23 is out and none has been reported on, so whether the app opens and whether the engine loads at first use are still the two things no further source can answer. The one that matters is whichever is current when he installs.

@@ -1,5 +1,12 @@
 # Audit log
 
+## 2027-01-02 - a load that runs out of memory names a next step
+- `fit::plain_failure` maps the engine's allocation failures to a sentence from the catalogue in both languages; everything else is shown unchanged, so the app never invents a cause. The library's message is logged before the mapping, so the evidence survives the rewording.
+- Tests: four real allocation messages each come back as a sentence containing the next step, the Malayalam line differs from the English one, and three non-memory failures come back unchanged.
+- `renders/chat-out-of-memory.png` and its Malayalam twin were inspected as pixels. The Malayalam shot was cropped to the bottom 120 rows and doubled, because the wrapped error line sits directly above the navigation row: the three lines and all five navigation labels are fully drawn, with no overlap and nothing cut at the edge.
+- The first version of both shots drew "No model" in the header beside a message about loading a model. The harness now sets the model and engine state a failed load implies, and the shots were re-inspected.
+- Limits: nothing has run on a phone, and the mapping is only as good as the messages llama.cpp produces; a memory failure worded some other way would pass through in the library's words. That is the intended fallback rather than a gap to close by guessing.
+
 ## 2027-01-02 - what the app says while it loads, and a model that cannot fit
 - The engine worker reports its step before the work (`engine.stage.loading`, `engine.stage.asking`) and the chat draws the current one. The step is in the diagnostics log before it happens, so a run killed during the load has already named its step.
 - A model larger than the memory the device can free is refused before the load, with the size in the sentence and both figures in the log. The check reads `MemAvailable` from `/proc/meminfo`; the comparison is `file <= available`, so it refuses only when the file alone exceeds everything the device can free. A wrong refusal would block a working model, so the boundary is tested in both directions.

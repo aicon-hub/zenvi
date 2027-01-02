@@ -1106,7 +1106,10 @@ impl App {
                     if let Some(d) = &self.diag {
                         d.log(&format!("engine error: {message}"));
                     }
-                    self.error = Some(message);
+                    // A load that runs out of memory says so in the library's
+                    // words, which name no next step. The original stays in the
+                    // log above; the screen gets the sentence.
+                    self.error = Some(fit::plain_failure(&message, self.language()).unwrap_or(message));
                     self.engine_stage = None;
                     if let Some(last) = self.messages.last_mut() {
                         last.text.push_str("(the engine stopped before answering)");

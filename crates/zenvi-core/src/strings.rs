@@ -88,6 +88,7 @@ pub enum Key {
     StageLoading,
     StageAsking,
     ModelTooBig,
+    ModelOutOfMemory,
 }
 
 /// Every key, so a test can walk them all.
@@ -166,6 +167,7 @@ pub const ALL: &[Key] = &[
     Key::StageLoading,
     Key::StageAsking,
     Key::ModelTooBig,
+    Key::ModelOutOfMemory,
 ];
 
 impl Key {
@@ -246,6 +248,7 @@ impl Key {
             Key::StageLoading => "engine.stage.loading",
             Key::StageAsking => "engine.stage.asking",
             Key::ModelTooBig => "model.too_big",
+            Key::ModelOutOfMemory => "model.out_of_memory",
         }
     }
 
@@ -325,6 +328,7 @@ impl Key {
             Key::StageLoading => "Loading the engine and the model. This can take a minute on a phone.",
             Key::StageAsking => "Asking the model.",
             Key::ModelTooBig => "This model is {} and it does not fit in the memory this device has free. Choose a smaller model.",
+            Key::ModelOutOfMemory => "The device ran out of memory while loading this model. Choose a smaller model and try again.",
         }
     }
 
@@ -405,6 +409,7 @@ impl Key {
             Key::StageLoading => "എൻജിനും മോഡലും തുറക്കുന്നു. ഫോണിൽ ഇതിന് ഒരു മിനിറ്റ് വരെ എടുത്തേക്കാം.",
             Key::StageAsking => "മോഡലിനോട് ചോദിക്കുന്നു.",
             Key::ModelTooBig => "ഈ മോഡലിന് {} വലിപ്പമുണ്ട്, ഫോണിൽ ഒഴിവുള്ള മെമ്മറിയിൽ അത് ഒതുങ്ങുന്നില്ല. ചെറിയൊരു മോഡൽ തിരഞ്ഞെടുക്കുക.",
+            Key::ModelOutOfMemory => "ഈ മോഡൽ തുറക്കുമ്പോൾ ഫോണിന്റെ മെമ്മറി തികഞ്ഞില്ല. ചെറിയൊരു മോഡൽ തിരഞ്ഞെടുത്ത് വീണ്ടും ശ്രമിക്കുക.",
         })
     }
 
