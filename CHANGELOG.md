@@ -8,6 +8,7 @@
 - Four tests on the memory check with no device: the `MemAvailable` line is read in bytes, a missing or unparsable line claims nothing, equal sizes fit so the boundary does not refuse, and the sentence carries the size in both languages. One test on the run: the first event a run reports is the load step, whatever happens after it.
 - `renders/chat-loading.png` is the chat during a load, with the header chip reading "Local" because a device that is loading a model has one.
 - Found and fixed while writing the notes: STATUS still said the Green Ledger screen, memory and tasks were "not there at all", and that the newest build on a release page was 0.9.2. Both were versions out of date.
+- The build script's version code was being ignored: aapt2 keeps the manifest's own `versionCode` whatever the link step is told, so 0.9.41 was first built as versionCode 53, the same number as 0.9.40, and Android would have treated the two as one version. The script now writes the number into a copy of the manifest before linking and fails the build if the APK comes out with a different one.
 - Not built: a named line for a load that fails for want of memory after this check passes. That failure still arrives in the library's own words, which the chat shows as they come.
 
 ## 0.9.40 - export, in plain text, with the warning it needs

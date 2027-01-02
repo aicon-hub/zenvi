@@ -6,6 +6,7 @@
 - The refusal sentence comes from the catalogue in both languages; the free figure is not in it because it moves while the person reads.
 - Tests: `mem_available_bytes` reads the line in bytes and returns nothing for a missing or odd line; `fits` holds at the boundary; `too_big_sentence` differs by language; `a_run_says_it_is_loading_before_it_can_fail` asserts the first event of a real run is the load step and that the run ends with a result.
 - `renders/chat-loading.png` was inspected as pixels: the loading line under the composer, wrapping to two lines, with the header chip reading "Local". The first version of the shot drew "No model" beside "Loading the engine and the model", which is a contradiction; the harness now stands up the model and engine state a loading device has, and the shot was re-inspected.
+- The first build of this version carried versionCode 53, the same as the build before it: `aapt2 link --version-code` does not override the manifest's own value. The script now writes the code into a copy of the manifest before linking and fails when the built APK's `versionCode` differs from the number the build asked for. Read back from the rebuilt artifact with `aapt2 dump badging`: `versionCode='54' versionName='0.9.41'`.
 - Limits: nothing has run on a phone. A load that fails for want of memory after the check passes still shows the library's own words. `/proc/meminfo` is Linux and Android only, and on a platform without it the check is skipped rather than guessed.
 
 ## 2027-01-02 - export, and the warning that makes it honest

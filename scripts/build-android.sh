@@ -36,8 +36,14 @@ cargo ndk -t "$ABI" -o "$OUT/libs" build --release -p zenvi-app --lib
 
 echo "linking resources"
 "$BT/aapt2" compile --dir platforms/android/res -o "$OUT/res.zip"
+# aapt2 keeps the manifest's own versionCode whatever is passed here, so a build
+# that asked for the next number shipped the previous build's code and Android
+# treated the two as the same version. The manifest is copied with the code
+# written in, and the check below reads it back out of the APK.
+sed "s/android:versionCode=\"[0-9]*\"/android:versionCode=\"$VERSION_CODE\"/" \
+    platforms/android/AndroidManifest.xml > "$OUT/AndroidManifest.xml"
 "$BT/aapt2" link -o "$OUT/base.apk" -I "$AJ" \
-    --manifest platforms/android/AndroidManifest.xml \
+    --manifest "$OUT/AndroidManifest.xml" \
     --min-sdk-version 26 --target-sdk-version 35 \
     --version-code "$VERSION_CODE" --version-name "$VERSION" \
     "$OUT/res.zip"
@@ -125,6 +131,11 @@ echo "checking the version inside the built APK"
 APK_VERSION=$(sed -n "s/.*versionName='\([^']*\)'.*/\1/p" "$OUT/badging.txt" | head -1)
 if [ "$APK_VERSION" != "$CRATE_VERSION" ]; then
     echo "the APK says $APK_VERSION but the crate says $CRATE_VERSION; the version was overridden" >&2
+    exit 1
+fi
+APK_CODE=$(sed -n "s/.*versionCode='\([^']*\)'.*/\1/p" "$OUT/badging.txt" | head -1)
+if [ "$APK_CODE" != "$VERSION_CODE" ]; then
+    echo "the APK carries versionCode $APK_CODE but the build asked for $VERSION_CODE" >&2
     exit 1
 fi
 ls -l "$OUT/Zenvi-$VERSION.apk"
