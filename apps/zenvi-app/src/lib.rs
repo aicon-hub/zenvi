@@ -690,6 +690,28 @@ impl App {
                         .size(12.5),
                 );
             }
+            zenvi_core::onboarding::Step::Name => {
+                let response = ui.add(
+                    egui::TextEdit::singleline(&mut self.onboarding.name)
+                        .hint_text(Key::NameHint.text(lang))
+                        .desired_width(280.0),
+                );
+                let entered =
+                    response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                ui.add_space(10.0);
+                let typed = !self.onboarding.name.trim().is_empty();
+                if ui
+                    .add_enabled(
+                        typed,
+                        egui::Button::new(egui::RichText::new(Key::SetupContinue.text(lang)).size(15.0)),
+                    )
+                    .clicked()
+                    || (entered && typed)
+                {
+                    self.onboarding.name = self.onboarding.name.trim().to_string();
+                    self.save_answers();
+                }
+            }
             _ => {
                 ui.label(
                     egui::RichText::new(Key::SetupNotBuilt.text(lang))
@@ -703,13 +725,26 @@ impl App {
     /// Saves the answer as it is given, so a first run survives the app closing.
     fn choose_language(&mut self, code: &str) {
         self.onboarding.language = code.to_string();
-        if let Some(path) = &self.settings_path {
-            if let Err(e) = settings::save_onboarding(path, &self.onboarding) {
-                self.error = Some(format!("The language could not be saved: {e}"));
-            }
-        }
         if let Some(d) = &self.diag {
             d.log(&format!("first run: language set to {code}"));
+        }
+        self.save_answers();
+    }
+
+    /// One place that writes the answers, so every question saves the same way
+    /// and a failed write says so instead of losing the answer silently.
+    fn save_answers(&mut self) {
+        let Some(path) = self.settings_path.clone() else {
+            if let Some(d) = &self.diag {
+                d.log("first run: there is nowhere to save the answer");
+            }
+            return;
+        };
+        if let Err(e) = settings::save_onboarding(&path, &self.onboarding) {
+            self.error = Some(format!("The answer could not be saved: {e}"));
+            if let Some(d) = &self.diag {
+                d.log(&format!("first run: answer not saved: {e}"));
+            }
         }
     }
 
@@ -1610,6 +1645,24 @@ mod settings_tests {
         let small = "MemTotal:         900000 kB\n";
         assert!(memory_budget_mb(small).unwrap() >= 300);
         assert_eq!(memory_budget_mb("nothing here"), None);
+    }
+
+    #[test]
+    fn an_answer_is_saved_as_it_is_given() {
+        // The screen calls this after every question, so a half-finished first
+        // run survives the app closing. It reads back through the same file the
+        // app loads at startup, not through the struct it just wrote.
+        let dir = std::env::temp_dir().join("zenvi-first-run-save");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut app = App::with_paths(Some(dir.clone()), None);
+        app.onboarding.language = "ml".to_string();
+        app.onboarding.name = "Salman".to_string();
+        app.save_answers();
+        let back = settings::load_onboarding(&dir.join("settings.txt"));
+        assert_eq!(back.language, "ml");
+        assert_eq!(back.name, "Salman");
+        assert_eq!(back.step(), zenvi_core::onboarding::Step::Country);
     }
 
     #[test]

@@ -1,5 +1,12 @@
 # Audit log
 
+## 2027-01-02 - the name question
+- The second of the five first-run questions has a screen: a field, a Continue button that is disabled until something is typed, and Enter as an alternative.
+- Answers are saved through one method that reports a failed write on the screen and in the log, rather than losing the answer. The language question uses the same path.
+- `an_answer_is_saved_as_it_is_given` writes through the app, reads back through the settings file the app loads at startup, and checks the next question is the country. Reading back the struct would have proved nothing about the file.
+- `renders/setup-name.png` was inspected as pixels: the title, the field with its hint, and the greyed-out button.
+- Limits: country, currency, mode and model have no screen, and none of this has run on a phone.
+
 ## 2027-01-02 - the first run's first screen
 - A fresh install opens on the language question rather than on Home. Choosing a language saves it and advances the step; the four questions after it say their screens are not built rather than showing a control that does nothing.
 - The render showed that the app was offering languages it cannot draw: Tamil, Japanese and Chinese came out as empty boxes, Arabic and Hebrew reversed and unjoined, because the bundled fonts do not cover those scripts and the layout has no bidi ordering or Arabic shaping. The list is now the three the interface draws correctly, with a line saying why the others are missing. That limit was true before this change and unstated; now it is a short list and a sentence on the screen.

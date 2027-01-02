@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.27 - the second question: your name
+- The name question has a screen. A field with "Your name" in it, and Continue, which stays greyed out until something is typed, so an empty answer cannot advance the run. Enter works as well as the button.
+- Every question now saves through one method, so a failed write says so on the screen and in the log instead of losing the answer quietly. The language question uses the same path.
+- A test writes a language and a name through the app's own save, reads them back through the same settings file the app loads at startup, and checks the next question is the country. It does not read back the struct it just wrote, which would prove nothing.
+- `renders/setup-name.png` is the screen as a person sees it after choosing English. The field and the greyed-out button are the parts worth looking at.
+- Not built: country, currency, mode and model. They still say so.
+
 ## 0.9.26 - the first run has a screen, and it offers only the languages it can draw
 - A fresh install now opens on the first question instead of Home, whichever tab was tapped. The language question is built: every language the interface can draw is a button with its own name, and choosing one saves it as the answer to that question and moves to the next.
 - The render found a promise the app could not keep. All thirteen catalogue languages were listed, and the image showed Tamil, Japanese and Chinese as empty boxes and Arabic and Hebrew reversed and unjoined, because the bundled fonts do not cover those scripts and the text layout has no bidirectional ordering or Arabic shaping. The list now offers English, Malayalam and Hindi, the three the interface draws correctly, and says plainly that the others are not offered yet and why. `crates/zenvi-core/src/i18n.rs` holds that list as `DRAWABLE` with the reason beside it.

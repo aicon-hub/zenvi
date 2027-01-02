@@ -79,6 +79,11 @@ pub fn render_all(out_dir: &Path, width: usize, height: usize) -> std::io::Resul
     let colours = distinct_colours(&image, width, height);
     std::fs::write(out_dir.join("setup-language.png"), encode_png(&image, width, height))?;
     shots.push(Shot { name: "setup-language".to_string(), width, height, colours });
+    // The next question, which is what a person sees after choosing English.
+    let image = render_with(crate::Tab::Home, width, height, false, "en", false);
+    let colours = distinct_colours(&image, width, height);
+    std::fs::write(out_dir.join("setup-name.png"), encode_png(&image, width, height))?;
+    shots.push(Shot { name: "setup-name".to_string(), width, height, colours });
     Ok(shots)
 }
 
@@ -382,7 +387,7 @@ mod tests {
         // and that is exactly the failure a renderer can hide.
         let dir = out("all");
         let shots = render_all(&dir, 420, 780).unwrap();
-        assert_eq!(shots.len(), 12);
+        assert_eq!(shots.len(), 13);
         for shot in &shots {
             let bytes = std::fs::read(dir.join(format!("{}.png", shot.name))).unwrap();
             assert!(bytes.starts_with(&[0x89, b'P', b'N', b'G']), "{} is not a png", shot.name);

@@ -55,6 +55,7 @@ pub enum Key {
     ChatNoLog,
     SetupNotBuilt,
     SetupOtherLanguages,
+    SetupContinue,
 }
 
 /// Every key, so a test can walk them all.
@@ -100,6 +101,7 @@ pub const ALL: &[Key] = &[
     Key::ChatNoLog,
     Key::SetupNotBuilt,
     Key::SetupOtherLanguages,
+    Key::SetupContinue,
 ];
 
 impl Key {
@@ -147,6 +149,7 @@ impl Key {
             Key::ChatNoLog => "chat.no_log",
             Key::SetupNotBuilt => "first_run.not_built",
             Key::SetupOtherLanguages => "first_run.other_languages",
+            Key::SetupContinue => "first_run.continue",
         }
     }
 
@@ -193,6 +196,7 @@ impl Key {
             Key::ChatNoLog => "no log file could be opened",
             Key::SetupNotBuilt => "This question's screen is not built yet. The answer is saved as you give it.",
             Key::SetupOtherLanguages => "Other languages are not offered yet: this interface cannot draw their scripts correctly.",
+            Key::SetupContinue => "Continue",
         }
     }
 
@@ -240,6 +244,7 @@ impl Key {
             Key::ChatNoLog => "ലോഗ് ഫയൽ തുറക്കാനായില്ല",
             Key::SetupNotBuilt => "ഈ ചോദ്യത്തിന്റെ സ്ക്രീൻ ഇനിയും ഉണ്ടാക്കിയിട്ടില്ല. നിങ്ങൾ നൽകുന്ന ഉത്തരം സൂക്ഷിച്ചുവയ്ക്കുന്നു.",
             Key::SetupOtherLanguages => "മറ്റ് ഭാഷകൾ ഇനിയും നൽകിയിട്ടില്ല: ഈ ഇന്റർഫേസിന് അവയുടെ ലിപി ശരിയായി വരയ്ക്കാനാകില്ല.",
+            Key::SetupContinue => "തുടരുക",
         })
     }
 
