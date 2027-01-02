@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.35 - tasks, on the same sealed store as memory
+- The Tasks screen is real: a list, an Add that stays off until something is typed, a Done that marks a task finished and a Put back that undoes it, and Delete. A finished task stays on the list, drawn quiet and struck through, so putting it back is one tap rather than a search.
+- The sealing moved out of memory into `apps/zenvi-app/src/sealed.rs`: one key, one read, one write, used by both. The key file is now `data.key` rather than `memory.key`, because there is one key for both files; nothing has been installed yet, so nothing had to be migrated, and a later change to this will need one.
+- Four tests cover tasks with real files and no network: a task survives a reopen, a task marked done stays done and can be put back, a deleted task is gone and an empty title is refused, and the file on disk does not contain the words. The sealing itself has three more, including a key of the wrong length being refused.
+- `renders/tasks.png` is the screen with three tasks, one finished.
+- Not stored: due dates and reminders. `zenvi_core::items` has them and no screen can set or show them yet, so storing them would be a claim the interface cannot keep. The Green Ledger screen is still a placeholder.
+
 ## 0.9.34 - memory you can read, add and delete
 - The Memory screen is real. It lists what has been saved, with a Delete beside each line, a field to add one, and an Add button that stays off until something is typed. The empty state says what memory is for: what you add here is what the assistant is allowed to recall.
 - `apps/zenvi-app/src/memory.rs` keeps it in one file sealed with AES-256-GCM. Each record is one line with its text escaped, so a memory with a line break in it stays one record, and the file is written through a temporary file and a rename so a crash leaves the old file or the new one.

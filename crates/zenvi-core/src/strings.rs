@@ -69,6 +69,12 @@ pub enum Key {
     MemoryHint,
     MemoryAdd,
     MemoryDelete,
+    TasksEmpty,
+    TasksHint,
+    TasksAdd,
+    TasksDone,
+    TasksReopen,
+    TasksDelete,
 }
 
 /// Every key, so a test can walk them all.
@@ -128,6 +134,12 @@ pub const ALL: &[Key] = &[
     Key::MemoryHint,
     Key::MemoryAdd,
     Key::MemoryDelete,
+    Key::TasksEmpty,
+    Key::TasksHint,
+    Key::TasksAdd,
+    Key::TasksDone,
+    Key::TasksReopen,
+    Key::TasksDelete,
 ];
 
 impl Key {
@@ -189,6 +201,12 @@ impl Key {
             Key::MemoryHint => "memory.hint",
             Key::MemoryAdd => "memory.add",
             Key::MemoryDelete => "memory.delete",
+            Key::TasksEmpty => "tasks.empty",
+            Key::TasksHint => "tasks.hint",
+            Key::TasksAdd => "tasks.add",
+            Key::TasksDone => "tasks.done",
+            Key::TasksReopen => "tasks.reopen",
+            Key::TasksDelete => "tasks.delete",
         }
     }
 
@@ -249,6 +267,12 @@ impl Key {
             Key::MemoryHint => "Something to remember",
             Key::MemoryAdd => "Add",
             Key::MemoryDelete => "Delete",
+            Key::TasksEmpty => "Nothing on the list. Add the first thing here.",
+            Key::TasksHint => "Something to do",
+            Key::TasksAdd => "Add",
+            Key::TasksDone => "Done",
+            Key::TasksReopen => "Put back",
+            Key::TasksDelete => "Delete",
         }
     }
 
@@ -310,6 +334,12 @@ impl Key {
             Key::MemoryHint => "ഓർമ്മിക്കാനുള്ള ഒരു കാര്യം",
             Key::MemoryAdd => "ചേർക്കുക",
             Key::MemoryDelete => "നീക്കുക",
+            Key::TasksEmpty => "പട്ടികയിൽ ഒന്നും ഇല്ല. ആദ്യത്തെ കാര്യം ഇവിടെ ചേർക്കുക.",
+            Key::TasksHint => "ചെയ്യാനുള്ള ഒരു കാര്യം",
+            Key::TasksAdd => "ചേർക്കുക",
+            Key::TasksDone => "കഴിഞ്ഞു",
+            Key::TasksReopen => "തിരികെ ചേർക്കുക",
+            Key::TasksDelete => "നീക്കുക",
         })
     }
 

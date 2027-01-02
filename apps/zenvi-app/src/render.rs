@@ -117,6 +117,10 @@ pub fn render_all(out_dir: &Path, width: usize, height: usize) -> std::io::Resul
     let colours = distinct_colours(&image, width, height);
     std::fs::write(out_dir.join("memory.png"), encode_png(&image, width, height))?;
     shots.push(Shot { name: "memory".to_string(), width, height, colours });
+    let image = render_tasks_with_items(width, height, "en");
+    let colours = distinct_colours(&image, width, height);
+    std::fs::write(out_dir.join("tasks.png"), encode_png(&image, width, height))?;
+    shots.push(Shot { name: "tasks".to_string(), width, height, colours });
     Ok(shots)
 }
 
@@ -173,6 +177,37 @@ pub fn render_memory_with_items(width: usize, height: usize, language: &str) -> 
     }
     complete_first_run(&mut app);
     app.tab = crate::Tab::Memory;
+    app.onboarding.language = language.to_string();
+    crate::install_fonts(&ctx);
+    let input = egui::RawInput {
+        screen_rect: Some(egui::Rect::from_min_size(
+            egui::Pos2::ZERO,
+            egui::vec2(width as f32, height as f32),
+        )),
+        max_texture_side: Some(4096),
+        ..Default::default()
+    };
+    let first = ctx.run(input.clone(), |ctx| app.draw(ctx));
+    let output = ctx.run(input, |ctx| app.draw(ctx));
+    rasterise(&ctx, &output, &first.textures_delta, width, height, false)
+}
+
+/// The tasks screen with three tasks, one of them done, because an empty list
+/// says nothing about how a finished task looks.
+pub fn render_tasks_with_items(width: usize, height: usize, language: &str) -> Vec<u8> {
+    let ctx = egui::Context::default();
+    let data = std::env::temp_dir().join("zenvi-render-tasks");
+    let _ = std::fs::remove_dir_all(&data);
+    let _ = std::fs::create_dir_all(&data);
+    let mut app = crate::App::with_paths(Some(data), None);
+    if let Some(list) = app.tasks.as_mut() {
+        let _ = list.add("Ring the bank about the statement");
+        let _ = list.add("Read the letter from the tax office");
+        let _ = list.add("Download a model on wifi");
+        let _ = list.set_done(3, true);
+    }
+    complete_first_run(&mut app);
+    app.tab = crate::Tab::Tasks;
     app.onboarding.language = language.to_string();
     crate::install_fonts(&ctx);
     let input = egui::RawInput {
@@ -518,7 +553,7 @@ mod tests {
         // and that is exactly the failure a renderer can hide.
         let dir = out("all");
         let shots = render_all(&dir, 420, 780).unwrap();
-        assert_eq!(shots.len(), 19);
+        assert_eq!(shots.len(), 20);
         for shot in &shots {
             let bytes = std::fs::read(dir.join(format!("{}.png", shot.name))).unwrap();
             assert!(bytes.starts_with(&[0x89, b'P', b'N', b'G']), "{} is not a png", shot.name);

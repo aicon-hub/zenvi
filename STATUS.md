@@ -1,6 +1,6 @@
 # Status
 
-Updated 2027-01-02, 15:20. The file was last gone through line by line against the tree and the releases on 28 December 2026, and the seven contradictions an independent review found in the version before that are corrected there. The current build and its numbers are in "The installable build" below, which is the only place here that pins them; the header does not, because a version written here goes stale every cycle. Where a claim rests on inference it says so.
+Updated 2027-01-02, 16:20. The file was last gone through line by line against the tree and the releases on 28 December 2026, and the seven contradictions an independent review found in the version before that are corrected there. The current build and its numbers are in "The installable build" below, which is the only place here that pins them; the header does not, because a version written here goes stale every cycle. Where a claim rests on inference it says so.
 
 ## Done
 - The engine switch is saved to `settings.txt` and read back at startup, so it is a real setting rather than a session flag.
@@ -11,6 +11,7 @@ Updated 2027-01-02, 15:20. The file was last gone through line by line against t
 - Android app: home surface, chat, models with verified downloads, settings, diagnostics. Bisection proved the shell opens on his phone (0.6.1).
 - Linux desktop: same core, same UI, runs and answers here.
 - Memory: the screen lists, adds and deletes, and the file is sealed with AES-256-GCM under a key file in the app's own folder. The key is a file, not the Android Keystore; the limit is in PLAN.md §14 and AUDIT.md.
+- Tasks: the screen lists, adds, marks done, puts back and deletes, in its own sealed file on the same key. Due dates and reminders are not stored yet, because no screen can set them.
 - An installable build exists and tracks main: every cycle since 2 January ends with an APK published as a test pre-release. Which one is current, and the numbers and checks for it, are in "The installable build" below. None of them has run on a phone.
 
 ## Failed
@@ -166,7 +167,7 @@ Everything else is decided here and recorded in PLAN.md. These five go through t
 - `renders/chat.png` and `renders/diagnostics.png` carry a live startup log line with a timestamp and the build version, so they change on every render; the others are byte-stable. The detail is in AUDIT.md.
 - The harness answers the first run before drawing a real screen, which it did not between 0.9.26 and 0.9.30: those five cycles' screen renders were pictures of the name question. Fixed in 0.9.31, with a test that fails if it happens again, and every render was looked at again afterwards.
 - `renders/setup-language.png` is the first-run language question, which a fresh install now opens on. `renders/setup-name.png`, `renders/setup-country.png`, `renders/setup-currency.png` and `renders/setup-mode.png` are the four questions after it, in order.
-- `renders/memory.png` is the memory screen with two items saved, and `renders/memory-malayalam.png` is it empty in Malayalam.
+- `renders/tasks.png` is the tasks screen with three tasks, one finished. `renders/memory.png` is the memory screen with two items saved, and `renders/memory-malayalam.png` is it empty in Malayalam.
 - `renders/chat-malayalam.png` is the chat screen in Malayalam, with the startup box left out because that box draws a live log line.
 - `renders/settings-malayalam.png` is the settings screen in Malayalam, and `renders/home-malayalam.png` the home screen. Both are files, so a claim that a screen speaks the language can be looked at rather than believed.
 - Defect the renders found, since fixed: model rows in Settings were clipped at the right edge. They wrap now, the images were regenerated after the fix, and the renderer draws at twice the size and averages down so thin strokes survive.
@@ -184,7 +185,7 @@ Everything else is decided here and recorded in PLAN.md. These five go through t
 - Nothing else changed: no public release, no change to the repository's visibility, no store, no new account or secret.
 
 ## Next
-- Memory is the first screen with real content behind it. Notes, tasks and the Green Ledger are the next three, and the Keystore for the memory key is the piece of platform work that makes the encryption claim whole.
+- Memory and tasks are the screens with real content behind them. Notes and the Green Ledger are the next two, and the Keystore for the memory key is the piece of platform work that makes the encryption claim whole.
 - The language question offers English and Malayalam only, because those are the two with words and a script the interface draws. Hindi comes back when its strings exist; that is a condition, not a date.
 - The install route is a GitHub prerelease with the APK attached, not Telegram. Telegram was dropped at 09:42 on 27 December; the diagnosis builds, 0.9.2, the interface test and 0.9.23 all went out as release assets. Every build since 0.9.23 is out and none has been reported on, so whether the app opens and whether the engine loads at first use are still the two things no further source can answer. The one that matters is whichever is current when he installs.
 - Read the startup marker from his phone when an engine build runs there. Decision recorded: the marker file replaces the earlier demand for logcat and a tombstone, because he installs by hand and will not run a terminal.

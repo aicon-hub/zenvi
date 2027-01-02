@@ -1,5 +1,11 @@
 # Audit log
 
+## 2027-01-02 - tasks, and the sealed file moved out of memory
+- Tasks are stored in their own sealed file, through the same `sealed.rs` that memory now uses, so there is one key, one seal and one atomic write rather than two copies.
+- Four tests cover the round trip, done and undone, delete with an empty title refused, and the file on disk not containing the words. `sealed.rs` adds three: lines round trip and are unreadable on disk, a key of the wrong length is refused, and escaping survives a line break and a backslash.
+- `renders/tasks.png` was inspected as pixels: three tasks, one finished and drawn quiet with Put back, and the field and disabled Add.
+- Limits: due dates and reminders are not stored, because no screen can set or show them. The key is still a file rather than the Android Keystore. Nothing here has run on a phone.
+
 ## 2027-01-02 - memory, sealed with a key file
 - Memory is stored in one file sealed with AES-256-GCM from `zenvi-core/src/store.rs`, written through a temporary file and a rename. Six tests cover the round trip, a delete that persists, an empty line refused with nothing written, a line break staying one record, the file on disk not containing the words, and a different key failing to open it.
 - The key is 32 bytes from the operating system in `memory.key`, created with mode 0600 and refused rather than padded if it is the wrong length. The limit is stated in PLAN.md §14 and here: a rooted device or an extracted app folder can read the key, and therefore the file. The Android Keystore is where the key belongs and is not wired yet.

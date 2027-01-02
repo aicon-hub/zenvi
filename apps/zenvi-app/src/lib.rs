@@ -22,6 +22,10 @@ mod downloads;
 mod engine;
 /// What the assistant is allowed to recall, in one encrypted file.
 mod memory;
+/// The list of things to do, in another.
+mod tasks;
+/// The sealed file both of them use.
+mod sealed;
 use settings::{
     read_engine_setting, read_setting, read_theme_setting, update_setting, write_engine_setting,
     write_theme_setting,
@@ -510,6 +514,9 @@ struct App {
     memory: Option<memory::Memory>,
     memory_error: Option<String>,
     memory_input: String,
+    tasks: Option<tasks::Tasks>,
+    tasks_error: Option<String>,
+    tasks_input: String,
     platform_note: String,
     /// What the last engine probe said, if one was run this session.
     engine_probe: Option<String>,
@@ -549,6 +556,11 @@ impl App {
         let (memory, memory_error) = match log_dir.as_deref().map(memory::Memory::open) {
             None => (None, None),
             Some(Ok(m)) => (Some(m), None),
+            Some(Err(e)) => (None, Some(e)),
+        };
+        let (tasks, tasks_error) = match log_dir.as_deref().map(tasks::Tasks::open) {
+            None => (None, None),
+            Some(Ok(t)) => (Some(t), None),
             Some(Err(e)) => (None, Some(e)),
         };
         let diag = log_dir.as_ref().and_then(|d| Diagnostics::new(d).ok());
@@ -635,6 +647,9 @@ impl App {
             memory,
             memory_error,
             memory_input: String::new(),
+            tasks,
+            tasks_error,
+            tasks_input: String::new(),
             platform_note: format!("{} {}", std::env::consts::OS, std::env::consts::ARCH),
         }
     }
@@ -1461,7 +1476,97 @@ impl App {
                 }
             }
             Tab::Tasks => {
-                ui.label(zenvi_core::strings::Key::TasksNotBuilt.text(self.language()));
+                let lang = self.language().to_string();
+                let lang = lang.as_str();
+                match &self.tasks {
+                    None => {
+                        ui.label(zenvi_core::strings::Key::TasksNotBuilt.text(lang));
+                        if let Some(e) = &self.tasks_error {
+                            ui.colored_label(egui::Color32::from_rgb(220, 120, 120), e);
+                        }
+                    }
+                    Some(list) => {
+                        if list.items().is_empty() {
+                            ui.label(
+                                egui::RichText::new(zenvi_core::strings::Key::TasksEmpty.text(lang))
+                                    .color(MUTED)
+                                    .size(13.0),
+                            );
+                        }
+                        let mut toggle: Option<(i64, bool)> = None;
+                        let mut delete: Option<i64> = None;
+                        for task in list.items() {
+                            let done = task.state == zenvi_core::items::TaskState::Done;
+                            ui.horizontal_top(|ui| {
+                                let width = (ui.available_width() - 170.0).max(120.0);
+                                ui.allocate_ui_with_layout(
+                                    egui::vec2(width, 0.0),
+                                    egui::Layout::top_down(egui::Align::LEFT),
+                                    |ui| {
+                                        // A finished task stays on the list and
+                                        // is drawn quiet, so putting it back is
+                                        // one tap rather than a search.
+                                        let text = egui::RichText::new(&task.title);
+                                        let text = if done { text.color(MUTED).strikethrough() } else { text };
+                                        ui.add(egui::Label::new(text).wrap());
+                                    },
+                                );
+                                let flip = if done {
+                                    zenvi_core::strings::Key::TasksReopen.text(lang)
+                                } else {
+                                    zenvi_core::strings::Key::TasksDone.text(lang)
+                                };
+                                if ui.button(flip).clicked() {
+                                    toggle = Some((task.id, !done));
+                                }
+                                if ui.button(zenvi_core::strings::Key::TasksDelete.text(lang)).clicked() {
+                                    delete = Some(task.id);
+                                }
+                            });
+                            ui.separator();
+                        }
+                        if let (Some((id, done)), Some(list)) = (toggle, self.tasks.as_mut()) {
+                            if let Err(e) = list.set_done(id, done) {
+                                self.error = Some(e);
+                            }
+                        }
+                        if let (Some(id), Some(list)) = (delete, self.tasks.as_mut()) {
+                            if let Err(e) = list.delete(id) {
+                                self.error = Some(e);
+                            }
+                        }
+                        ui.add_space(8.0);
+                        ui.add(
+                            egui::TextEdit::singleline(&mut self.tasks_input)
+                                .hint_text(zenvi_core::strings::Key::TasksHint.text(lang))
+                                .desired_width(f32::INFINITY),
+                        );
+                        ui.add_space(6.0);
+                        let typed = !self.tasks_input.trim().is_empty();
+                        if ui
+                            .add_enabled(
+                                typed,
+                                egui::Button::new(zenvi_core::strings::Key::TasksAdd.text(lang)),
+                            )
+                            .clicked()
+                        {
+                            let text = self.tasks_input.clone();
+                            match self.tasks.as_mut() {
+                                Some(list) => match list.add(&text) {
+                                    Ok(()) => {
+                                        self.tasks_input.clear();
+                                        self.error = None;
+                                    }
+                                    Err(e) => self.error = Some(e),
+                                },
+                                None => self.error = Some("There is nowhere to save that.".to_string()),
+                            }
+                        }
+                    }
+                }
+                if let Some(err) = &self.error {
+                    ui.colored_label(egui::Color32::from_rgb(220, 120, 120), err);
+                }
             }
             Tab::Ledger => {
                 ui.label(zenvi_core::strings::Key::LedgerNotBuilt.text(self.language()));
