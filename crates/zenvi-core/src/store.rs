@@ -13,6 +13,15 @@ use aes_gcm::{AeadCore, Aes256Gcm, Key, Nonce};
 
 pub const NONCE_LEN: usize = 12;
 
+/// Thirty-two random bytes from the operating system, for a key that has to be
+/// created rather than supplied by the platform.
+pub fn random_key() -> [u8; 32] {
+    use aes_gcm::aead::rand_core::RngCore;
+    let mut out = [0u8; 32];
+    OsRng.fill_bytes(&mut out);
+    out
+}
+
 /// Seals plaintext as `nonce || ciphertext`. A fresh nonce is generated for
 /// every call, so sealing the same bytes twice gives different output.
 pub fn seal(key: &[u8; 32], plaintext: &[u8]) -> Result<Vec<u8>, String> {

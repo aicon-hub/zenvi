@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.34 - memory you can read, add and delete
+- The Memory screen is real. It lists what has been saved, with a Delete beside each line, a field to add one, and an Add button that stays off until something is typed. The empty state says what memory is for: what you add here is what the assistant is allowed to recall.
+- `apps/zenvi-app/src/memory.rs` keeps it in one file sealed with AES-256-GCM. Each record is one line with its text escaped, so a memory with a line break in it stays one record, and the file is written through a temporary file and a rename so a crash leaves the old file or the new one.
+- The key is 32 random bytes in `memory.key` beside the data, created on first use with owner-only permissions. The decision and its limit are in PLAN.md §14: on Android the private directory is sandboxed and `allowBackup` is false, so another app cannot read the key and a backup does not carry it, but a rooted device or an extracted app folder can. The Android Keystore is the upgrade and is not wired yet.
+- Six tests use real files and no network: a memory survives a reopen, a delete persists, an empty line is refused and writes nothing, a line break stays one record, the file on disk does not contain the words, and a different key cannot open it.
+- `renders/memory.png` is the screen with two memories saved.
+- Not built: notes, tasks and the Green Ledger screen. Their placeholders still say so.
+
 ## 0.9.33 - the placeholder screens speak the language too
 - Three lines that were English literals now come from the catalogue: the Memory, Tasks and Green Ledger placeholders. A Malayalam reader tapping Memory gets Malayalam, even though the screen has nothing on it yet.
 - The diagnostics screen's four labels followed: its title, Copy, Probe the engine, and the request count.

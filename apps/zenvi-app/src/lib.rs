@@ -20,6 +20,8 @@ mod settings;
 mod downloads;
 /// The engine's life, also outside the interface.
 mod engine;
+/// What the assistant is allowed to recall, in one encrypted file.
+mod memory;
 use settings::{
     read_engine_setting, read_setting, read_theme_setting, update_setting, write_engine_setting,
     write_theme_setting,
@@ -358,6 +360,14 @@ fn apply_contrast(ctx: &egui::Context, on: bool) {
 /// guessed. On Android this is the phone's real figure; on a desktop it is the
 /// machine's. None means the file could not be read, and then nothing claims a
 /// model fits or does not.
+/// Milliseconds since the epoch, for the one field a memory needs.
+fn now_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0)
+}
+
 fn spare_memory_mb() -> Option<u32> {
     // An explicit figure wins, which is how the offscreen renders show what a
     // 6 GB phone would show instead of what the machine drawing them has.
@@ -497,6 +507,9 @@ struct App {
     /// Test hook: renders sample text in the scripts the interface must support.
     script_test: bool,
     diag: Option<Diagnostics>,
+    memory: Option<memory::Memory>,
+    memory_error: Option<String>,
+    memory_input: String,
     platform_note: String,
     /// What the last engine probe said, if one was run this session.
     engine_probe: Option<String>,
@@ -531,6 +544,13 @@ impl App {
         if let Some(d) = &models_dir {
             record(&format!("models folder: {}", d.display()));
         }
+        // Memory lives beside the rest of the app's own files. A file that
+        // cannot be opened is reported on the screen rather than replaced.
+        let (memory, memory_error) = match log_dir.as_deref().map(memory::Memory::open) {
+            None => (None, None),
+            Some(Ok(m)) => (Some(m), None),
+            Some(Err(e)) => (None, Some(e)),
+        };
         let diag = log_dir.as_ref().and_then(|d| Diagnostics::new(d).ok());
         if let Some(d) = &diag {
             d.log("app starting");
@@ -612,6 +632,9 @@ impl App {
             demo_ask: std::env::var("ZENVI_DEMO_ASK").ok(),
             script_test: std::env::var("ZENVI_SCRIPT_TEST").is_ok(),
             diag,
+            memory,
+            memory_error,
+            memory_input: String::new(),
             platform_note: format!("{} {}", std::env::consts::OS, std::env::consts::ARCH),
         }
     }
@@ -1356,7 +1379,86 @@ impl App {
                 });
             }
             Tab::Memory => {
-                ui.label(zenvi_core::strings::Key::MemoryNotBuilt.text(self.language()));
+                let lang = self.language().to_string();
+                let lang = lang.as_str();
+                match &self.memory {
+                    None => {
+                        ui.label(zenvi_core::strings::Key::MemoryNotBuilt.text(lang));
+                        if let Some(e) = &self.memory_error {
+                            ui.colored_label(egui::Color32::from_rgb(220, 120, 120), e);
+                        }
+                    }
+                    Some(memory) => {
+                        if memory.items().is_empty() {
+                            ui.label(
+                                egui::RichText::new(zenvi_core::strings::Key::MemoryEmpty.text(lang))
+                                    .color(MUTED)
+                                    .size(13.0),
+                            );
+                        }
+                        let mut delete: Option<i64> = None;
+                        for item in memory.items() {
+                            ui.horizontal_top(|ui| {
+                                let width = (ui.available_width() - 90.0).max(120.0);
+                                ui.allocate_ui_with_layout(
+                                    egui::vec2(width, 0.0),
+                                    egui::Layout::top_down(egui::Align::LEFT),
+                                    |ui| {
+                                        ui.add(egui::Label::new(&item.text).wrap());
+                                    },
+                                );
+                                if ui
+                                    .button(zenvi_core::strings::Key::MemoryDelete.text(lang))
+                                    .clicked()
+                                {
+                                    delete = Some(item.id);
+                                }
+                            });
+                            ui.separator();
+                        }
+                        if let Some(id) = delete {
+                            if let Some(Ok(memory)) = self.memory.as_mut().map(|m| m.delete(id)) {
+                                memory
+                            } else {
+                                self.error = Some("That memory could not be removed.".to_string());
+                            }
+                        }
+                        ui.add_space(8.0);
+                        ui.add(
+                            egui::TextEdit::singleline(&mut self.memory_input)
+                                .hint_text(zenvi_core::strings::Key::MemoryHint.text(lang))
+                                .desired_width(f32::INFINITY),
+                        );
+                        ui.add_space(6.0);
+                        let typed = !self.memory_input.trim().is_empty();
+                        if ui
+                            .add_enabled(
+                                typed,
+                                egui::Button::new(zenvi_core::strings::Key::MemoryAdd.text(lang)),
+                            )
+                            .clicked()
+                        {
+                            let now = now_ms();
+                            let text = self.memory_input.clone();
+                            match self.memory.as_mut() {
+                                Some(m) => match m.add(&text, now) {
+                                    Ok(()) => {
+                                        self.memory_input.clear();
+                                        self.error = None;
+                                        if let Some(d) = &self.diag {
+                                            d.log("memory: one item added");
+                                        }
+                                    }
+                                    Err(e) => self.error = Some(e),
+                                },
+                                None => self.error = Some("There is nowhere to save that.".to_string()),
+                            }
+                        }
+                    }
+                }
+                if let Some(err) = &self.error {
+                    ui.colored_label(egui::Color32::from_rgb(220, 120, 120), err);
+                }
             }
             Tab::Tasks => {
                 ui.label(zenvi_core::strings::Key::TasksNotBuilt.text(self.language()));

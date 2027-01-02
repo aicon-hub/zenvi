@@ -65,6 +65,10 @@ pub enum Key {
     DiagCopy,
     DiagProbe,
     DiagRequests,
+    MemoryEmpty,
+    MemoryHint,
+    MemoryAdd,
+    MemoryDelete,
 }
 
 /// Every key, so a test can walk them all.
@@ -120,6 +124,10 @@ pub const ALL: &[Key] = &[
     Key::DiagCopy,
     Key::DiagProbe,
     Key::DiagRequests,
+    Key::MemoryEmpty,
+    Key::MemoryHint,
+    Key::MemoryAdd,
+    Key::MemoryDelete,
 ];
 
 impl Key {
@@ -177,6 +185,10 @@ impl Key {
             Key::DiagCopy => "diagnostics.copy",
             Key::DiagProbe => "diagnostics.probe",
             Key::DiagRequests => "diagnostics.requests",
+            Key::MemoryEmpty => "memory.empty",
+            Key::MemoryHint => "memory.hint",
+            Key::MemoryAdd => "memory.add",
+            Key::MemoryDelete => "memory.delete",
         }
     }
 
@@ -233,6 +245,10 @@ impl Key {
             Key::DiagCopy => "Copy",
             Key::DiagProbe => "Probe the engine",
             Key::DiagRequests => "Requests:",
+            Key::MemoryEmpty => "Nothing is saved yet. What you add here is what the assistant is allowed to recall.",
+            Key::MemoryHint => "Something to remember",
+            Key::MemoryAdd => "Add",
+            Key::MemoryDelete => "Delete",
         }
     }
 
@@ -290,6 +306,10 @@ impl Key {
             Key::DiagCopy => "പകർത്തുക",
             Key::DiagProbe => "എൻജിൻ പരിശോധിക്കുക",
             Key::DiagRequests => "അഭ്യർത്ഥനകൾ:",
+            Key::MemoryEmpty => "ഇനിയും ഒന്നും സൂക്ഷിച്ചിട്ടില്ല. ഇവിടെ ചേർക്കുന്നതാണ് അസിസ്റ്റന്റിന് ഓർമ്മിക്കാനാകുന്നത്.",
+            Key::MemoryHint => "ഓർമ്മിക്കാനുള്ള ഒരു കാര്യം",
+            Key::MemoryAdd => "ചേർക്കുക",
+            Key::MemoryDelete => "നീക്കുക",
         })
     }
 

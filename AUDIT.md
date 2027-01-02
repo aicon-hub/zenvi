@@ -1,5 +1,11 @@
 # Audit log
 
+## 2027-01-02 - memory, sealed with a key file
+- Memory is stored in one file sealed with AES-256-GCM from `zenvi-core/src/store.rs`, written through a temporary file and a rename. Six tests cover the round trip, a delete that persists, an empty line refused with nothing written, a line break staying one record, the file on disk not containing the words, and a different key failing to open it.
+- The key is 32 bytes from the operating system in `memory.key`, created with mode 0600 and refused rather than padded if it is the wrong length. The limit is stated in PLAN.md §14 and here: a rooted device or an extracted app folder can read the key, and therefore the file. The Android Keystore is where the key belongs and is not wired yet.
+- `renders/memory.png` was inspected as pixels: two items, a Delete beside each, the field with its hint, and a disabled Add.
+- Limits: notes, tasks and the Green Ledger have no screen. Nothing here has run on a phone.
+
 ## 2027-01-02 - the placeholders and the diagnostics labels
 - Seven more strings are keys: the Memory, Tasks and Green Ledger placeholders, and the diagnostics title, Copy, Probe the engine and the request count. English and Malayalam, English as the fallback.
 - `renders/memory-malayalam.png` was inspected as pixels: the placeholder line and the navigation are Malayalam.
