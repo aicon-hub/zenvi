@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.43 - the two speed lines speak Malayalam too
+- After an answer the chat shows how long the first words took and how fast the rest came. Both were written in the interface as English format strings, so they stayed English on a Malayalam screen while everything around them changed language. They now come from the catalogue with the number filled in: "First words after 240 ms." and "12.3 pieces a second, on this device." in English, and the same two lines in Malayalam.
+- A test asserts the Malayalam text has no Latin letters in it and keeps the place for the number, so a line that quietly stays English fails rather than shipping.
+- `renders/chat-speed.png` and `renders/chat-speed-malayalam.png` are the chat after an answer in both languages. Both were cropped to the bottom of the screen and doubled to read the lines at the size they are drawn, and both fit one line each beside the navigation row.
+- With this, the chat screen has no English left in it in Malayalam. What remains English anywhere is the Green Ledger's eight field labels, which name figures in the formula above them, and the engine's own failure messages when they are not one of the three the app can name.
+
 ## 0.9.42 - a load that runs out of memory says what to do
 - The third failure the app can name, after no model and a model too big to fit: the load starts, passes the size check, and runs out of memory anyway. The engine's own words for that ("llama_model_load: error loading model: failed to allocate buffer", `std::bad_alloc`, and the like) name no next step, so the chat now shows "The device ran out of memory while loading this model. Choose a smaller model and try again." in the language the interface is speaking. The original message stays in the diagnostics log, which is where it is evidence.
 - Only messages that are about memory are replaced. A failure this app cannot name is shown in the engine's words rather than in a guess, and a test asserts that: "model file not found" and "unsupported model architecture" pass through untouched.

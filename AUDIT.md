@@ -1,5 +1,11 @@
 # Audit log
 
+## 2027-01-02 - the speed lines come from the catalogue
+- The two lines under the chat that carry numbers were English format strings built in the interface. They are now `chat.first_words` and `chat.speed_local` in the catalogue, with the number substituted, so they follow the chosen language like every other label.
+- `the_chat_speed_lines_are_written_in_malayalam_not_english` asserts both keep the `{}` place and that the Malayalam text contains no Latin letters. `every_key_has_malayalam` covers the new keys like the rest.
+- `renders/chat-speed.png` and `renders/chat-speed-malayalam.png` were inspected as pixels, cropped to the bottom 110 rows and doubled: both lines are one line each, legible, above the navigation row, with no overlap and nothing cut.
+- Limits: the numbers are still Latin digits, which is how the rest of the interface writes them. Nothing has run on a phone.
+
 ## 2027-01-02 - a load that runs out of memory names a next step
 - `fit::plain_failure` maps the engine's allocation failures to a sentence from the catalogue in both languages; everything else is shown unchanged, so the app never invents a cause. The library's message is logged before the mapping, so the evidence survives the rewording.
 - Tests: four real allocation messages each come back as a sentence containing the next step, the Malayalam line differs from the English one, and three non-memory failures come back unchanged.

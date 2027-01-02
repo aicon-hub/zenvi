@@ -89,6 +89,8 @@ pub enum Key {
     StageAsking,
     ModelTooBig,
     ModelOutOfMemory,
+    FirstWords,
+    SpeedLocal,
 }
 
 /// Every key, so a test can walk them all.
@@ -168,6 +170,8 @@ pub const ALL: &[Key] = &[
     Key::StageAsking,
     Key::ModelTooBig,
     Key::ModelOutOfMemory,
+    Key::FirstWords,
+    Key::SpeedLocal,
 ];
 
 impl Key {
@@ -249,6 +253,8 @@ impl Key {
             Key::StageAsking => "engine.stage.asking",
             Key::ModelTooBig => "model.too_big",
             Key::ModelOutOfMemory => "model.out_of_memory",
+            Key::FirstWords => "chat.first_words",
+            Key::SpeedLocal => "chat.speed_local",
         }
     }
 
@@ -329,6 +335,8 @@ impl Key {
             Key::StageAsking => "Asking the model.",
             Key::ModelTooBig => "This model is {} and it does not fit in the memory this device has free. Choose a smaller model.",
             Key::ModelOutOfMemory => "The device ran out of memory while loading this model. Choose a smaller model and try again.",
+            Key::FirstWords => "First words after {} ms.",
+            Key::SpeedLocal => "{} pieces a second, on this device.",
         }
     }
 
@@ -410,6 +418,8 @@ impl Key {
             Key::StageAsking => "മോഡലിനോട് ചോദിക്കുന്നു.",
             Key::ModelTooBig => "ഈ മോഡലിന് {} വലിപ്പമുണ്ട്, ഫോണിൽ ഒഴിവുള്ള മെമ്മറിയിൽ അത് ഒതുങ്ങുന്നില്ല. ചെറിയൊരു മോഡൽ തിരഞ്ഞെടുക്കുക.",
             Key::ModelOutOfMemory => "ഈ മോഡൽ തുറക്കുമ്പോൾ ഫോണിന്റെ മെമ്മറി തികഞ്ഞില്ല. ചെറിയൊരു മോഡൽ തിരഞ്ഞെടുത്ത് വീണ്ടും ശ്രമിക്കുക.",
+            Key::FirstWords => "ആദ്യ വാക്കുകൾ {} മില്ലിസെക്കൻഡിൽ.",
+            Key::SpeedLocal => "സെക്കൻഡിൽ {} കഷണങ്ങൾ, ഈ ഉപകരണത്തിൽ.",
         })
     }
 
@@ -510,6 +520,19 @@ mod tests {
         for key in ALL {
             assert!(key.malayalam().is_some(), "{} has no Malayalam", key.code());
             assert!(!key.malayalam().unwrap().trim().is_empty(), "{} has empty Malayalam", key.code());
+        }
+    }
+
+    #[test]
+    fn the_chat_speed_lines_are_written_in_malayalam_not_english() {
+        // These two lines are built from a number and a pattern. They were
+        // format strings written in the interface, which is why they stayed
+        // English on a Malayalam screen.
+        for key in [Key::FirstWords, Key::SpeedLocal] {
+            let malayalam = key.malayalam().expect("Malayalam text");
+            assert!(malayalam.contains("{}"), "{} has no place for the number", key.code());
+            let latin: String = malayalam.chars().filter(|c| c.is_ascii_alphabetic()).collect();
+            assert!(latin.is_empty(), "{} still has English in Malayalam: {latin}", key.code());
         }
     }
 

@@ -83,7 +83,19 @@ pub fn render_all(out_dir: &Path, width: usize, height: usize) -> std::io::Resul
     shots.push(Shot { name: "chat-loading".to_string(), width, height, colours });
     // The chat after a load that ran out of memory: the engine's own message
     // turned into a sentence with a next step, in both languages.
-    for (name, language) in [("chat-out-of-memory", "en"), ("chat-out-of-memory-malayalam", "ml")] {
+    for (name, language) in [
+        ("chat-out-of-memory", "en"),
+        ("chat-out-of-memory-malayalam", "ml"),
+        ("chat-speed", "en"),
+        ("chat-speed-malayalam", "ml"),
+    ] {
+        if name.starts_with("chat-speed") {
+            let image = render_chat_with_speed(width, height, language);
+            let colours = distinct_colours(&image, width, height);
+            std::fs::write(out_dir.join(format!("{name}.png")), encode_png(&image, width, height))?;
+            shots.push(Shot { name: name.to_string(), width, height, colours });
+            continue;
+        }
         let image = render_chat_out_of_memory(width, height, language);
         let colours = distinct_colours(&image, width, height);
         std::fs::write(out_dir.join(format!("{name}.png")), encode_png(&image, width, height))?;
@@ -358,7 +370,26 @@ fn render_with(
     answers: &[&str],
     answered: bool,
 ) -> Vec<u8> {
-    render_with_stage(tab, width, height, accessible, language, hide_startup, answers, answered, None, None)
+    render_with_stage(tab, width, height, accessible, language, hide_startup, answers, answered, None, None, None)
+}
+
+/// The chat after an answer, with the two lines built from numbers: how long the
+/// first words took and how fast the answer came. Both come from the catalogue,
+/// so a screen in Malayalam has no English left in them.
+pub fn render_chat_with_speed(width: usize, height: usize, language: &str) -> Vec<u8> {
+    render_with_stage(
+        crate::Tab::Chat,
+        width,
+        height,
+        false,
+        language,
+        true,
+        &[],
+        true,
+        None,
+        None,
+        Some((12.3, 240)),
+    )
 }
 
 /// The chat after a load ran out of memory, drawn from the engine's own message
@@ -377,6 +408,7 @@ pub fn render_chat_out_of_memory(width: usize, height: usize, language: &str) ->
         true,
         None,
         crate::fit::plain_failure(engine_message, language),
+        None,
     )
 }
 
@@ -394,6 +426,7 @@ pub fn render_chat_loading(width: usize, height: usize, language: &str) -> Vec<u
         true,
         Some(crate::engine::Stage::Loading),
         None,
+        None,
     )
 }
 
@@ -409,6 +442,7 @@ fn render_with_stage(
     answered: bool,
     stage: Option<crate::engine::Stage>,
     error: Option<String>,
+    speed: Option<(f64, u128)>,
 ) -> Vec<u8> {
     let ctx = egui::Context::default();
     // A real folder, so the screens that show files (Diagnostics) show the
@@ -448,6 +482,10 @@ fn render_with_stage(
         app.high_contrast = true;
     }
     app.engine_stage = stage;
+    if let Some((per_second, first_ms)) = speed {
+        app.last_speed = Some(per_second);
+        app.last_first_ms = Some(first_ms);
+    }
     let has_error = error.is_some();
     app.error = error;
     if stage.is_some() || has_error {
@@ -728,7 +766,7 @@ mod tests {
         // and that is exactly the failure a renderer can hide.
         let dir = out("all");
         let shots = render_all(&dir, 420, 780).unwrap();
-        assert_eq!(shots.len(), 25);
+        assert_eq!(shots.len(), 27);
         for shot in &shots {
             let bytes = std::fs::read(dir.join(format!("{}.png", shot.name))).unwrap();
             assert!(bytes.starts_with(&[0x89, b'P', b'N', b'G']), "{} is not a png", shot.name);

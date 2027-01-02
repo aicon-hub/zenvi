@@ -1319,15 +1319,20 @@ impl App {
                     ui.add_space(6.0);
                     ui.label(egui::RichText::new(key.text(self.language())).color(MUTED).size(13.0));
                 }
+                // Both lines are built from a number and a catalogue pattern, so
+                // a screen in Malayalam has no English left in it. They used to be
+                // format strings written here, which is why they stayed English.
                 if let Some(first) = self.last_first_ms {
-                    ui.label(
-                        egui::RichText::new(format!("first words in {first} ms"))
-                            .color(MUTED)
-                            .size(12.0),
-                    );
+                    let line = zenvi_core::strings::Key::FirstWords
+                        .text(self.language())
+                        .replace("{}", &first.to_string());
+                    ui.label(egui::RichText::new(line).color(MUTED).size(12.0));
                 }
                 if let Some(speed) = self.last_speed {
-                    ui.small(format!("{speed:.1} tokens/s, local"));
+                    let line = zenvi_core::strings::Key::SpeedLocal
+                        .text(self.language())
+                        .replace("{}", &format!("{speed:.1}"));
+                    ui.label(egui::RichText::new(line).color(MUTED).size(12.0));
                 }
             });
         }
