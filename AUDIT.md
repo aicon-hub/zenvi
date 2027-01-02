@@ -1,5 +1,11 @@
 # Audit log
 
+## 2027-01-02 - the country question
+- The third first-run question has a screen: two letters, a hint with an example, and Continue disabled until the answer is two letters. The answer is uppercased before it is saved.
+- `a_country_answer_must_be_two_letters` checks the same predicate the button uses for empty, one letter, two letters, three letters and digits.
+- `renders/setup-country.png` was inspected as pixels: the title, the field and the disabled button.
+- Limits: a country name in words is not accepted, because that needs a list of every country in every language. Currency, mode and model have no screen. Nothing has run on a phone.
+
 ## 2027-01-02 - the name question
 - The second of the five first-run questions has a screen: a field, a Continue button that is disabled until something is typed, and Enter as an alternative.
 - Answers are saved through one method that reports a failed write on the screen and in the log, rather than losing the answer. The language question uses the same path.

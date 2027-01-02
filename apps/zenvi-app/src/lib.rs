@@ -712,6 +712,32 @@ impl App {
                     self.save_answers();
                 }
             }
+            zenvi_core::onboarding::Step::Country => {
+                // Two letters, and the button stays off until it is two
+                // letters. A free-text country name would need a list of every
+                // country in every language, which is a screen of its own.
+                let response = ui.add(
+                    egui::TextEdit::singleline(&mut self.onboarding.country)
+                        .hint_text(Key::CountryHint.text(lang))
+                        .desired_width(200.0)
+                        .char_limit(2),
+                );
+                let entered =
+                    response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                ui.add_space(10.0);
+                let typed = self.is_country_answer();
+                if ui
+                    .add_enabled(
+                        typed,
+                        egui::Button::new(egui::RichText::new(Key::SetupContinue.text(lang)).size(15.0)),
+                    )
+                    .clicked()
+                    || (entered && typed)
+                {
+                    self.onboarding.country = self.onboarding.country.trim().to_uppercase();
+                    self.save_answers();
+                }
+            }
             _ => {
                 ui.label(
                     egui::RichText::new(Key::SetupNotBuilt.text(lang))
@@ -720,6 +746,13 @@ impl App {
                 );
             }
         }
+    }
+
+    /// Whether the typed country can be used, asked the same way the core asks
+    /// it, so the button and the answer cannot disagree.
+    fn is_country_answer(&self) -> bool {
+        let c = self.onboarding.country.trim();
+        c.len() == 2 && c.chars().all(|ch| ch.is_ascii_alphabetic())
     }
 
     /// Saves the answer as it is given, so a first run survives the app closing.
@@ -1645,6 +1678,20 @@ mod settings_tests {
         let small = "MemTotal:         900000 kB\n";
         assert!(memory_budget_mb(small).unwrap() >= 300);
         assert_eq!(memory_budget_mb("nothing here"), None);
+    }
+
+    #[test]
+    fn a_country_answer_must_be_two_letters() {
+        // The button and the saved answer ask the same question, so a value the
+        // button accepts is a value the core accepts.
+        let dir = std::env::temp_dir().join("zenvi-country-answer");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut app = App::with_paths(Some(dir), None);
+        for (typed, accepted) in [("", false), ("i", false), ("in", true), ("IND", false), ("12", false)] {
+            app.onboarding.country = typed.to_string();
+            assert_eq!(app.is_country_answer(), accepted, "country {typed:?}");
+        }
     }
 
     #[test]

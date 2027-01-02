@@ -56,6 +56,7 @@ pub enum Key {
     SetupNotBuilt,
     SetupOtherLanguages,
     SetupContinue,
+    CountryHint,
 }
 
 /// Every key, so a test can walk them all.
@@ -102,6 +103,7 @@ pub const ALL: &[Key] = &[
     Key::SetupNotBuilt,
     Key::SetupOtherLanguages,
     Key::SetupContinue,
+    Key::CountryHint,
 ];
 
 impl Key {
@@ -150,6 +152,7 @@ impl Key {
             Key::SetupNotBuilt => "first_run.not_built",
             Key::SetupOtherLanguages => "first_run.other_languages",
             Key::SetupContinue => "first_run.continue",
+            Key::CountryHint => "first_run.country.hint",
         }
     }
 
@@ -197,6 +200,7 @@ impl Key {
             Key::SetupNotBuilt => "This question's screen is not built yet. The answer is saved as you give it.",
             Key::SetupOtherLanguages => "Other languages are not offered yet: this interface cannot draw their scripts correctly.",
             Key::SetupContinue => "Continue",
+            Key::CountryHint => "Two letters, like IN for India",
         }
     }
 
@@ -245,6 +249,7 @@ impl Key {
             Key::SetupNotBuilt => "ഈ ചോദ്യത്തിന്റെ സ്ക്രീൻ ഇനിയും ഉണ്ടാക്കിയിട്ടില്ല. നിങ്ങൾ നൽകുന്ന ഉത്തരം സൂക്ഷിച്ചുവയ്ക്കുന്നു.",
             Key::SetupOtherLanguages => "മറ്റ് ഭാഷകൾ ഇനിയും നൽകിയിട്ടില്ല: ഈ ഇന്റർഫേസിന് അവയുടെ ലിപി ശരിയായി വരയ്ക്കാനാകില്ല.",
             Key::SetupContinue => "തുടരുക",
+            Key::CountryHint => "രണ്ട് അക്ഷരം, ഉദാ: ഇന്ത്യയ്ക്ക് IN",
         })
     }
 

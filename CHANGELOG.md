@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.28 - the third question: which country
+- The country question has a screen: a field that takes two letters, a hint saying so with India as the example, and Continue, which stays greyed out until the answer is two letters. A country name typed in words would need a list of every country in every language, which is a screen of its own, so this asks for the code the core already checks.
+- The answer is uppercased before it is saved, so "in" and "IN" are one answer rather than two.
+- A test walks the accepted and refused answers through the same check the button uses: empty, one letter and three letters are refused, two letters are accepted, digits are refused.
+- `renders/setup-country.png` is the screen after a name is given. Not built: currency, mode and model.
+
 ## 0.9.27 - the second question: your name
 - The name question has a screen. A field with "Your name" in it, and Continue, which stays greyed out until something is typed, so an empty answer cannot advance the run. Enter works as well as the button.
 - Every question now saves through one method, so a failed write says so on the screen and in the log instead of losing the answer quietly. The language question uses the same path.
