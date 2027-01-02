@@ -102,6 +102,32 @@ pub fn render_all(out_dir: &Path, width: usize, height: usize) -> std::io::Resul
     Ok(shots)
 }
 
+/// Fills in the first run, so a render of a real screen draws that screen and
+/// not the question a fresh install is on. This was wrong for five cycles: the
+/// gate landed in 0.9.26 and every screen render after it drew the name
+/// question, including the two files named after the chat screen.
+fn complete_first_run(app: &mut crate::App) {
+    use zenvi_core::onboarding::Mode;
+    if app.onboarding.language.is_empty() {
+        app.onboarding.language = "en".to_string();
+    }
+    if app.onboarding.name.is_empty() {
+        app.onboarding.name = "Salman".to_string();
+    }
+    if app.onboarding.country.is_empty() {
+        app.onboarding.country = "IN".to_string();
+    }
+    if app.onboarding.currency.is_empty() {
+        app.onboarding.currency = "INR".to_string();
+    }
+    if app.onboarding.mode.is_none() {
+        app.onboarding.mode = Some(Mode::Local);
+    }
+    if app.onboarding.model.is_none() {
+        app.onboarding.model = Some("qwen2.5-1.5b-instruct-q4_k_m".to_string());
+    }
+}
+
 /// Builds the app exactly as a first run does, points it at a screen, and
 /// draws it once into a buffer.
 pub fn render_screen(
@@ -111,26 +137,27 @@ pub fn render_screen(
     accessible: bool,
     language: &str,
 ) -> Vec<u8> {
-    render_with(tab, width, height, accessible, language, false, &[])
+    render_with(tab, width, height, accessible, language, false, &[], true)
 }
+
 
 /// The first-run screen as a fresh install shows it: no language chosen, so the
 /// language question is the one on screen.
 pub fn render_first_run(width: usize, height: usize) -> Vec<u8> {
-    render_with(crate::Tab::Home, width, height, false, "", false, &[])
+    render_with(crate::Tab::Home, width, height, false, "", false, &[], false)
 }
 
 /// The first-run screen with the answers so far, so the picture shows the next
 /// question rather than the first one.
 pub fn render_setup_step(width: usize, height: usize, language: &str, answers: &[&str]) -> Vec<u8> {
-    render_with(crate::Tab::Home, width, height, false, language, false, answers)
+    render_with(crate::Tab::Home, width, height, false, language, false, answers, false)
 }
 
 /// The same, with the chat screen's startup box left out. The box draws a live
 /// log line with a timestamp, so a picture with it in changes on every run and
 /// cannot be compared with another one.
 pub fn render_chat_without_startup(width: usize, height: usize, language: &str) -> Vec<u8> {
-    render_with(crate::Tab::Chat, width, height, false, language, true, &[])
+    render_with(crate::Tab::Chat, width, height, false, language, true, &[], true)
 }
 
 fn render_with(
@@ -141,6 +168,7 @@ fn render_with(
     language: &str,
     hide_startup: bool,
     answers: &[&str],
+    answered: bool,
 ) -> Vec<u8> {
     let ctx = egui::Context::default();
     // A real folder, so the screens that show files (Diagnostics) show the
@@ -171,6 +199,9 @@ fn render_with(
     }
     if answers.get(3) == Some(&"local") {
         app.onboarding.mode = Some(zenvi_core::onboarding::Mode::Local);
+    }
+    if answered {
+        complete_first_run(&mut app);
     }
     if accessible {
         app.text_size = crate::TextSize::Extra;
@@ -415,6 +446,23 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("zenvi-renders-{name}"));
         let _ = std::fs::remove_dir_all(&dir);
         dir
+    }
+
+    #[test]
+    fn the_harness_answers_the_first_run() {
+        // Every screen render but the setup ones goes through this. When the
+        // first-run gate landed in 0.9.26 and this was not here, all of them
+        // drew the name question instead of the screen their name says.
+        let dir = std::env::temp_dir().join("zenvi-harness-first-run");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut app = crate::App::with_paths(Some(dir), None);
+        assert!(app.first_run(), "a fresh app should be on its first run");
+        complete_first_run(&mut app);
+        assert!(
+            !app.first_run(),
+            "the harness has to answer the first run, or every screen render draws the question"
+        );
     }
 
     #[test]

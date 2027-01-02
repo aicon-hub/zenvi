@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.31 - two languages that work, and renders that show the screen they are named after
+- Hindi is no longer offered on the language question. Its script draws correctly, but there are no Hindi strings yet, so a Hindi speaker would tap their own language and get English with nothing saying why. The list is English and Malayalam until Hindi has words. The line under the list now gives both reasons a language can be missing: no words, or a script the interface cannot draw.
+- The render harness now answers the first run before drawing a real screen. It did not, so from the moment the first-run gate landed in 0.9.26 every screen render drew the name question: `renders/chat.png` and `renders/chat-malayalam.png` were pictures of a setup screen, and the two tests that compare an English render with a Malayalam one were comparing two setup screens rather than the screens they name.
+- A test now asserts the harness leaves the first run behind, so the same fault fails the gate instead of quietly changing what eight pictures show.
+- The renders were regenerated. `renders/chat.png` is the chat screen again, with its startup box, greeting and composer, and `renders/settings.png` shows the model list.
+- This is a fix rather than a step towards the installable build, so the cycle count in STATUS does not move.
+
 ## 0.9.30 - the fifth question: how it should answer
 - The mode question has a screen: local, which works, and cloud, which is greyed out with the reason beside it. There is nowhere to keep a service key yet, so cloud is a disabled row rather than a button that refuses after it is pressed.
 - Choosing local saves it and moves to the model question, which is the last one without a screen.

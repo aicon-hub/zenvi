@@ -1,5 +1,11 @@
 # Audit log
 
+## 2027-01-02 - Hindi withdrawn, and the harness answers the first run
+- The language question offered Hindi, whose script draws correctly but which has no strings in this build. A Hindi speaker would have tapped their own language and been given English. It is withdrawn from `i18n::DRAWABLE` until it has words; the line under the list now names both reasons a language can be missing.
+- The render harness built the app in first-run state and then drew whichever tab it was asked for. Since the gate landed in 0.9.26 the gate won, so every screen render drew the name question: `chat.png`, `chat-malayalam.png`, `settings.png` and the rest were pictures of a setup screen. The harness now answers the first run first, and `the_harness_answers_the_first_run` fails if it stops.
+- Consequence for earlier claims: the two tests that compare an English and a Malayalam render were, for those five cycles, comparing two setup screens. They passed, and they were checking the wrong thing. Both now compare the screens they name and still pass.
+- Every render was inspected again after the fix: chat, settings and the setup screens show what their names say.
+
 ## 2027-01-02 - the six-hourly review, run at 12:25
 - Checked STATUS, AUDIT, CHANGELOG and ORCHESTRATOR against the tree and the releases. Found six stale claims, all corrected in one commit:
   - The STATUS header pinned 0.9.23 as the current build. It now names no version and points at the section that owns it, because a version in the header goes stale every cycle.

@@ -34,13 +34,15 @@ pub const CATALOGUE: &[Language] = &[
     Language { code: "zh", english_name: "Chinese", native_name: "中文", rtl: false, status: Status::Beta },
 ];
 
-/// The languages the interface can draw today: the scripts the bundled fonts
-/// cover, without the right-to-left ones, because the text layout has no
-/// bidirectional ordering and no Arabic shaping. The others stay in the
-/// catalogue for the chat and for a later interface, but they are not offered
-/// as a choice yet: a list of names drawn as empty boxes is worse than a
-/// shorter list. The first-run render is what showed the boxes.
-pub const DRAWABLE: &[&str] = &["en", "ml", "hi"];
+/// The languages a person can actually use in this build: the script is drawn
+/// correctly and there are words to draw. Both halves matter. Hindi's script
+/// draws correctly but there are no Hindi strings yet, so offering it would
+/// hand a Hindi speaker an English interface with nothing saying why. The
+/// right-to-left languages fail the first half: the text layout has no
+/// bidirectional ordering and no Arabic shaping. The others are in the
+/// catalogue for later; a name in a list is a promise, and this list only
+/// offers promises the build keeps.
+pub const DRAWABLE: &[&str] = &["en", "ml"];
 
 /// Whether the interface can draw this language's own name.
 pub fn is_drawable(code: &str) -> bool {
