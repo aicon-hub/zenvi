@@ -168,6 +168,7 @@ Everything else is decided here and recorded in PLAN.md. These five go through t
 - Defect the renders found, since fixed: model rows in Settings were clipped at the right edge. They wrap now, the images were regenerated after the fix, and the renderer draws at twice the size and averages down so thin strokes survive.
 
 ## The installable build
+- 0.9.25, version code 38, built from `ec853fd` on 2 January and published as `v0.9.25-test`: https://github.com/aicon-hub/zenvi/releases/tag/v0.9.25-test. The asset is `Zenvi-0.9.25.apk`, 24,667,825 bytes, sha256 `e2e566db9a47e2d54aea800efdaae6455c541cb2ca41f5774d995a3798e6859c`. Same package and pinned key, libraries uncompressed and 16 KB aligned, `apk-identity.sh` PASS. Read back from its public URL: http 200, same size, same sha256, same signer.
 - 0.9.24, version code 37, built from `529c218` on 2 January and published as `v0.9.24-test`: https://github.com/aicon-hub/zenvi/releases/tag/v0.9.24-test. The asset is `Zenvi-0.9.24.apk`, 24,659,633 bytes, sha256 `cfc763fdf4d30ac61b9213647ab82bea3698091e9bcad66759e565be79bbb582`. Same package and pinned key as 0.9.23, libraries uncompressed and 16 KB aligned, `apk-identity.sh` PASS. Read back from its public URL after the upload: http 200, the same size, the same sha256, the same signer.
 - 0.9.23, version code 36, built from `d4467f8` on 28 December and published as a test pre-release, `v0.9.23-test`: https://github.com/aicon-hub/zenvi/releases/tag/v0.9.23-test. The asset is `Zenvi-0.9.23.apk`, 24,659,633 bytes, sha256 `8ff5a4ade364191fc03f146711eb61f03bb175d63b9dd6c4a31add79964df1c8`.
 - 0.9.23 was version code 36, package `app.zenvi`, signed by the pinned key `da492cdd7bc3f360ebdf79f0e1838e7182dc6e31a6f7cf918deba66b8905d8b0`, native libraries stored uncompressed and 16 KB aligned, `libzenvi_app.so` stripped and needing only `liblog`, `libc++_shared` and `libandroid`. `scripts/apk-identity.sh` passes on it, which is what makes it install over 0.9.2 without uninstalling.
@@ -185,6 +186,7 @@ Everything else is decided here and recorded in PLAN.md. These five go through t
 - `.github/copilot-instructions.md` tells anyone picking the repository up cold what Zenvi is, how to build and test, the hard rules, the engine rule, where things live and the release gate. It is linted with the other documents, so it cannot drift into wording the rest of the tree forbids.
 
 ## Notes on the process
+- The workspace volume is slow for small files and gets slower under load: 400 small files take 0.011 seconds on local disk and 0.34 seconds on it, and a build that prints nothing for two minutes is cargo waiting on a file operation there. Builds on 2 January were run with `CARGO_TARGET_DIR` on local disk, which is why the 0.9.25 aarch64 build finished at all. Nothing in the repository depends on it.
 - The GitHub token available here can push branches but cannot open pull requests (`Resource not accessible by personal access token`). Merges to `main` are therefore done with git, and the change is described in the commit and in this file. A token with pull-request scope would restore the PR step.
 
 ## Needed from him
