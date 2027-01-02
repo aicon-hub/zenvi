@@ -67,6 +67,13 @@ pub fn render_all(out_dir: &Path, width: usize, height: usize) -> std::io::Resul
     let colours = distinct_colours(&image, width, height);
     std::fs::write(out_dir.join("settings-malayalam.png"), encode_png(&image, width, height))?;
     shots.push(Shot { name: "settings-malayalam".to_string(), width, height, colours });
+    // The chat screen in Malayalam, without the startup box, so the picture
+    // shows the conversation and the composer rather than a log line that
+    // changes every run.
+    let image = render_chat_without_startup(width, height, "ml");
+    let colours = distinct_colours(&image, width, height);
+    std::fs::write(out_dir.join("chat-malayalam.png"), encode_png(&image, width, height))?;
+    shots.push(Shot { name: "chat-malayalam".to_string(), width, height, colours });
     Ok(shots)
 }
 
@@ -79,6 +86,24 @@ pub fn render_screen(
     accessible: bool,
     language: &str,
 ) -> Vec<u8> {
+    render_with(tab, width, height, accessible, language, false)
+}
+
+/// The same, with the chat screen's startup box left out. The box draws a live
+/// log line with a timestamp, so a picture with it in changes on every run and
+/// cannot be compared with another one.
+pub fn render_chat_without_startup(width: usize, height: usize, language: &str) -> Vec<u8> {
+    render_with(crate::Tab::Chat, width, height, false, language, true)
+}
+
+fn render_with(
+    tab: crate::Tab,
+    width: usize,
+    height: usize,
+    accessible: bool,
+    language: &str,
+    hide_startup: bool,
+) -> Vec<u8> {
     let ctx = egui::Context::default();
     // A real folder, so the screens that show files (Diagnostics) show the
     // layout a phone shows rather than "no log file could be opened".
@@ -89,6 +114,9 @@ pub fn render_screen(
     let _ = std::fs::create_dir_all(&data);
     let mut app = crate::App::with_paths(Some(data), None);
     app.tab = tab;
+    if hide_startup {
+        app.show_startup = false;
+    }
     if !language.is_empty() {
         app.onboarding.language = language.to_string();
     }
@@ -343,7 +371,7 @@ mod tests {
         // and that is exactly the failure a renderer can hide.
         let dir = out("all");
         let shots = render_all(&dir, 420, 780).unwrap();
-        assert_eq!(shots.len(), 10);
+        assert_eq!(shots.len(), 11);
         for shot in &shots {
             let bytes = std::fs::read(dir.join(format!("{}.png", shot.name))).unwrap();
             assert!(bytes.starts_with(&[0x89, b'P', b'N', b'G']), "{} is not a png", shot.name);
@@ -374,6 +402,22 @@ mod tests {
         assert!(
             differing > english.len() / 200,
             "only {differing} of {} bytes differ, so the settings labels are still English",
+            english.len()
+        );
+    }
+
+    #[test]
+    fn the_chat_screen_follows_the_language() {
+        // The startup box is left out of both pictures: it draws a live log
+        // line with a timestamp, so it would differ between the two renders
+        // whether or not the labels followed the language.
+        let english = render_chat_without_startup(420, 780, "en");
+        let malayalam = render_chat_without_startup(420, 780, "ml");
+        assert_eq!(english.len(), malayalam.len());
+        let differing = english.iter().zip(&malayalam).filter(|(a, b)| a != b).count();
+        assert!(
+            differing > english.len() / 200,
+            "only {differing} of {} bytes differ, so the chat labels are still English",
             english.len()
         );
     }

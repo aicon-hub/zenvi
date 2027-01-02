@@ -6,6 +6,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.cargo/bin:$PATH"
+# Same reason as the test gate: incremental compilation is slower than a clean
+# build on the mounted folder, and the release build here is never incremental
+# in practice.
+export CARGO_INCREMENTAL=0
 
 SDK="${ANDROID_SDK:-/tmp/sdk}"
 BT="$SDK/build-tools/35.0.0"

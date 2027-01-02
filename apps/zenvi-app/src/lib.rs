@@ -556,7 +556,10 @@ impl App {
         let mut messages = Vec::new();
         messages.push(Msg {
             from_user: false,
-            text: "Zenvi. Everything here runs on this machine.".to_string(),
+            // Empty on purpose: the opening line is drawn from the catalogue at
+            // draw time, so it follows a language chosen after the app is built
+            // (the renderer does exactly that).
+            text: String::new(),
         });
         Self {
             tab: Tab::Home,
@@ -894,13 +897,37 @@ impl App {
         if self.tab == Tab::Chat {
             egui::TopBottomPanel::bottom("composer").show(ctx, |ui| {
                 ui.horizontal(|ui| {
+                    let lang = self.language().to_string();
+                    let lang = lang.as_str();
+                    // The field gets the row's width minus the button. A field
+                    // asking for all of it leaves the button no room and pushes
+                    // it off the screen, which the 420 point render showed: on a
+                    // phone there was no Send to press, only the keyboard's
+                    // Enter. The gap is the button's own padding plus the space
+                    // between the two.
+                    let send = zenvi_core::strings::Key::ChatSend.text(lang);
+                    // Measured, not guessed: Malayalam words are wider than the
+                    // English ones, and a fixed number that fits "Send" cuts the
+                    // Malayalam label. The padding is the button's own.
+                    let send_width = ui
+                        .fonts(|f| {
+                            f.layout_no_wrap(
+                                send.to_string(),
+                                egui::FontId::proportional(14.0),
+                                egui::Color32::WHITE,
+                            )
+                            .size()
+                            .x
+                        })
+                        + 26.0;
+                    let room = (ui.available_width() - send_width).max(80.0);
                     let response = ui.add(
                         egui::TextEdit::singleline(&mut self.input)
-                            .hint_text("Ask Zenvi")
-                            .desired_width(f32::INFINITY),
+                            .hint_text(zenvi_core::strings::Key::ChatAskHint.text(lang))
+                            .desired_width(room),
                     );
                     let entered = response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                    if ui.button("Send").clicked() || entered {
+                    if ui.button(send).clicked() || entered {
                         self.send(ctx);
                     }
                 });
@@ -992,15 +1019,19 @@ impl App {
                 });
             }
             Tab::Chat => {
+                let lang = self.language().to_string();
+                let lang = lang.as_str();
                 if self.show_startup {
+                    let lang = self.language().to_string();
+                    let lang = lang.as_str();
                     let lines = match &self.diag {
                         Some(d) => d.tail(14),
-                        None => "no log file could be opened".to_string(),
+                        None => zenvi_core::strings::Key::ChatNoLog.text(lang).to_string(),
                     };
                     egui::Frame::group(ui.style()).show(ui, |ui| {
                         ui.horizontal(|ui| {
-                            ui.label("Startup");
-                            if ui.button("Hide").clicked() {
+                            ui.label(zenvi_core::strings::Key::ChatStartup.text(lang));
+                            if ui.button(zenvi_core::strings::Key::ChatHide.text(lang)).clicked() {
                                 self.show_startup = false;
                             }
                         });
@@ -1023,7 +1054,12 @@ impl App {
                                 .rounding(10.0)
                                 .inner_margin(egui::Margin::same(10))
                                 .show(ui, |ui| {
-                                    ui.label(&m.text);
+                                    let shown = if m.text.is_empty() && !m.from_user {
+                                        zenvi_core::strings::Key::ChatGreeting.text(lang)
+                                    } else {
+                                        m.text.as_str()
+                                    };
+                                    ui.label(shown);
                                 });
                         });
                         ui.add_space(6.0);
@@ -1073,7 +1109,7 @@ impl App {
                         );
                         format!("{previous}{head}{}", d.summary(&self.platform_note, env!("CARGO_PKG_VERSION"), &model))
                     }
-                    None => "no log file could be opened".to_string(),
+                    None => zenvi_core::strings::Key::ChatNoLog.text(self.language()).to_string(),
                 };
                 let requests = match zenvi_core::log::log_path() {
                     Some(path) => zenvi_core::log::read_from_disk(path),

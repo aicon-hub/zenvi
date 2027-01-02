@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.25 - the chat screen in the language it was set to
+- Six labels on the chat screen come from the catalogue by key: the composer's hint, Send, the Startup box's title and Hide, and the line that says no log file could be opened. English and Malayalam, with English as the fallback, the same rule as the home and settings screens.
+- The opening message is drawn from the catalogue at draw time rather than fixed when the app is built, so a language chosen after the app starts is the language the greeting appears in. The renderer sets the language after building the app, which is what exposed the difference.
+- The render found a fault the tests could not: the composer's text field asked for the whole row, which pushed the Send button off a 420 point screen. On a phone there was no Send to press, only the keyboard's Enter. The field now takes the row's width minus the button, and that width is measured from the label rather than fixed, because a number that fits "Send" cuts the Malayalam word.
+- `renders/chat-malayalam.png` is that screen in Malayalam. The startup box is left out of it on purpose: it draws a live log line with a timestamp, so a picture containing it changes on every run and cannot be compared with another.
+- A test compares the English and Malayalam chat renders with the startup box hidden and fails if fewer than one byte in two hundred differs, so the labels are checked on the screen rather than in the catalogue.
+- Not moved yet: the chat screen's error text, the speed and first-words lines, and the Memory, Tasks and Green Ledger placeholder lines. They are still English.
+- Build note: `scripts/test.sh` and `scripts/build-android.sh` now set `CARGO_INCREMENTAL=0`. On the mounted folder the incremental cache costs more than it saves: the app crate took over two minutes to compile with it on and 88 seconds with it off, which is the difference between a gate that finishes in one run and one that is killed part way every time. Nothing depends on it.
+
 ## 0.9.24 - the settings screen speaks the language too
 - Six labels on the settings screen read from the catalogue by key instead of English literals: the engine switch, Appearance, Text size, High contrast, Diagnostics and request log, and Models. They are in English and Malayalam, with English as the fallback for the other eleven languages, the same rule the home screen follows.
 - `renders/settings-malayalam.png` is that screen in Malayalam, drawn from the same widget tree the app draws.

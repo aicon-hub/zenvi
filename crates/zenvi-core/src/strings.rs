@@ -47,6 +47,12 @@ pub enum Key {
     SettingsHighContrast,
     SettingsDiagnostics,
     SettingsModels,
+    ChatGreeting,
+    ChatAskHint,
+    ChatSend,
+    ChatStartup,
+    ChatHide,
+    ChatNoLog,
 }
 
 /// Every key, so a test can walk them all.
@@ -84,6 +90,12 @@ pub const ALL: &[Key] = &[
     Key::SettingsHighContrast,
     Key::SettingsDiagnostics,
     Key::SettingsModels,
+    Key::ChatGreeting,
+    Key::ChatAskHint,
+    Key::ChatSend,
+    Key::ChatStartup,
+    Key::ChatHide,
+    Key::ChatNoLog,
 ];
 
 impl Key {
@@ -123,6 +135,12 @@ impl Key {
             Key::SettingsHighContrast => "settings.high_contrast",
             Key::SettingsDiagnostics => "settings.diagnostics",
             Key::SettingsModels => "settings.models",
+            Key::ChatGreeting => "chat.greeting",
+            Key::ChatAskHint => "chat.ask_hint",
+            Key::ChatSend => "chat.send",
+            Key::ChatStartup => "chat.startup",
+            Key::ChatHide => "chat.hide",
+            Key::ChatNoLog => "chat.no_log",
         }
     }
 
@@ -161,6 +179,12 @@ impl Key {
             Key::SettingsHighContrast => "High contrast",
             Key::SettingsDiagnostics => "Diagnostics and request log",
             Key::SettingsModels => "Models",
+            Key::ChatGreeting => "Zenvi. Everything here runs on this machine.",
+            Key::ChatAskHint => "Ask Zenvi",
+            Key::ChatSend => "Send",
+            Key::ChatStartup => "Startup",
+            Key::ChatHide => "Hide",
+            Key::ChatNoLog => "no log file could be opened",
         }
     }
 
@@ -200,6 +224,12 @@ impl Key {
             Key::SettingsHighContrast => "ഉയർന്ന കോൺട്രാസ്റ്റ്",
             Key::SettingsDiagnostics => "ഡയഗ്നോസ്റ്റിക്സും അഭ്യർത്ഥന ലോഗും",
             Key::SettingsModels => "മോഡലുകൾ",
+            Key::ChatGreeting => "സെൻവി. ഇവിടെ എല്ലാം ഈ ഉപകരണത്തിൽ ഓടുന്നു.",
+            Key::ChatAskHint => "സെൻവിയോട് ചോദിക്കുക",
+            Key::ChatSend => "അയക്കുക",
+            Key::ChatStartup => "തുടക്കം",
+            Key::ChatHide => "മറയ്ക്കുക",
+            Key::ChatNoLog => "ലോഗ് ഫയൽ തുറക്കാനായില്ല",
         })
     }
 

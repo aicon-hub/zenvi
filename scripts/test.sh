@@ -3,6 +3,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.cargo/bin:$PATH"
+# Incremental compilation writes thousands of small files under target/, and on
+# the mounted folder that costs more than the compile saves: a debug build of
+# the app crate took over two minutes with it on and 88 seconds with it off.
+# Nothing here depends on it, so it is off for every gate run.
+export CARGO_INCREMENTAL=0
 cargo test --workspace --all-targets "$@"
 
 echo "interface test app: the Rust core's text round trip"

@@ -1,5 +1,12 @@
 # Audit log
 
+## 2027-01-02 - the chat screen in Malayalam
+- Six labels on the chat screen come from the catalogue by key, and the opening message is drawn from the catalogue at draw time, so it follows a language chosen after the app was built.
+- `renders/chat-malayalam.png` was inspected as pixels: the greeting, the composer hint and Send are Malayalam, and nothing is clipped. `the_chat_screen_follows_the_language` compares the English and Malayalam renders and fails if fewer than one byte in two hundred differs.
+- The startup box is left out of that render and out of both images the test compares, because it draws a live log line with a timestamp that differs between any two runs. A test that included it would pass whether or not the labels followed the language.
+- The render exposed a layout fault that no test could: the composer's field took the whole row and pushed Send off the screen at phone width, so there was no Send to press. The field now leaves the button its measured width, and the Malayalam label fits where a fixed number would have cut it.
+- Limits: the chat screen's error text, the speed and first-words lines, and the Memory, Tasks and Green Ledger placeholder lines are still English.
+
 ## 2027-01-02 - the settings screen in Malayalam
 - Six labels on the settings screen now come from the catalogue by key, in the language the first run chose, falling back to English. They are the engine switch, Appearance, Text size, High contrast, Diagnostics and request log, and Models.
 - The proof is a file and a test, not a sentence: `renders/settings-malayalam.png` was inspected as pixels and shows the six labels in Malayalam with nothing clipped, and `the_settings_screen_follows_the_language` compares the English and Malayalam settings renders and fails if fewer than one byte in two hundred differs. A catalogue entry alone would have passed a test that only walked the keys.
