@@ -1,5 +1,10 @@
 # Audit log
 
+## 2027-01-02 - the placeholders and the diagnostics labels
+- Seven more strings are keys: the Memory, Tasks and Green Ledger placeholders, and the diagnostics title, Copy, Probe the engine and the request count. English and Malayalam, English as the fallback.
+- `renders/memory-malayalam.png` was inspected as pixels: the placeholder line and the navigation are Malayalam.
+- Limits: the chat screen's error text and its two speed lines are still English, because they are built from numbers and need a format rather than a label. The Memory, Tasks and Ledger screens still have no content.
+
 ## 2027-01-02 - the model question, and the first run is whole
 - The model list is one method used by Settings and by the first run, so the two cannot drift. The first run's copy remembers the choice as the answer and saves it.
 - `choosing_a_model_finishes_the_first_run` answers all five questions through the app's save, reads them back through the settings file the app loads at startup, and asserts the first run is complete.

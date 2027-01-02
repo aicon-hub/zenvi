@@ -58,6 +58,13 @@ pub enum Key {
     SetupContinue,
     CountryHint,
     CurrencyHint,
+    MemoryNotBuilt,
+    TasksNotBuilt,
+    LedgerNotBuilt,
+    DiagTitle,
+    DiagCopy,
+    DiagProbe,
+    DiagRequests,
 }
 
 /// Every key, so a test can walk them all.
@@ -106,6 +113,13 @@ pub const ALL: &[Key] = &[
     Key::SetupContinue,
     Key::CountryHint,
     Key::CurrencyHint,
+    Key::MemoryNotBuilt,
+    Key::TasksNotBuilt,
+    Key::LedgerNotBuilt,
+    Key::DiagTitle,
+    Key::DiagCopy,
+    Key::DiagProbe,
+    Key::DiagRequests,
 ];
 
 impl Key {
@@ -156,6 +170,13 @@ impl Key {
             Key::SetupContinue => "first_run.continue",
             Key::CountryHint => "first_run.country.hint",
             Key::CurrencyHint => "first_run.currency.hint",
+            Key::MemoryNotBuilt => "memory.not_built",
+            Key::TasksNotBuilt => "tasks.not_built",
+            Key::LedgerNotBuilt => "ledger.not_built",
+            Key::DiagTitle => "diagnostics.title",
+            Key::DiagCopy => "diagnostics.copy",
+            Key::DiagProbe => "diagnostics.probe",
+            Key::DiagRequests => "diagnostics.requests",
         }
     }
 
@@ -205,6 +226,13 @@ impl Key {
             Key::SetupContinue => "Continue",
             Key::CountryHint => "Two letters, like IN for India",
             Key::CurrencyHint => "Three letters, like INR for the rupee",
+            Key::MemoryNotBuilt => "Memory: not built yet",
+            Key::TasksNotBuilt => "Tasks: not built yet",
+            Key::LedgerNotBuilt => "Green Ledger: the arithmetic is tested, the screen is not built yet",
+            Key::DiagTitle => "Diagnostics",
+            Key::DiagCopy => "Copy",
+            Key::DiagProbe => "Probe the engine",
+            Key::DiagRequests => "Requests:",
         }
     }
 
@@ -255,6 +283,13 @@ impl Key {
             Key::SetupContinue => "തുടരുക",
             Key::CountryHint => "രണ്ട് അക്ഷരം, ഉദാ: ഇന്ത്യയ്ക്ക് IN",
             Key::CurrencyHint => "മൂന്ന് അക്ഷരം, ഉദാ: രൂപയ്ക്ക് INR",
+            Key::MemoryNotBuilt => "ഓർമ്മ: ഇനിയും ഉണ്ടാക്കിയിട്ടില്ല",
+            Key::TasksNotBuilt => "ജോലികൾ: ഇനിയും ഉണ്ടാക്കിയിട്ടില്ല",
+            Key::LedgerNotBuilt => "ഗ്രീൻ ലെഡ്ജർ: കണക്ക് പരീക്ഷിച്ചു, സ്ക്രീൻ ഇനിയും ഉണ്ടാക്കിയിട്ടില്ല",
+            Key::DiagTitle => "ഡയഗ്നോസ്റ്റിക്സ്",
+            Key::DiagCopy => "പകർത്തുക",
+            Key::DiagProbe => "എൻജിൻ പരിശോധിക്കുക",
+            Key::DiagRequests => "അഭ്യർത്ഥനകൾ:",
         })
     }
 

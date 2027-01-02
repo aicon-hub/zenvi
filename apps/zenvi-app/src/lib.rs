@@ -1356,13 +1356,13 @@ impl App {
                 });
             }
             Tab::Memory => {
-                ui.label("Memory: not built yet");
+                ui.label(zenvi_core::strings::Key::MemoryNotBuilt.text(self.language()));
             }
             Tab::Tasks => {
-                ui.label("Tasks: not built yet");
+                ui.label(zenvi_core::strings::Key::TasksNotBuilt.text(self.language()));
             }
             Tab::Ledger => {
-                ui.label("Green Ledger: arithmetic is tested, screen is not built yet");
+                ui.label(zenvi_core::strings::Key::LedgerNotBuilt.text(self.language()));
             }
             Tab::Diagnostics => {
                 let model = self
@@ -1410,11 +1410,13 @@ impl App {
                     requests.iter().map(|e| e.to_line()).collect::<Vec<_>>().join("\n")
                 };
                 ui.horizontal(|ui| {
-                    ui.label("Diagnostics");
-                    if ui.button("Copy").clicked() {
+                    ui.label(zenvi_core::strings::Key::DiagTitle.text(self.language()));
+                    if ui.button(zenvi_core::strings::Key::DiagCopy.text(self.language())).clicked() {
                         ui.ctx().copy_text(format!("{summary}\n\nRequests\n{request_text}"));
                     }
-                    if zenvi_infer::LINKED_AVAILABLE && ui.button("Probe the engine").clicked() {
+                    if zenvi_infer::LINKED_AVAILABLE
+                        && ui.button(zenvi_core::strings::Key::DiagProbe.text(self.language())).clicked()
+                    {
                         // Marked on both sides of the call, so a death inside
                         // the engine leaves "engine probe begin" as the last
                         // thing the next run can read.
@@ -1433,7 +1435,11 @@ impl App {
                     }
                 });
                 ui.separator();
-                ui.label(format!("Requests: {}", requests.len()));
+                ui.label(format!(
+                    "{} {}",
+                    zenvi_core::strings::Key::DiagRequests.text(self.language()),
+                    requests.len()
+                ));
                 egui::ScrollArea::vertical().show(ui, |ui| {
                     ui.add(egui::Label::new(egui::RichText::new(request_text).monospace().size(11.0)).wrap());
                     ui.separator();

@@ -105,6 +105,12 @@ pub fn render_all(out_dir: &Path, width: usize, height: usize) -> std::io::Resul
     let colours = distinct_colours(&image, width, height);
     std::fs::write(out_dir.join("setup-model.png"), encode_png(&image, width, height))?;
     shots.push(Shot { name: "setup-model".to_string(), width, height, colours });
+    // One of the screens that has no content yet, in Malayalam, because a
+    // placeholder is text too and it should be in the language that was chosen.
+    let image = render_screen(crate::Tab::Memory, width, height, false, "ml");
+    let colours = distinct_colours(&image, width, height);
+    std::fs::write(out_dir.join("memory-malayalam.png"), encode_png(&image, width, height))?;
+    shots.push(Shot { name: "memory-malayalam".to_string(), width, height, colours });
     Ok(shots)
 }
 
@@ -477,7 +483,7 @@ mod tests {
         // and that is exactly the failure a renderer can hide.
         let dir = out("all");
         let shots = render_all(&dir, 420, 780).unwrap();
-        assert_eq!(shots.len(), 17);
+        assert_eq!(shots.len(), 18);
         for shot in &shots {
             let bytes = std::fs::read(dir.join(format!("{}.png", shot.name))).unwrap();
             assert!(bytes.starts_with(&[0x89, b'P', b'N', b'G']), "{} is not a png", shot.name);

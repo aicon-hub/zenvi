@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.33 - the placeholder screens speak the language too
+- Three lines that were English literals now come from the catalogue: the Memory, Tasks and Green Ledger placeholders. A Malayalam reader tapping Memory gets Malayalam, even though the screen has nothing on it yet.
+- The diagnostics screen's four labels followed: its title, Copy, Probe the engine, and the request count.
+- `renders/memory-malayalam.png` is the Memory placeholder in Malayalam, so the claim is a file rather than a sentence.
+- Not moved: the chat screen's error text and its speed and first-words lines, which are built from numbers and need a format rather than a label. They are the last English left on a screen.
+
 ## 0.9.32 - the last question: which model, with the list in front of you
 - The model question now has a screen, and it is the same list Settings draws rather than a second copy of it: `draw_model_list` is one method, called from both. A row offers what `zenvi_core::library::row_for` says it offers, so the two screens cannot disagree about what fits this device.
 - Choosing a model there is the answer to the question: the row is remembered in the first-run answers and saved, and with it the first run is finished. Downloading works from that screen as well as from Settings.
