@@ -45,7 +45,7 @@ mod platform {
     //! goes to the log, and the caller falls back rather than guessing.
 
     use jni::objects::{JObject, JValue};
-    use jni::{Env, JavaVM};
+    use jni::{jni_sig, jni_str, Env, JavaVM};
 
     pub const AVAILABLE: bool = true;
 
@@ -65,29 +65,29 @@ mod platform {
     /// creating that key on first use.
     fn cipher(decrypt_iv: Option<&[u8]>, input: &[u8]) -> Result<(Vec<u8>, Vec<u8>), String> {
         with_env(|env| {
-            let ks_class = env.find_class("java/security/KeyStore")?;
+            let ks_class = env.find_class(jni_str!("java/security/KeyStore"))?;
             let provider = env.new_string("AndroidKeyStore")?;
             let ks = env
                 .call_static_method(
                     ks_class,
-                    "getInstance",
-                    "(Ljava/lang/String;)Ljava/security/KeyStore;",
+                    jni_str!("getInstance"),
+                     jni_sig!("(Ljava/lang/String;)Ljava/security/KeyStore;"),
                     &[JValue::Object(&provider)],
                 )?
                 .l()?;
             let nothing = JObject::null();
             env.call_method(
                 &ks,
-                "load",
-                "(Ljava/security/KeyStore$LoadStoreParameter;)V",
+                jni_str!("load"),
+                 jni_sig!("(Ljava/security/KeyStore$LoadStoreParameter;)V"),
                 &[JValue::Object(&nothing)],
             )?;
             let alias = env.new_string(super::ALIAS)?;
             let present = env
                 .call_method(
                     &ks,
-                    "containsAlias",
-                    "(Ljava/lang/String;)Z",
+                    jni_str!("containsAlias"),
+                     jni_sig!("(Ljava/lang/String;)Z"),
                     &[JValue::Object(&alias)],
                 )?
                 .z()?;
@@ -95,40 +95,40 @@ mod platform {
                 let aes = env.new_string("AES")?;
                 let generator = env
                     .call_static_method(
-                        "javax/crypto/KeyGenerator",
-                        "getInstance",
-                        "(Ljava/lang/String;Ljava/lang/String;)Ljavax/crypto/KeyGenerator;",
+                        jni_str!("javax/crypto/KeyGenerator"),
+                        jni_str!("getInstance"),
+                        jni_sig!("(Ljava/lang/String;Ljava/lang/String;)Ljavax/crypto/KeyGenerator;"),
                         &[JValue::Object(&aes), JValue::Object(&provider)],
                     )?
                     .l()?;
                 let builder_class =
-                    env.find_class("android/security/keystore/KeyGenParameterSpec$Builder")?;
+                    env.find_class(jni_str!("android/security/keystore/KeyGenParameterSpec$Builder"))?;
                 // PURPOSE_ENCRYPT | PURPOSE_DECRYPT
                 let builder = env.new_object(
                     builder_class,
-                    "(Ljava/lang/String;I)V",
+                    jni_sig!("(Ljava/lang/String;I)V"),
                     &[JValue::Object(&alias), JValue::Int(3)],
                 )?;
                 let builder = {
                     let gcm = env.new_string("GCM")?;
-                    let modes = env.new_object_array(1, "java/lang/String", JObject::null())?;
+                    let modes = env.new_object_array(1, jni_str!("java/lang/String"), JObject::null())?;
                     modes.set_element(env, 0, &gcm)?;
                     env.call_method(
                         &builder,
-                        "setBlockModes",
-                        "([Ljava/lang/String;)Landroid/security/keystore/KeyGenParameterSpec$Builder;",
+                        jni_str!("setBlockModes"),
+                         jni_sig!("([Ljava/lang/String;)Landroid/security/keystore/KeyGenParameterSpec$Builder;"),
                         &[JValue::Object(&modes)],
                     )?
                     .l()?
                 };
                 let builder = {
                     let padding = env.new_string("NoPadding")?;
-                    let paddings = env.new_object_array(1, "java/lang/String", JObject::null())?;
+                    let paddings = env.new_object_array(1, jni_str!("java/lang/String"), JObject::null())?;
                     paddings.set_element(env, 0, &padding)?;
                     env.call_method(
                         &builder,
-                        "setEncryptionPaddings",
-                        "([Ljava/lang/String;)Landroid/security/keystore/KeyGenParameterSpec$Builder;",
+                        jni_str!("setEncryptionPaddings"),
+                         jni_sig!("([Ljava/lang/String;)Landroid/security/keystore/KeyGenParameterSpec$Builder;"),
                         &[JValue::Object(&paddings)],
                     )?
                     .l()?
@@ -136,33 +136,33 @@ mod platform {
                 let spec = env
                     .call_method(
                         &builder,
-                        "build",
-                        "()Landroid/security/keystore/KeyGenParameterSpec;",
+                        jni_str!("build"),
+                         jni_sig!("()Landroid/security/keystore/KeyGenParameterSpec;"),
                         &[],
                     )?
                     .l()?;
                 env.call_method(
                     &generator,
-                    "init",
-                    "(Ljava/security/spec/AlgorithmParameterSpec;)V",
+                    jni_str!("init"),
+                     jni_sig!("(Ljava/security/spec/AlgorithmParameterSpec;)V"),
                     &[JValue::Object(&spec)],
                 )?;
-                env.call_method(&generator, "generateKey", "()Ljavax/crypto/SecretKey;", &[])?;
+                env.call_method(&generator, jni_str!("generateKey"), jni_sig!("()Ljavax/crypto/SecretKey;"), &[])?;
             }
             let key = env
                 .call_method(
                     &ks,
-                    "getKey",
-                    "(Ljava/lang/String;[C)Ljava/security/Key;",
+                    jni_str!("getKey"),
+                     jni_sig!("(Ljava/lang/String;[C)Ljava/security/Key;"),
                     &[JValue::Object(&alias), JValue::Object(&nothing)],
                 )?
                 .l()?;
             let mode = env.new_string("AES/GCM/NoPadding")?;
             let cipher = env
                 .call_static_method(
-                    "javax/crypto/Cipher",
-                    "getInstance",
-                    "(Ljava/lang/String;)Ljavax/crypto/Cipher;",
+                    jni_str!("javax/crypto/Cipher"),
+                    jni_str!("getInstance"),
+                    jni_sig!("(Ljava/lang/String;)Ljavax/crypto/Cipher;"),
                     &[JValue::Object(&mode)],
                 )?
                 .l()?;
@@ -170,31 +170,36 @@ mod platform {
                 None => {
                     env.call_method(
                         &cipher,
-                        "init",
-                        "(ILjava/security/Key;)V",
+                        jni_str!("init"),
+                         jni_sig!("(ILjava/security/Key;)V"),
                         &[JValue::Int(1), JValue::Object(&key)],
                     )?;
                 }
                 Some(iv) => {
                     let iv_array = env.byte_array_from_slice(iv)?;
-                    let spec_class = env.find_class("javax/crypto/spec/GCMParameterSpec")?;
+                    let spec_class = env.find_class(jni_str!("javax/crypto/spec/GCMParameterSpec"))?;
                     let spec = env.new_object(
                         spec_class,
-                        "(I[B)V",
+                        jni_sig!("(I[B)V"),
                         &[JValue::Int(128), JValue::Object(&iv_array)],
                     )?;
                     env.call_method(
                         &cipher,
-                        "init",
-                        "(ILjava/security/Key;Ljava/security/spec/AlgorithmParameterSpec;)V",
+                        jni_str!("init"),
+                         jni_sig!("(ILjava/security/Key;Ljava/security/spec/AlgorithmParameterSpec;)V"),
                         &[JValue::Int(2), JValue::Object(&key), JValue::Object(&spec)],
                     )?;
                 }
             }
             let input_array = env.byte_array_from_slice(input)?;
             let output = env
-                .call_method(&cipher, "doFinal", "([B)[B", &[JValue::Object(&input_array)])?
+                .call_method(&cipher, jni_str!("doFinal"), jni_sig!("([B)[B"), &[JValue::Object(&input_array)])?
                 .l()?;
+            // doFinal hands back an Object; the JNI array type is the same
+            // reference, so it is rebuilt from the raw pointer rather than cast.
+            let output = unsafe {
+                jni::objects::JByteArray::from_raw(env, output.as_raw() as jni::sys::jarray)
+            };
             let bytes = env.convert_byte_array(&output)?;
             // On the way in the nonce is the cipher's own, read back after it
             // ran; on the way out it is the one that was handed in.
@@ -202,8 +207,11 @@ mod platform {
                 Some(iv) => iv.to_vec(),
                 None => {
                     let iv = env
-                        .call_method(&cipher, "getIV", "()[B", &[])?
+                        .call_method(&cipher, jni_str!("getIV"), jni_sig!("()[B"), &[])?
                         .l()?;
+                    let iv = unsafe {
+                        jni::objects::JByteArray::from_raw(env, iv.as_raw() as jni::sys::jarray)
+                    };
                     env.convert_byte_array(&iv)?
                 }
             };

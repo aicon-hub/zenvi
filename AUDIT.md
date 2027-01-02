@@ -1,5 +1,13 @@
 # Audit log
 
+## 2027-01-02 - the data key is wrapped by the Android Keystore
+- `apps/zenvi-app/src/keyring.rs` wraps and opens the 32-byte data key with an AES-256-GCM key held by the Android Keystore (alias `zenvi.data.key.v1`, generated on first use with `KeyGenParameterSpec` for encrypt and decrypt, GCM, no padding). The blob written to `data.key.enc` is the cipher's own 12-byte nonce followed by the sealed key; a nonce of any other length is refused rather than stored.
+- `sealed.rs` keeps the key store behind one path: a wrapped file that opens is used; a wrapped file that does not open falls back to `data.key` and records why; an existing `data.key` is wrapped and removed only after the wrapped copy reads back identical; a fresh install writes only the wrapped file where the Keystore is available. Which one was used is recorded once, and Diagnostics shows it.
+- Tests run here, with no device: `a_wrapped_key_that_cannot_be_opened_falls_back_to_the_key_file`, `a_wrapped_key_with_no_key_file_is_an_error_and_not_a_new_key`, and `a_fresh_install_writes_the_key_file_and_nothing_else_on_this_platform`. The desktop path is the fallback path, so the fallback is what these exercise.
+- The JNI bridge was compiled for `aarch64-linux-android` with `cargo ndk` and the build is green. It has not been run: there is no device and no emulator here.
+- **Unverified, in one sentence: the Keystore path has never executed anywhere.** What has been established is that it compiles, that its blob framing is checked, and that every failure route leads back to a key file that still opens the data.
+- SECURITY.md rule 2 and PLAN.md §14 were rewritten to say this, including the fallback and the lack of a device run, rather than leaving the older claim that the keystore was not wired.
+
 ## 2027-01-02 - the speed lines come from the catalogue
 - The two lines under the chat that carry numbers were English format strings built in the interface. They are now `chat.first_words` and `chat.speed_local` in the catalogue, with the number substituted, so they follow the chosen language like every other label.
 - `the_chat_speed_lines_are_written_in_malayalam_not_english` asserts both keep the `{}` place and that the Malayalam text contains no Latin letters. `every_key_has_malayalam` covers the new keys like the rest.

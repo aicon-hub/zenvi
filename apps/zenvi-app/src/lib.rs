@@ -582,6 +582,12 @@ impl App {
             Some(Ok(t)) => (Some(t), None),
             Some(Err(e)) => (None, Some(e)),
         };
+        // Which store holds the data key, once, so Diagnostics says it without
+        // anyone having to guess: the Keystore, or a file beside the data.
+        let provider = sealed::key_provider();
+        if !provider.is_empty() {
+            record(&format!("data key: {provider}"));
+        }
         let constants = log_dir
             .as_deref()
             .and_then(|d| constants::Constants::open(d).ok());

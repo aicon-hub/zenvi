@@ -282,4 +282,40 @@ mod tests {
     fn a_line_break_survives_escaping() {
         assert_eq!(unescape(&escape("a\nb\\c")), "a\nb\\c");
     }
+
+    #[test]
+    fn a_wrapped_key_that_cannot_be_opened_falls_back_to_the_key_file() {
+        // The Keystore copy is unreadable but the key file is still there: the
+        // data has to open, and the reason has to be recorded rather than hidden.
+        let d = dir("wrapped-broken");
+        fs::create_dir_all(&d).unwrap();
+        let key = [7u8; 32];
+        write_plain(&d.join(KEY_FILE), &key).unwrap();
+        fs::write(d.join(WRAPPED_KEY_FILE), b"not a wrapped key").unwrap();
+        let file = SealedFile::open(&d, "thing.bin").expect("the key file opens the data");
+        file.write_lines(&["a".to_string()]).unwrap();
+        assert_eq!(file.read_lines().unwrap(), vec!["a".to_string()]);
+    }
+
+    #[test]
+    fn a_wrapped_key_with_no_key_file_is_an_error_and_not_a_new_key() {
+        // Nothing else can open the data, so a new key would only look like it
+        // worked. Saying so is the only honest answer.
+        let d = dir("wrapped-only");
+        fs::create_dir_all(&d).unwrap();
+        fs::write(d.join(WRAPPED_KEY_FILE), b"not a wrapped key").unwrap();
+        assert!(SealedFile::open(&d, "thing.bin").is_err());
+    }
+
+    #[test]
+    fn a_fresh_install_writes_the_key_file_and_nothing_else_on_this_platform() {
+        // On desktop there is no Keystore, so the file is the key store. The test
+        // fails if a wrapped file appears that nothing here can open.
+        let d = dir("fresh-provider");
+        let file = SealedFile::open(&d, "thing.bin").unwrap();
+        file.write_lines(&["x".to_string()]).unwrap();
+        assert!(d.join(KEY_FILE).exists());
+        assert!(!d.join(WRAPPED_KEY_FILE).exists());
+        assert!(key_provider().contains("file beside the data"), "{}", key_provider());
+    }
 }

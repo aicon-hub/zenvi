@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.44 - the data key is wrapped by the Android Keystore
+- The key that opens memory, tasks and the ledger figures no longer sits beside them in readable form on Android. A 32-byte data key is still what seals the files, but it is written only wrapped by an AES-256-GCM key that the Android Keystore holds and the app can use but never read. A rooted device, or a copy of the app's data folder, now yields a blob that opens nowhere else.
+- An install that already has a `data.key` is migrated on first open: the key is wrapped, the wrapped copy is read back and compared, and the plaintext file is removed only if it came back identical. Any failure leaves the plaintext file exactly where it was.
+- The Keystore can fail: no JavaVM, no keystore provider, an alias that cannot be created, a blob that does not authenticate. Every one of those falls back to the key file and records the reason, because a phone that cannot open its own data would be worse than the weakness this closes. A wrapped key that exists and will not open, with no key file to fall back on, is reported as an error rather than replaced: a new key would look like it worked and the data would be gone.
+- Diagnostics now says which store holds the key, in one line, so the answer comes from the app rather than from a guess.
+- The JNI bridge is 200 lines of the app's own code, reaching the Keystore through the JavaVM the activity already runs. It adds no new crate to the build: `jni` was already there through the window layer.
+- Tests, on this machine and no device: a wrapped key that cannot be opened falls back to the key file and the data still opens; a wrapped key with no key file is an error rather than a new key; a fresh install on a platform without a Keystore writes the key file and nothing else, and says so.
+- **Unverified: the Keystore path itself has never run.** It compiles for arm64 and that is all. The fallback is what makes shipping it reasonable: the first run that meets a fault keeps the data readable and records the reason.
+- SECURITY.md rule 2 and PLAN.md §14 are rewritten to say exactly this, including the fallback and the fact that it has not run on a device.
+
 ## 0.9.43 - the two speed lines speak Malayalam too
 - After an answer the chat shows how long the first words took and how fast the rest came. Both were written in the interface as English format strings, so they stayed English on a Malayalam screen while everything around them changed language. They now come from the catalogue with the number filled in: "First words after 240 ms." and "12.3 pieces a second, on this device." in English, and the same two lines in Malayalam.
 - A test asserts the Malayalam text has no Latin letters in it and keeps the place for the number, so a line that quietly stays English fails rather than shipping.
