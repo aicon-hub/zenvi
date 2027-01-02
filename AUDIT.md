@@ -1,5 +1,11 @@
 # Audit log
 
+## 2027-01-02 - the first run's first screen
+- A fresh install opens on the language question rather than on Home. Choosing a language saves it and advances the step; the four questions after it say their screens are not built rather than showing a control that does nothing.
+- The render showed that the app was offering languages it cannot draw: Tamil, Japanese and Chinese came out as empty boxes, Arabic and Hebrew reversed and unjoined, because the bundled fonts do not cover those scripts and the layout has no bidi ordering or Arabic shaping. The list is now the three the interface draws correctly, with a line saying why the others are missing. That limit was true before this change and unstated; now it is a short list and a sentence on the screen.
+- `renders/setup-language.png` was inspected as pixels, and `the_first_run_screen_is_not_the_home_screen` fails if a fresh install draws Home.
+- Limits: the name, country, currency, mode and model questions have no screen. Nothing here has run on a phone.
+
 ## 2027-01-02 - the chat screen in Malayalam
 - Six labels on the chat screen come from the catalogue by key, and the opening message is drawn from the catalogue at draw time, so it follows a language chosen after the app was built.
 - `renders/chat-malayalam.png` was inspected as pixels: the greeting, the composer hint and Send are Malayalam, and nothing is clipped. `the_chat_screen_follows_the_language` compares the English and Malayalam renders and fails if fewer than one byte in two hundred differs.

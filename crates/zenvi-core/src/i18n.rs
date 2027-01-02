@@ -34,6 +34,19 @@ pub const CATALOGUE: &[Language] = &[
     Language { code: "zh", english_name: "Chinese", native_name: "中文", rtl: false, status: Status::Beta },
 ];
 
+/// The languages the interface can draw today: the scripts the bundled fonts
+/// cover, without the right-to-left ones, because the text layout has no
+/// bidirectional ordering and no Arabic shaping. The others stay in the
+/// catalogue for the chat and for a later interface, but they are not offered
+/// as a choice yet: a list of names drawn as empty boxes is worse than a
+/// shorter list. The first-run render is what showed the boxes.
+pub const DRAWABLE: &[&str] = &["en", "ml", "hi"];
+
+/// Whether the interface can draw this language's own name.
+pub fn is_drawable(code: &str) -> bool {
+    DRAWABLE.iter().any(|c| c.eq_ignore_ascii_case(code))
+}
+
 /// Finds a language by its primary subtag, so "ml-IN" and "ml" both work.
 pub fn by_code(tag: &str) -> Option<&'static Language> {
     let primary = tag.split(['-', '_']).next().unwrap_or(tag);

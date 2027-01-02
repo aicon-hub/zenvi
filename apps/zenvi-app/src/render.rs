@@ -74,6 +74,11 @@ pub fn render_all(out_dir: &Path, width: usize, height: usize) -> std::io::Resul
     let colours = distinct_colours(&image, width, height);
     std::fs::write(out_dir.join("chat-malayalam.png"), encode_png(&image, width, height))?;
     shots.push(Shot { name: "chat-malayalam".to_string(), width, height, colours });
+    // The first run, which a fresh install meets before any tab.
+    let image = render_first_run(width, height);
+    let colours = distinct_colours(&image, width, height);
+    std::fs::write(out_dir.join("setup-language.png"), encode_png(&image, width, height))?;
+    shots.push(Shot { name: "setup-language".to_string(), width, height, colours });
     Ok(shots)
 }
 
@@ -87,6 +92,12 @@ pub fn render_screen(
     language: &str,
 ) -> Vec<u8> {
     render_with(tab, width, height, accessible, language, false)
+}
+
+/// The first-run screen as a fresh install shows it: no language chosen, so the
+/// language question is the one on screen.
+pub fn render_first_run(width: usize, height: usize) -> Vec<u8> {
+    render_with(crate::Tab::Home, width, height, false, "", false)
 }
 
 /// The same, with the chat screen's startup box left out. The box draws a live
@@ -371,7 +382,7 @@ mod tests {
         // and that is exactly the failure a renderer can hide.
         let dir = out("all");
         let shots = render_all(&dir, 420, 780).unwrap();
-        assert_eq!(shots.len(), 11);
+        assert_eq!(shots.len(), 12);
         for shot in &shots {
             let bytes = std::fs::read(dir.join(format!("{}.png", shot.name))).unwrap();
             assert!(bytes.starts_with(&[0x89, b'P', b'N', b'G']), "{} is not a png", shot.name);
@@ -419,6 +430,25 @@ mod tests {
             differing > english.len() / 200,
             "only {differing} of {} bytes differ, so the chat labels are still English",
             english.len()
+        );
+    }
+
+    #[test]
+    fn the_first_run_screen_is_not_the_home_screen() {
+        // The gate is what makes the first run exist at all: if the app drew
+        // Home for a fresh install, these two images would be the same.
+        let first_run = render_first_run(420, 780);
+        let home = render_screen(crate::Tab::Home, 420, 780, false, "en");
+        assert_eq!(first_run.len(), home.len());
+        let differing = first_run.iter().zip(&home).filter(|(a, b)| a != b).count();
+        // A fiftieth, not a twentieth: most of both images is the shared
+        // navigation bar and the background, and the question and the three
+        // buttons are 3.7 percent of the bytes. The floor is low enough to pass
+        // on that and high enough that an identical pair fails.
+        assert!(
+            differing > home.len() / 50,
+            "only {differing} of {} bytes differ, so a fresh install draws Home",
+            home.len()
         );
     }
 

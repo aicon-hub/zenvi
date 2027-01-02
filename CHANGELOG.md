@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.26 - the first run has a screen, and it offers only the languages it can draw
+- A fresh install now opens on the first question instead of Home, whichever tab was tapped. The language question is built: every language the interface can draw is a button with its own name, and choosing one saves it as the answer to that question and moves to the next.
+- The render found a promise the app could not keep. All thirteen catalogue languages were listed, and the image showed Tamil, Japanese and Chinese as empty boxes and Arabic and Hebrew reversed and unjoined, because the bundled fonts do not cover those scripts and the text layout has no bidirectional ordering or Arabic shaping. The list now offers English, Malayalam and Hindi, the three the interface draws correctly, and says plainly that the others are not offered yet and why. `crates/zenvi-core/src/i18n.rs` holds that list as `DRAWABLE` with the reason beside it.
+- The other four questions are not built. Their screens say so, in the language already chosen, rather than showing a control that does nothing. The answers are saved one at a time, so a half-finished first run survives the app closing.
+- `renders/setup-language.png` is the first-run screen, and a test fails if a fresh install draws Home instead of it. The floor is a fiftieth of the bytes rather than a twentieth, because most of both images is the shared navigation bar and the background and the question itself is 3.7 percent: the first number was a guess and the test measured it.
+
 ## 0.9.25 - the chat screen in the language it was set to
 - Six labels on the chat screen come from the catalogue by key: the composer's hint, Send, the Startup box's title and Hide, and the line that says no log file could be opened. English and Malayalam, with English as the fallback, the same rule as the home and settings screens.
 - The opening message is drawn from the catalogue at draw time rather than fixed when the app is built, so a language chosen after the app starts is the language the greeting appears in. The renderer sets the language after building the app, which is what exposed the difference.

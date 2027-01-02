@@ -645,6 +645,74 @@ impl App {
     }
 
     /// True until every first-run question has an answer that can be used.
+    /// The first run's screen. One question at a time, in the language chosen
+    /// so far. Only the language question is built; the others say so rather
+    /// than showing a control that does nothing.
+    fn draw_first_run(&mut self, ui: &mut egui::Ui) {
+        use zenvi_core::strings::Key;
+        let lang = self.language().to_string();
+        let lang = lang.as_str();
+        let step = self.onboarding.step();
+        ui.add_space(22.0);
+        ui.label(
+            egui::RichText::new(zenvi_core::strings::title_for(step).text(lang))
+                .size(26.0)
+                .strong(),
+        );
+        ui.add_space(16.0);
+        match step {
+            zenvi_core::onboarding::Step::Language => {
+                // The language's own name first, because that is the word the
+                // person is looking for. The English name follows when the two
+                // differ, so nobody has to guess.
+                for language in zenvi_core::i18n::CATALOGUE {
+                    // Only the ones this interface can draw. The render showed
+                    // Tamil, Japanese and Chinese as empty boxes and Arabic and
+                    // Hebrew reversed, so offering them would promise a screen
+                    // that does not exist.
+                    if !zenvi_core::i18n::is_drawable(language.code) {
+                        continue;
+                    }
+                    let label = if language.native_name == language.english_name {
+                        language.native_name.to_string()
+                    } else {
+                        format!("{}   {}", language.native_name, language.english_name)
+                    };
+                    if ui.add(egui::Button::new(egui::RichText::new(label).size(15.0))).clicked() {
+                        self.choose_language(language.code);
+                    }
+                    ui.add_space(4.0);
+                }
+                ui.add_space(10.0);
+                ui.label(
+                    egui::RichText::new(Key::SetupOtherLanguages.text(lang))
+                        .color(MUTED)
+                        .size(12.5),
+                );
+            }
+            _ => {
+                ui.label(
+                    egui::RichText::new(Key::SetupNotBuilt.text(lang))
+                        .color(MUTED)
+                        .size(13.0),
+                );
+            }
+        }
+    }
+
+    /// Saves the answer as it is given, so a first run survives the app closing.
+    fn choose_language(&mut self, code: &str) {
+        self.onboarding.language = code.to_string();
+        if let Some(path) = &self.settings_path {
+            if let Err(e) = settings::save_onboarding(path, &self.onboarding) {
+                self.error = Some(format!("The language could not be saved: {e}"));
+            }
+        }
+        if let Some(d) = &self.diag {
+            d.log(&format!("first run: language set to {code}"));
+        }
+    }
+
     fn first_run(&self) -> bool {
         !self.onboarding.complete()
     }
@@ -968,7 +1036,14 @@ impl App {
             return;
         }
 
-        egui::CentralPanel::default().show(ctx, |ui| match self.tab {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            // An unfinished first run shows its own screen, whichever tab was
+            // tapped: the questions come before the app.
+            if self.first_run() {
+                self.draw_first_run(ui);
+                return;
+            }
+            match self.tab {
             Tab::Home => {
                 use zenvi_core::strings::Key;
                 // Owned, so the borrow of the settings does not outlive the
@@ -1322,6 +1397,7 @@ impl App {
                         }
                     });
                 }
+            }
             }
         });
     }
