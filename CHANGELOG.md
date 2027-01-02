@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.29 - the fourth question: which currency
+- The currency question has a screen: three letters, the hint naming the rupee as the example, and Continue off until the answer is three letters. It is uppercased before it is saved, the same as the country.
+- A test walks empty, two letters, three letters, four letters and digits through the same check the button uses.
+- `renders/setup-currency.png` is the screen after a name and a country. Not built: the mode question and the model question.
+
 ## 0.9.28 - the third question: which country
 - The country question has a screen: a field that takes two letters, a hint saying so with India as the example, and Continue, which stays greyed out until the answer is two letters. A country name typed in words would need a list of every country in every language, which is a screen of its own, so this asks for the code the core already checks.
 - The answer is uppercased before it is saved, so "in" and "IN" are one answer rather than two.

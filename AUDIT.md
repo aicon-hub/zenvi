@@ -1,5 +1,11 @@
 # Audit log
 
+## 2027-01-02 - the currency question
+- The fourth first-run question has a screen: three letters, a hint, Continue disabled until it is three letters, uppercased before it is saved.
+- `a_currency_answer_must_be_three_letters` checks the same predicate the button uses for empty, two letters, three letters, four letters and digits.
+- `renders/setup-currency.png` was inspected as pixels.
+- Limits: mode and model have no screen. Nothing has run on a phone.
+
 ## 2027-01-02 - the country question
 - The third first-run question has a screen: two letters, a hint with an example, and Continue disabled until the answer is two letters. The answer is uppercased before it is saved.
 - `a_country_answer_must_be_two_letters` checks the same predicate the button uses for empty, one letter, two letters, three letters and digits.

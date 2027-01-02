@@ -57,6 +57,7 @@ pub enum Key {
     SetupOtherLanguages,
     SetupContinue,
     CountryHint,
+    CurrencyHint,
 }
 
 /// Every key, so a test can walk them all.
@@ -104,6 +105,7 @@ pub const ALL: &[Key] = &[
     Key::SetupOtherLanguages,
     Key::SetupContinue,
     Key::CountryHint,
+    Key::CurrencyHint,
 ];
 
 impl Key {
@@ -153,6 +155,7 @@ impl Key {
             Key::SetupOtherLanguages => "first_run.other_languages",
             Key::SetupContinue => "first_run.continue",
             Key::CountryHint => "first_run.country.hint",
+            Key::CurrencyHint => "first_run.currency.hint",
         }
     }
 
@@ -201,6 +204,7 @@ impl Key {
             Key::SetupOtherLanguages => "Other languages are not offered yet: this interface cannot draw their scripts correctly.",
             Key::SetupContinue => "Continue",
             Key::CountryHint => "Two letters, like IN for India",
+            Key::CurrencyHint => "Three letters, like INR for the rupee",
         }
     }
 
@@ -250,6 +254,7 @@ impl Key {
             Key::SetupOtherLanguages => "മറ്റ് ഭാഷകൾ ഇനിയും നൽകിയിട്ടില്ല: ഈ ഇന്റർഫേസിന് അവയുടെ ലിപി ശരിയായി വരയ്ക്കാനാകില്ല.",
             Key::SetupContinue => "തുടരുക",
             Key::CountryHint => "രണ്ട് അക്ഷരം, ഉദാ: ഇന്ത്യയ്ക്ക് IN",
+            Key::CurrencyHint => "മൂന്ന് അക്ഷരം, ഉദാ: രൂപയ്ക്ക് INR",
         })
     }
 

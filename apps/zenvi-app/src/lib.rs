@@ -738,6 +738,32 @@ impl App {
                     self.save_answers();
                 }
             }
+            zenvi_core::onboarding::Step::Currency => {
+                // Three letters, the same shape the core checks. The country
+                // above it is already known, so a person who typed IN expects
+                // INR to be offered rather than guessed at silently.
+                let response = ui.add(
+                    egui::TextEdit::singleline(&mut self.onboarding.currency)
+                        .hint_text(Key::CurrencyHint.text(lang))
+                        .desired_width(200.0)
+                        .char_limit(3),
+                );
+                let entered =
+                    response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                ui.add_space(10.0);
+                let typed = self.is_currency_answer();
+                if ui
+                    .add_enabled(
+                        typed,
+                        egui::Button::new(egui::RichText::new(Key::SetupContinue.text(lang)).size(15.0)),
+                    )
+                    .clicked()
+                    || (entered && typed)
+                {
+                    self.onboarding.currency = self.onboarding.currency.trim().to_uppercase();
+                    self.save_answers();
+                }
+            }
             _ => {
                 ui.label(
                     egui::RichText::new(Key::SetupNotBuilt.text(lang))
@@ -753,6 +779,12 @@ impl App {
     fn is_country_answer(&self) -> bool {
         let c = self.onboarding.country.trim();
         c.len() == 2 && c.chars().all(|ch| ch.is_ascii_alphabetic())
+    }
+
+    /// The currency answer, checked the way the core checks it.
+    fn is_currency_answer(&self) -> bool {
+        let c = self.onboarding.currency.trim();
+        c.len() == 3 && c.chars().all(|ch| ch.is_ascii_alphabetic())
     }
 
     /// Saves the answer as it is given, so a first run survives the app closing.
@@ -1691,6 +1723,18 @@ mod settings_tests {
         for (typed, accepted) in [("", false), ("i", false), ("in", true), ("IND", false), ("12", false)] {
             app.onboarding.country = typed.to_string();
             assert_eq!(app.is_country_answer(), accepted, "country {typed:?}");
+        }
+    }
+
+    #[test]
+    fn a_currency_answer_must_be_three_letters() {
+        let dir = std::env::temp_dir().join("zenvi-currency-answer");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut app = App::with_paths(Some(dir), None);
+        for (typed, accepted) in [("", false), ("in", false), ("inr", true), ("INRX", false), ("12r", false)] {
+            app.onboarding.currency = typed.to_string();
+            assert_eq!(app.is_currency_answer(), accepted, "currency {typed:?}");
         }
     }
 

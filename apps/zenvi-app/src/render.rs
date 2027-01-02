@@ -80,15 +80,20 @@ pub fn render_all(out_dir: &Path, width: usize, height: usize) -> std::io::Resul
     std::fs::write(out_dir.join("setup-language.png"), encode_png(&image, width, height))?;
     shots.push(Shot { name: "setup-language".to_string(), width, height, colours });
     // The next question, which is what a person sees after choosing English.
-    let image = render_setup_step(width, height, "en", "");
+    let image = render_setup_step(width, height, "en", &[""]);
     let colours = distinct_colours(&image, width, height);
     std::fs::write(out_dir.join("setup-name.png"), encode_png(&image, width, height))?;
     shots.push(Shot { name: "setup-name".to_string(), width, height, colours });
     // And the country question, which needs a name to get past the second one.
-    let image = render_setup_step(width, height, "en", "Salman");
+    let image = render_setup_step(width, height, "en", &["Salman", "IN"]);
     let colours = distinct_colours(&image, width, height);
     std::fs::write(out_dir.join("setup-country.png"), encode_png(&image, width, height))?;
     shots.push(Shot { name: "setup-country".to_string(), width, height, colours });
+    // And the currency question, which needs a country before it.
+    let image = render_setup_step(width, height, "en", &["Salman", "IN", ""]);
+    let colours = distinct_colours(&image, width, height);
+    std::fs::write(out_dir.join("setup-currency.png"), encode_png(&image, width, height))?;
+    shots.push(Shot { name: "setup-currency".to_string(), width, height, colours });
     Ok(shots)
 }
 
@@ -101,26 +106,26 @@ pub fn render_screen(
     accessible: bool,
     language: &str,
 ) -> Vec<u8> {
-    render_with(tab, width, height, accessible, language, false, "")
+    render_with(tab, width, height, accessible, language, false, &[])
 }
 
 /// The first-run screen as a fresh install shows it: no language chosen, so the
 /// language question is the one on screen.
 pub fn render_first_run(width: usize, height: usize) -> Vec<u8> {
-    render_with(crate::Tab::Home, width, height, false, "", false, "")
+    render_with(crate::Tab::Home, width, height, false, "", false, &[])
 }
 
 /// The first-run screen with the answers so far, so the picture shows the next
 /// question rather than the first one.
-pub fn render_setup_step(width: usize, height: usize, language: &str, name: &str) -> Vec<u8> {
-    render_with(crate::Tab::Home, width, height, false, language, false, name)
+pub fn render_setup_step(width: usize, height: usize, language: &str, answers: &[&str]) -> Vec<u8> {
+    render_with(crate::Tab::Home, width, height, false, language, false, answers)
 }
 
 /// The same, with the chat screen's startup box left out. The box draws a live
 /// log line with a timestamp, so a picture with it in changes on every run and
 /// cannot be compared with another one.
 pub fn render_chat_without_startup(width: usize, height: usize, language: &str) -> Vec<u8> {
-    render_with(crate::Tab::Chat, width, height, false, language, true, "")
+    render_with(crate::Tab::Chat, width, height, false, language, true, &[])
 }
 
 fn render_with(
@@ -130,7 +135,7 @@ fn render_with(
     accessible: bool,
     language: &str,
     hide_startup: bool,
-    name: &str,
+    answers: &[&str],
 ) -> Vec<u8> {
     let ctx = egui::Context::default();
     // A real folder, so the screens that show files (Diagnostics) show the
@@ -148,8 +153,16 @@ fn render_with(
     if !language.is_empty() {
         app.onboarding.language = language.to_string();
     }
-    if !name.is_empty() {
+    // The answers so far, in the order the first run asks them: language comes
+    // from `language`, then name, country and currency.
+    if let Some(name) = answers.first() {
         app.onboarding.name = name.to_string();
+    }
+    if let Some(country) = answers.get(1) {
+        app.onboarding.country = country.to_string();
+    }
+    if let Some(currency) = answers.get(2) {
+        app.onboarding.currency = currency.to_string();
     }
     if accessible {
         app.text_size = crate::TextSize::Extra;
@@ -402,7 +415,7 @@ mod tests {
         // and that is exactly the failure a renderer can hide.
         let dir = out("all");
         let shots = render_all(&dir, 420, 780).unwrap();
-        assert_eq!(shots.len(), 14);
+        assert_eq!(shots.len(), 15);
         for shot in &shots {
             let bytes = std::fs::read(dir.join(format!("{}.png", shot.name))).unwrap();
             assert!(bytes.starts_with(&[0x89, b'P', b'N', b'G']), "{} is not a png", shot.name);
