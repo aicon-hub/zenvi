@@ -85,6 +85,9 @@ pub enum Key {
     DataExport,
     DataExportWarning,
     DataExported,
+    StageLoading,
+    StageAsking,
+    ModelTooBig,
 }
 
 /// Every key, so a test can walk them all.
@@ -160,6 +163,9 @@ pub const ALL: &[Key] = &[
     Key::DataExport,
     Key::DataExportWarning,
     Key::DataExported,
+    Key::StageLoading,
+    Key::StageAsking,
+    Key::ModelTooBig,
 ];
 
 impl Key {
@@ -237,6 +243,9 @@ impl Key {
             Key::DataExport => "data.export",
             Key::DataExportWarning => "data.export_warning",
             Key::DataExported => "data.exported",
+            Key::StageLoading => "engine.stage.loading",
+            Key::StageAsking => "engine.stage.asking",
+            Key::ModelTooBig => "model.too_big",
         }
     }
 
@@ -313,6 +322,9 @@ impl Key {
             Key::DataExport => "Export as plain text",
             Key::DataExportWarning => "The export is not encrypted. Anyone who can read the file can read everything in it.",
             Key::DataExported => "Exported to {}",
+            Key::StageLoading => "Loading the engine and the model. This can take a minute on a phone.",
+            Key::StageAsking => "Asking the model.",
+            Key::ModelTooBig => "This model is {} and it does not fit in the memory this device has free. Choose a smaller model.",
         }
     }
 
@@ -390,6 +402,9 @@ impl Key {
             Key::DataExport => "വെറും ടെക്സ്റ്റായി പുറത്തെടുക്കുക",
             Key::DataExportWarning => "പുറത്തെടുക്കുന്ന ഫയൽ എൻക്രിപ്റ്റ് ചെയ്തിട്ടില്ല. ആ ഫയൽ വായിക്കാൻ കഴിയുന്ന ആർക്കും അതിലുള്ളതെല്ലാം വായിക്കാം.",
             Key::DataExported => "{} എന്ന ഫയലിലേക്ക് പുറത്തെടുത്തു",
+            Key::StageLoading => "എൻജിനും മോഡലും തുറക്കുന്നു. ഫോണിൽ ഇതിന് ഒരു മിനിറ്റ് വരെ എടുത്തേക്കാം.",
+            Key::StageAsking => "മോഡലിനോട് ചോദിക്കുന്നു.",
+            Key::ModelTooBig => "ഈ മോഡലിന് {} വലിപ്പമുണ്ട്, ഫോണിൽ ഒഴിവുള്ള മെമ്മറിയിൽ അത് ഒതുങ്ങുന്നില്ല. ചെറിയൊരു മോഡൽ തിരഞ്ഞെടുക്കുക.",
         })
     }
 

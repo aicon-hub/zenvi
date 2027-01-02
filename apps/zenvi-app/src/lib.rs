@@ -20,6 +20,7 @@ mod settings;
 mod downloads;
 /// The engine's life, also outside the interface.
 mod engine;
+mod fit;
 /// What the assistant is allowed to recall, in one encrypted file.
 mod memory;
 /// The list of things to do, in another.
@@ -480,6 +481,7 @@ struct App {
     /// How long the first piece of the last answer took, when the engine could
     /// say. None means it could not, and then nothing is shown.
     last_first_ms: Option<u128>,
+    engine_stage: Option<engine::Stage>,
     error: Option<String>,
     engine_path: Option<PathBuf>,
     models_dir: Option<PathBuf>,
@@ -624,6 +626,7 @@ impl App {
             busy: false,
             last_speed: None,
             last_first_ms: None,
+            engine_stage: None,
             error: None,
             engine_path,
             models_dir,
@@ -1078,6 +1081,12 @@ impl App {
         let mut finished = false;
         for ev in self.run.poll() {
             match ev {
+                engine::Event::Stage(stage) => {
+                    self.engine_stage = Some(stage);
+                    if let Some(d) = &self.diag {
+                        d.log(&format!("engine stage: {}", stage.code()));
+                    }
+                }
                 engine::Event::Chunk(text) => {
                     if let Some(last) = self.messages.last_mut() {
                         last.text.push_str(&text);
@@ -1088,6 +1097,7 @@ impl App {
                         d.log(&format!("answer finished at {speed:.1} tokens/s"));
                     }
                     self.local_answers += 1;
+                    self.engine_stage = None;
                     self.last_speed = Some(speed);
                     self.last_first_ms = first_ms;
                     finished = true;
@@ -1097,6 +1107,7 @@ impl App {
                         d.log(&format!("engine error: {message}"));
                     }
                     self.error = Some(message);
+                    self.engine_stage = None;
                     if let Some(last) = self.messages.last_mut() {
                         last.text.push_str("(the engine stopped before answering)");
                     }
@@ -1121,6 +1132,18 @@ impl App {
                 return;
             }
         };
+        // A load that cannot fit is refused here, where the sentence can say
+        // why, instead of failing inside the library with its own words.
+        if let (Some(size), Some(free)) = (std::fs::metadata(&model_path).ok().map(|m| m.len()), fit::available_bytes()) {
+            if !fit::fits(size, free) {
+                let line = fit::too_big_sentence(size, free, self.language());
+                if let Some(d) = &self.diag {
+                    d.log(&format!("model does not fit: {size} bytes, {free} bytes available"));
+                }
+                self.error = Some(line);
+                return;
+            }
+        }
         let backend = self.backend();
 
         self.messages.push(Msg { from_user: true, text: prompt_text });
@@ -1282,6 +1305,16 @@ impl App {
                 });
                 if let Some(err) = &self.error {
                     ui.colored_label(egui::Color32::from_rgb(220, 120, 120), err);
+                }
+                if let Some(stage) = self.engine_stage {
+                    // What it is doing, in words, so a screen that has stopped
+                    // moving is still a sentence he can send.
+                    let key = match stage {
+                        engine::Stage::Loading => zenvi_core::strings::Key::StageLoading,
+                        engine::Stage::Asking => zenvi_core::strings::Key::StageAsking,
+                    };
+                    ui.add_space(6.0);
+                    ui.label(egui::RichText::new(key.text(self.language())).color(MUTED).size(13.0));
                 }
                 if let Some(first) = self.last_first_ms {
                     ui.label(

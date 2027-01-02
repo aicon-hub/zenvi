@@ -74,6 +74,13 @@ pub fn render_all(out_dir: &Path, width: usize, height: usize) -> std::io::Resul
     let colours = distinct_colours(&image, width, height);
     std::fs::write(out_dir.join("chat-malayalam.png"), encode_png(&image, width, height))?;
     shots.push(Shot { name: "chat-malayalam".to_string(), width, height, colours });
+    // The chat screen while the engine loads. On a phone this is the longest
+    // silent part of a question, and the line below the conversation is what
+    // makes a stalled screen something he can describe in a sentence.
+    let image = render_chat_loading(width, height, "en");
+    let colours = distinct_colours(&image, width, height);
+    std::fs::write(out_dir.join("chat-loading.png"), encode_png(&image, width, height))?;
+    shots.push(Shot { name: "chat-loading".to_string(), width, height, colours });
     // The first run, which a fresh install meets before any tab.
     let image = render_first_run(width, height);
     let colours = distinct_colours(&image, width, height);
@@ -343,6 +350,37 @@ fn render_with(
     answers: &[&str],
     answered: bool,
 ) -> Vec<u8> {
+    render_with_stage(tab, width, height, accessible, language, hide_startup, answers, answered, None)
+}
+
+/// The chat screen while the engine is loading. The load is the long, silent
+/// part on a phone, so the picture has to show the line that names it.
+pub fn render_chat_loading(width: usize, height: usize, language: &str) -> Vec<u8> {
+    render_with_stage(
+        crate::Tab::Chat,
+        width,
+        height,
+        false,
+        language,
+        true,
+        &[],
+        true,
+        Some(crate::engine::Stage::Loading),
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn render_with_stage(
+    tab: crate::Tab,
+    width: usize,
+    height: usize,
+    accessible: bool,
+    language: &str,
+    hide_startup: bool,
+    answers: &[&str],
+    answered: bool,
+    stage: Option<crate::engine::Stage>,
+) -> Vec<u8> {
     let ctx = egui::Context::default();
     // A real folder, so the screens that show files (Diagnostics) show the
     // layout a phone shows rather than "no log file could be opened".
@@ -351,7 +389,7 @@ fn render_with(
     // eight times in the picture.
     let _ = std::fs::remove_dir_all(&data);
     let _ = std::fs::create_dir_all(&data);
-    let mut app = crate::App::with_paths(Some(data), None);
+    let mut app = crate::App::with_paths(Some(data.clone()), None);
     app.tab = tab;
     if hide_startup {
         app.show_startup = false;
@@ -379,6 +417,20 @@ fn render_with(
     if accessible {
         app.text_size = crate::TextSize::Extra;
         app.high_contrast = true;
+    }
+    app.engine_stage = stage;
+    if stage.is_some() {
+        // A device that is loading a model has the file and the engine, and the
+        // header chip says so. The harness has neither, so both are stood up
+        // here: a picture that says "No model" while it says it is loading the
+        // model is a contradiction someone would have to explain away.
+        let models = data.join("models");
+        let _ = std::fs::create_dir_all(&models);
+        let placeholder = models.join("qwen2.5-1.5b-instruct-q4_k_m.gguf");
+        let _ = std::fs::write(&placeholder, b"render placeholder, never loaded");
+        app.engine_enabled = true;
+        app.model_path = Some(placeholder.clone());
+        app.engine_path = Some(placeholder);
     }
     // The same pass the app runs before drawing, so the settings take effect
     // here through the code that applies them rather than by hand.
@@ -644,7 +696,7 @@ mod tests {
         // and that is exactly the failure a renderer can hide.
         let dir = out("all");
         let shots = render_all(&dir, 420, 780).unwrap();
-        assert_eq!(shots.len(), 22);
+        assert_eq!(shots.len(), 23);
         for shot in &shots {
             let bytes = std::fs::read(dir.join(format!("{}.png", shot.name))).unwrap();
             assert!(bytes.starts_with(&[0x89, b'P', b'N', b'G']), "{} is not a png", shot.name);

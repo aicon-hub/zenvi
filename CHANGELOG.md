@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.41 - the app says what it is doing while it loads, and refuses a model that cannot fit
+- A question on a phone spends its longest silent stretch inside the model load, and until now the chat showed nothing during it. The worker now reports the step it is on, "Loading the engine and the model. This can take a minute on a phone." and then "Asking the model.", and the chat draws the current one under the composer. A screen that has stopped moving is then a sentence he can send back rather than a blank.
+- Each step is written to the diagnostics log with a code (`engine.stage.loading`, `engine.stage.asking`) before the work starts, so a run that dies in the load has already recorded which step it died in.
+- Before a load starts, the app compares the model file's size with the memory the device can free (`MemAvailable` from `/proc/meminfo`). If the file alone is bigger than that, the load is not attempted: the chat says the model's size, says it does not fit, and asks for a smaller model. Refusing is deliberately generous, because a wrong refusal blocks a model that would have worked; it fires only when the file is larger than everything the device can free.
+- The refusal line comes from the string catalogue, so it is Malayalam when the interface is, with the size filled in. The free figure moves while a person reads, so it goes to the log rather than into the sentence.
+- Four tests on the memory check with no device: the `MemAvailable` line is read in bytes, a missing or unparsable line claims nothing, equal sizes fit so the boundary does not refuse, and the sentence carries the size in both languages. One test on the run: the first event a run reports is the load step, whatever happens after it.
+- `renders/chat-loading.png` is the chat during a load, with the header chip reading "Local" because a device that is loading a model has one.
+- Found and fixed while writing the notes: STATUS still said the Green Ledger screen, memory and tasks were "not there at all", and that the newest build on a release page was 0.9.2. Both were versions out of date.
+- Not built: a named line for a load that fails for want of memory after this check passes. That failure still arrives in the library's own words, which the chat shows as they come.
+
 ## 0.9.40 - export, in plain text, with the warning it needs
 - Settings can now export everything it stores as a JSON file beside the data: the memories, the tasks with their state, and the ledger figures that are set. An unset figure is left out rather than written as zero, because zero is a value and this is the absence of one.
 - The button says "Export as plain text" and the line under it says the file is not encrypted and anyone who can read it can read everything in it. An export sealed with the same key as the data would be no export at all, so the warning is the honest part of the feature rather than a footnote.

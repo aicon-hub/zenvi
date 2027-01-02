@@ -1,5 +1,13 @@
 # Audit log
 
+## 2027-01-02 - what the app says while it loads, and a model that cannot fit
+- The engine worker reports its step before the work (`engine.stage.loading`, `engine.stage.asking`) and the chat draws the current one. The step is in the diagnostics log before it happens, so a run killed during the load has already named its step.
+- A model larger than the memory the device can free is refused before the load, with the size in the sentence and both figures in the log. The check reads `MemAvailable` from `/proc/meminfo`; the comparison is `file <= available`, so it refuses only when the file alone exceeds everything the device can free. A wrong refusal would block a working model, so the boundary is tested in both directions.
+- The refusal sentence comes from the catalogue in both languages; the free figure is not in it because it moves while the person reads.
+- Tests: `mem_available_bytes` reads the line in bytes and returns nothing for a missing or odd line; `fits` holds at the boundary; `too_big_sentence` differs by language; `a_run_says_it_is_loading_before_it_can_fail` asserts the first event of a real run is the load step and that the run ends with a result.
+- `renders/chat-loading.png` was inspected as pixels: the loading line under the composer, wrapping to two lines, with the header chip reading "Local". The first version of the shot drew "No model" beside "Loading the engine and the model", which is a contradiction; the harness now stands up the model and engine state a loading device has, and the shot was re-inspected.
+- Limits: nothing has run on a phone. A load that fails for want of memory after the check passes still shows the library's own words. `/proc/meminfo` is Linux and Android only, and on a platform without it the check is skipped rather than guessed.
+
 ## 2027-01-02 - export, and the warning that makes it honest
 - Settings exports memories, tasks and the set ledger figures as a JSON file beside the data. Unset figures are omitted rather than written as zero.
 - The screen states that the file is not encrypted, in both languages, because an export readable only with the app's key would not be an export.

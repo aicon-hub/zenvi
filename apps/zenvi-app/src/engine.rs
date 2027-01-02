@@ -14,6 +14,24 @@ use std::thread;
 
 use zenvi_infer::{Engine, GenerateRequest, LlamaCli};
 
+/// The steps before the first word, in order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Stage {
+    /// Opening the engine and reading the model file into memory.
+    Loading,
+    /// The model is loaded and the question has been handed to it.
+    Asking,
+}
+
+impl Stage {
+    pub fn code(self) -> &'static str {
+        match self {
+            Stage::Loading => "engine.stage.loading",
+            Stage::Asking => "engine.stage.asking",
+        }
+    }
+}
+
 /// Which inference path a build uses.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Backend {
@@ -28,7 +46,12 @@ pub enum Backend {
 }
 
 /// What the worker reports back.
+#[derive(Debug)]
 pub enum Event {
+    /// What the engine is doing before it produces anything. Loading a model on
+    /// a phone takes long enough that a silent screen looks broken, and a
+    /// failure he can describe needs a step to point at.
+    Stage(Stage),
     /// A piece of the answer, as it is produced.
     Chunk(String),
     /// The answer finished: speed in tokens per second, and how long the first
@@ -70,6 +93,7 @@ impl Run {
         self.rx = Some(rx);
         thread::spawn(move || {
             let threads = thread::available_parallelism().map(|n| n.get()).unwrap_or(1).min(4) as u16;
+            let _ = tx.send(Event::Stage(Stage::Loading));
             let mut engine: Box<dyn Engine> = match request.backend {
                 Backend::Cli(path) => Box::new(LlamaCli::new(path, request.model)),
                 Backend::Linked => {
@@ -91,6 +115,7 @@ impl Run {
                     return;
                 }
             };
+            let _ = tx.send(Event::Stage(Stage::Asking));
             let generate = GenerateRequest { prompt: request.prompt, max_tokens: 256, temperature: 0.7, threads };
             let mut first = true;
             let result = engine.generate(&generate, &mut |chunk| {
@@ -173,6 +198,38 @@ mod tests {
             _ => panic!("expected a failure"),
         }
         assert!(!run.running());
+    }
+
+    #[test]
+    fn a_run_says_it_is_loading_before_it_can_fail() {
+        // On a phone the load is the long, silent part, so the first thing the
+        // worker reports is which step it is on. Whatever happens after, the
+        // screen has a step to name.
+        let mut run = Run::new();
+        let request = Request { backend: Backend::Linked, model: std::path::PathBuf::from("/nonexistent/model.gguf"), prompt: "hi".into() };
+        run.start(request, |_| {}).unwrap();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+        let mut seen = Vec::new();
+        while run.running() && std::time::Instant::now() < deadline {
+            seen.extend(run.poll());
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        seen.extend(run.poll());
+        assert!(!seen.is_empty(), "the worker reported nothing");
+        assert!(
+            matches!(seen[0], Event::Stage(Stage::Loading)),
+            "the first event names the load: {seen:?}"
+        );
+        assert!(
+            matches!(seen.last(), Some(Event::Failed(_)) | Some(Event::Done { .. })),
+            "the run ends with a result: {seen:?}"
+        );
+    }
+
+    #[test]
+    fn a_stage_carries_a_log_code() {
+        assert_eq!(Stage::Loading.code(), "engine.stage.loading");
+        assert_eq!(Stage::Asking.code(), "engine.stage.asking");
     }
 
     #[test]
