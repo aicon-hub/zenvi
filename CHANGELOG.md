@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.38 - the home screen stops naming a screen that exists
+- The home screen said "Not built yet: voice, reading a PDF, and the Green Ledger." The Green Ledger has had a screen since 0.9.36, so that line was telling the person a screen they could tap did not exist. It now says voice and reading a PDF, which are the two that are still missing.
+- Found by the six-hourly review, which read STATUS against the tree. Five stale claims in STATUS came out with it: the home screen's list, "voice, memory, tasks and the Green Ledger: not built", the appearance line that called themes and high contrast unbuilt, the strings row that still said Chat, Memory and Diagnostics were English, and the Next line pointing at appearance settings as the next stage.
+
 ## 0.9.37 - the ledger's figures can be entered, and the reasons move on
 - Eight figures under the three ledger lines: server speed, server power, PUE, the data-centre and grid water constants, the electricity price, and the two API prices. Each is stored in the sealed file, shows set or not set, and is written when a field loses focus. An empty field clears it, text that is not a number is refused, and a negative number is refused.
 - The three lines now use whatever has been entered. With all eight set, each line's reason changes from "no server speed set" to "no local energy measurement", which is the figure only a real run on the phone can give. A test asserts exactly that.

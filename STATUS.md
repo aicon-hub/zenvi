@@ -32,7 +32,7 @@ Updated 2027-01-02, 18:20. The file was last gone through line by line against t
 ## What a user can do today
 Plain words, no version numbers. This describes the screens that exist, not the ones in the renders.
 
-- Open the app on an Android phone and it shows a home screen: the word "zenvi" with a state chip reading "No model", a greeting, one box to type in, a line saying voice, PDF reading and the Green Ledger are not built, and five tabs.
+- Open the app on an Android phone and it shows a home screen: the word "zenvi" with a state chip reading "No model", a greeting, one box to type in, a line saying voice and PDF reading are not built, and five tabs. A fresh install asks the five first-run questions before any of that.
 - Go to You, then Diagnostics, to read what the last startup did, whether the previous run finished, and every network request the app has made.
 - Go to You to download a model: it verifies the file against a pinned checksum and keeps it only if it matches.
 - Turn the engine switch on in You and ask a question. On a desktop that works and answers. **On a phone it has never worked:** every build that carried the engine has closed itself at startup. His report at 09:49 on 27 December was that the 0.8.0 engine build does not open while the build without the engine does. The build that loads the engine at first use instead of linking it, 0.9.2, has not been reported on.
@@ -69,7 +69,7 @@ Turning on dot-product or i8mm for the whole library would crash on any phone wi
 ## Unverified
 - The engine on his phone. It has never loaded there.
 - Windows and macOS builds. Nothing has been compiled or run for either.
-- Voice, memory, tasks and the Green Ledger screen: not built.
+- Voice and reading a PDF: not built. Memory, tasks and the Green Ledger have screens with real content behind them, and notes have no place in the navigation yet.
 
 ## Blocked
 - **CI cannot be added with the token available here.** GitHub rejects a push that contains `.github/workflows/` unless the token carries the `workflow` scope, and this one does not: `refusing to allow a Personal Access Token to create or update workflow ... without workflow scope`. The workflow file is written and waiting at `/workspace/zenvi-pending/ci.yml`; it needs a token with that scope, or a commit made from his account.
@@ -111,7 +111,7 @@ The workflow file is kept at `/workspace/zenvi-pending/checks.yml`, ready to dro
 - High contrast: a switch that raises every surface and text colour to full contrast, saved and applied at startup. The ratio is asserted in a test (at least 7 to 1 for body text on a panel, higher than the default). Unrun on a phone.
 - Fixed: the settings file used to be rewritten from one value at a time, so changing the engine switch dropped the saved theme. One writer now keeps every other line.
 
-- Themes exist: Amber, Jade, Iris, Rose, saved beside the engine switch and applied to the navigation and the state chip. The rest of the appearance screen in the renders (accent slider, reduce motion, large text, high contrast, language chips) is not built.
+- Appearance has themes (Amber, Jade, Iris, Rose), a text size and a high contrast switch, all saved beside the engine switch and applied to the whole interface. Not built from the design: the accent slider, reduce motion, and the language chips on that screen; the language is chosen in the first run.
 
 ## The memory line, corrected
 - "Does not fit this device" was a verdict with no figures behind it, and the budget was a flat 60 percent of total memory that nothing showed. On this machine that drew an image telling him a 1.1 GB model would not fit.
@@ -142,7 +142,7 @@ What the 17 is made of:
 | Onboarding: the five screens | 0 | Done, including the model question in 0.9.32. The logic landed in 0.9.15, the words in 0.9.16, and 0.9.20 made an unfinished first run gate the app. A fresh install asks language, name, country, currency, mode and model, saves each answer through one path, and the model list is the same one Settings draws. The mode screen offers local only, because there is nowhere to keep a service key yet, and says so. |
 | Choosing and downloading a model on the phone | 0 | Done in four cycles: the row decision (0.9.17), clearing a killed download's leftovers (0.9.18), the advice a failure carries (0.9.19), and the first-run choice wired into the app (0.9.20). |
 | Chat streaming, verified on the phone | 3 | Streaming and the speed readout exist. Unverified on a device. |
-| The rest of the interface's strings, and a layout that survives both languages | 0 | The first run's fifteen keys, the home screen's twelve and six settings labels exist in English and Malayalam, with a test that no key is missing either. The navigation, the home screen and the settings labels read them; Chat, Memory and Diagnostics still have their English literals, and so do the settings screen's values and messages. All three are spent, and the placeholders and diagnostics labels followed in 0.9.33: the first found and fixed two layout faults the Malayalam render exposed, the second moved the settings labels, the third the chat screen's, each with a test that the drawn screen follows the language. Chat's error text, its speed lines, the Memory, Tasks and Ledger placeholders, and the settings values are still English, which is a fourth row's worth of work and not counted here. |
+| The rest of the interface's strings, and a layout that survives both languages | 0 | Done. Every screen's labels come from the catalogue in English and Malayalam, with a test that no key is missing either and renders that show the drawn screen following the language. The strings row was spent across 0.9.22, 0.9.24, 0.9.25 and 0.9.33. What is still English: the chat's error text and its two speed lines, which are built from numbers and need a format rather than a label, and the Green Ledger's eight field labels, which name figures in the formulas. |
 | The Android keyboard and insets | 3 | The manifest sets `windowSoftInputMode="adjustResize"`, so the window resizes rather than the keyboard covering the chat box. The test app now measures the input method's own inset, which is the fact this item rests on. Unverified on his phone. |
 | Packaging, signing, reinstall over an older build, first-run polish | 2 | One of the three cycles is spent in 0.9.21: the package and signing key are pinned and checked on every build, and five tests cover an old settings file opening in a new build. What remains is the first-run polish, which is a screen, and a reinstall tried on a device. |
 
@@ -186,7 +186,7 @@ Everything else is decided here and recorded in PLAN.md. These five go through t
 - The language question offers English and Malayalam only, because those are the two with words and a script the interface draws. Hindi comes back when its strings exist; that is a condition, not a date.
 - The install route is a GitHub prerelease with the APK attached, not Telegram. Telegram was dropped at 09:42 on 27 December; the diagnosis builds, 0.9.2, the interface test and 0.9.23 all went out as release assets. Every build since 0.9.23 is out and none has been reported on, so whether the app opens and whether the engine loads at first use are still the two things no further source can answer. The one that matters is whichever is current when he installs.
 - Read the startup marker from his phone when an engine build runs there. Decision recorded: the marker file replaces the earlier demand for logcat and a tombstone, because he installs by hand and will not run a terminal.
-- Then the next PLAN.md stage: the appearance settings in the renders, which are designed and not built.
+- Then the rest of the appearance settings in the renders: the accent slider, reduce motion and the language chips. Themes, text size and high contrast are built.
 
 ## Repository instructions
 - `.github/copilot-instructions.md` tells anyone picking the repository up cold what Zenvi is, how to build and test, the hard rules, the engine rule, where things live and the release gate. It is linted with the other documents, so it cannot drift into wording the rest of the tree forbids.

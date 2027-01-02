@@ -1,5 +1,11 @@
 # Audit log
 
+## 2027-01-02 - the six-hourly review, run at 18:25
+- The app told the person that a screen which exists does not: the home line still listed the Green Ledger as not built, four versions after it was built. Fixed, with the two that are genuinely missing, voice and PDF reading, kept.
+- Five stale claims in STATUS: the home screen's list, "voice, memory, tasks and the Green Ledger: not built", the appearance paragraph calling themes, text size and high contrast unbuilt when all three ship, the strings row still saying Chat, Memory and Diagnostics carry English literals, and the Next line naming the appearance settings as the next stage when most of them are built.
+- Tests that never run in the gate, now written down rather than discovered by someone reading the code: three are marked `#[ignore]` and are the only ones. Two in `zenvi-core/src/net.rs` download a real file over TLS and check the request log, which the gate cannot do without a network. One in `zenvi-infer/src/linked.rs` runs a real model and needs `ZENVI_LLAMA_MODEL` and the llama.cpp build. Everything else runs in `scripts/test.sh`.
+- Checked and found sound: the release page's newest prerelease is `v0.9.37-test` with its APK attached; the render count in the test matches the files; `cpu-features.sh` and `bench.sh` are informational and say so in this file; the security audit's `|| true` uses are in grep pipelines where an empty result is the expected clean case, not in a check that decides pass or fail.
+
 ## 2027-01-02 - the ledger's constants
 - Eight figures are stored in their own sealed file: server speed, server power, PUE, data-centre and grid water, electricity price, and the two API prices. Four tests cover the round trip, clearing an empty field, refusing text that is not a number without losing the old value, and refusing a negative number.
 - `the_ledger_asks_for_the_next_missing_figure` asserts that with all eight entered and no local measurement, every line's reason is "no local energy measurement". That is the property that makes the form useful: the screen names the next thing to do.
